@@ -13,8 +13,10 @@ const rooms = new Map();
 const FORCED_ACTIONS = ['forward1', 'turnLeft', 'turnRight', 'load', 'unload'];
 
 const PUBLIC_FILES = new Map([
-  ['/', ['index.html', 'text/html; charset=utf-8']],
+  ['/', ['lobby.html', 'text/html; charset=utf-8']],
+  ['/lobby.html', ['lobby.html', 'text/html; charset=utf-8']],
   ['/index.html', ['index.html', 'text/html; charset=utf-8']],
+  ['/dice-football.html', ['dice-football.html', 'text/html; charset=utf-8']],
   ['/client.js', ['client.js', 'text/javascript; charset=utf-8']],
   ['/preview-board.jpg', ['preview-board.jpg', 'image/jpeg']],
   ['/preview-panels.jpg', ['preview-panels.jpg', 'image/jpeg']]
