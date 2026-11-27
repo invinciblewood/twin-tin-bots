@@ -1,0 +1,15 @@
+{
+  "name": "twin-tin-bots-online",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Twin Tin Bots browser game with authoritative WebSocket rooms",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

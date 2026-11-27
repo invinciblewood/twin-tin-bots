@@ -1,0 +1,1963 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Twin Tin Bots · 双人浏览器版</title>
+<style>
+  :root{
+    --bg:#171310; --panel:#241d17; --panel2:#2f261d; --line:#45382a;
+    --ink:#f4ead9; --muted:#bda98c; --accent:#e0aa55; --accent2:#8fb4ff;
+    --blue:#3a8fd8; --red:#e05555; --green:#3ecf8e; --amber:#ffcf5a;
+    --ok:#5cc98f; --bad:#ff8a7a;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);
+    font-family:"Microsoft YaHei","PingFang SC",system-ui,Segoe UI,Roboto,sans-serif;}
+  button{font-family:inherit;cursor:pointer}
+  #app{max-width:1680px;height:100vh;margin:0 auto;padding:10px;display:flex;flex-direction:column;gap:10px}
+  header.topbar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;
+    background:linear-gradient(180deg,#2c2319,#211a13);border:1px solid var(--line);
+    border-radius:12px;padding:10px 14px}
+  .title{font-weight:800;font-size:20px;letter-spacing:.5px}
+  .title small{color:var(--muted);font-weight:400;font-size:11px;display:block;letter-spacing:0}
+  .spacer{flex:1}
+  .scores{display:flex;gap:10px}
+  .score-pill{padding:6px 12px;border-radius:999px;font-weight:700;border:1px solid var(--line);font-size:14px}
+  .score-pill.blue{background:rgba(58,160,255,.15);color:#9ed0ff}
+  .score-pill.red{background:rgba(255,90,90,.15);color:#ffb0b0}
+  .score-pill.active{box-shadow:0 0 0 2px var(--accent)}
+  .btn{background:var(--panel2);color:var(--ink);border:1px solid var(--line);
+    padding:7px 12px;border-radius:8px;font-size:13px;transition:.15s}
+  .btn:hover{border-color:var(--accent);color:var(--accent)}
+  .btn.primary{background:linear-gradient(180deg,#2dd4bf,#14b8a6);color:#06231f;font-weight:700;border:none}
+  .btn.primary:hover{filter:brightness(1.1)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn.warn{background:linear-gradient(180deg,#ffb454,#f59e0b);color:#3a2400;border:none;font-weight:700}
+  main{display:grid;grid-template-columns:250px minmax(0,1fr) 340px;gap:10px;flex:1;min-height:0}
+  @media(max-width:1200px){main{grid-template-columns:220px minmax(0,1fr) 320px}}
+  @media(max-width:900px){
+    html,body{height:auto;overflow-y:auto}
+    #app{height:auto;padding:8px}
+    main{grid-template-columns:1fr;flex:none;min-height:0}
+    #board-wrap{order:-1;min-height:auto}
+    #board{width:100%;height:auto}
+    #log-side{max-height:none}
+    #log{flex:none;height:200px}
+    #side{overflow:visible}
+    .status-cell{font-size:10px;padding:4px 6px}
+    #status-left,#status-right{max-width:46%;bottom:6px}
+    #status-left{left:6px}
+    #status-right{right:6px}
+  }
+  #log-side{display:flex;flex-direction:column;gap:8px;min-height:0}
+  #log-side .panel:first-child{flex:1;display:flex;flex-direction:column;min-height:0}
+  #board-wrap{background:radial-gradient(circle at 50% 25%,#87cf4d 0%,#6bbd38 55%,#4f9c26 100%);
+    border:1px solid #3f7d21;border-radius:12px;padding:12px;position:relative;overflow:hidden;
+    display:flex;align-items:center;justify-content:center;min-height:0;
+    box-shadow:inset 0 0 50px rgba(28,66,12,.45)}
+  #board{width:100%;height:100%;display:block}
+  #board .cells polygon{transition:fill .12s}
+  #board .cells polygon:hover{fill:#ead9b4}
+  .corner-badge{position:absolute;top:8px;left:8px;background:rgba(48,34,18,.82);
+    color:#ffd98a;font-size:11px;padding:3px 8px;border-radius:6px;border:1px solid #7a6034}
+  #side{display:flex;flex-direction:column;gap:8px;min-height:0;overflow-y:auto}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px}
+  .panel h3{margin:0 0 8px 0;font-size:13px;color:var(--muted);font-weight:700;letter-spacing:.5px;
+    display:flex;align-items:center;gap:6px}
+  .robot-head{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+  .robot-dot{width:16px;height:16px;border-radius:4px}
+  .prog{display:grid;grid-template-columns:repeat(3,56px);gap:4px}
+  .slot{width:56px;height:54px;background:#191410;border:1px solid var(--line);border-radius:7px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;
+    position:relative;font-size:16px;transition:.12s;padding:2px}
+  .slot:hover{border-color:var(--accent)}
+  .slot.active{border-color:#7a5f34;background:#2b2115}
+  .slot.stage{border-style:dashed;border-color:#4a3b28}
+  .slot.sel{box-shadow:0 0 0 2px var(--accent)}
+  .slot .lbl{font-size:8px;color:var(--muted);position:absolute;top:1px;left:3px}
+  .slot .nm{font-size:9px;color:var(--muted);margin-top:1px}
+  .slot.basic{color:#ffe0b0}
+  .slot.special{color:#ffd98a}
+  .zone-tag{font-size:9px;color:var(--muted);margin:4px 0 2px}
+  .tray{display:flex;flex-wrap:wrap;gap:5px}
+  .tile-chip{background:#191410;border:1px solid var(--line);border-radius:7px;
+    padding:5px 7px;font-size:11px;cursor:pointer;display:flex;flex-direction:column;
+    align-items:center;min-width:42px;transition:.12s}
+  .tile-chip:hover{border-color:var(--accent)}
+  .tile-chip.sel{box-shadow:0 0 0 2px var(--accent);background:#2b2115}
+  .tile-chip .ic{font-size:16px}
+  .tile-chip .ct{font-size:9px;color:var(--muted)}
+  .tile-chip.basic .ic{color:#ffe0b0}
+  .tile-chip.special .ic{color:#ffd98a}
+  .mod-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .mod-info{font-size:12px;color:var(--muted)}
+  #log{background:#120e0a;border:1px solid var(--line);border-radius:10px;padding:8px 10px;
+    flex:1;min-height:120px;overflow-y:auto;font-size:11.5px;line-height:1.55}
+  #log .l-blue{color:#7fc4ff}
+  #log .l-red{color:#ffa3a3}
+  #log .l-sys{color:var(--muted)}
+  #log .l-good{color:var(--green)}
+  #log .l-warn{color:var(--amber)}
+  #log .log-entry{padding:1px 4px;margin:0 -4px;border-radius:4px;transition:background .12s}
+  #log.can-replay .log-entry{cursor:pointer}
+  #log.can-replay .log-entry:hover{background:rgba(224,170,85,.14)}
+  #log .log-entry.l-replaying{background:rgba(224,170,85,.2);box-shadow:inset 2px 0 var(--accent)}
+  #board.no-anim .robot,#board.no-anim .dirwrap{transition:none!important}
+  .status-cell{background:rgba(20,16,12,.86);border:1px solid var(--line);border-radius:8px;
+    padding:5px 8px;font-size:11.5px;line-height:1.55;color:var(--ink)}
+  .status-cell b{color:var(--accent)}
+  #status-left,#status-right{position:absolute;bottom:10px;z-index:5;display:flex;
+    flex-direction:column;gap:5px;max-width:264px}
+  #status-left{left:10px}
+  #status-right{right:10px;text-align:right}
+  .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;
+    justify-content:center;z-index:50;padding:14px}
+  .modal-bg.show{display:flex}
+  .modal{background:var(--panel);border:1px solid var(--line);border-radius:12px;
+    max-width:640px;width:100%;max-height:86vh;overflow-y:auto;padding:18px}
+  .modal h2{margin:0 0 8px}
+  .modal .close{float:right;background:none;border:none;color:var(--muted);font-size:20px}
+  .modal h4{color:var(--accent);margin:12px 0 4px}
+  .modal ul{margin:4px 0;padding-left:20px;font-size:13px;line-height:1.6}
+  .modal .tag{background:#191410;border:1px solid var(--line);border-radius:6px;
+    padding:1px 6px;font-size:11px;color:var(--amber);margin-left:4px}
+  .spawn-hint{position:absolute;top:44px;left:50%;transform:translateX(-50%);z-index:8;
+    background:linear-gradient(180deg,#3b2d15,#241d17);color:#ffe6b0;font-size:14px;font-weight:700;
+    padding:10px 18px;border-radius:12px;border:2px solid var(--accent);text-align:center;
+    line-height:1.6;max-width:82%;box-shadow:0 8px 26px rgba(0,0,0,.55);display:none;pointer-events:none}
+  .spawn-hint b{color:#fff2c8;text-decoration:underline}
+  .spawn-hint::after{content:'';position:absolute;bottom:-10px;left:50%;margin-left:-10px;
+    border:10px solid transparent;border-top-color:var(--accent);border-bottom:0}
+  .spawn-hint.show{display:block;animation:hintPop .22s ease-out}
+  @keyframes hintPop{from{opacity:0;transform:translateX(-50%) translateY(-8px)}
+    to{opacity:1;transform:translateX(-50%) translateY(0)}}
+  .spawn-marker{animation:spawnPulse 1s ease-in-out infinite}
+  @keyframes spawnPulse{0%,100%{opacity:.5}50%{opacity:1}}
+  .pulse{position:absolute;pointer-events:none}
+  .robot .active-ring{animation:robotPulse 1.1s ease-in-out infinite}
+  @keyframes robotPulse{0%,100%{opacity:.2}50%{opacity:1}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="title">Twin Tin Bots<small id="mode-info">双人浏览器版 · 你操控蓝方 · 红方为 AI</small></div>
+    <div id="room-info" class="score-pill" style="display:none"></div>
+    <div class="scores">
+      <div class="score-pill blue" id="score-blue">蓝方 0</div>
+      <div class="score-pill red" id="score-red">红方 0</div>
+    </div>
+    <div class="spacer"></div>
+    <div id="turn-info" class="mod-info">回合 1 · 蓝方行动</div>
+    <button class="btn" id="btn-rules">规则说明</button>
+    <button class="btn" id="btn-restart">重新开始</button>
+  </header>
+
+  <main>
+    <aside id="log-side">
+      <div class="panel">
+        <h3>📜 行动记录</h3>
+        <div id="log"></div>
+      </div>
+    </aside>
+    <section id="board-wrap">
+      <div class="corner-badge">ℹ 棋盘/基地/机器人/初始水晶已按 BGA 截图对齐；水晶分值与轨道顺序待核实（CONFIG 可改）</div>
+      <svg id="board" viewBox="0 0 620 560" xmlns="http://www.w3.org/2000/svg"></svg>
+      <div class="spawn-hint" id="spawn-hint">💎 水晶已送达基地！中央格已被占据，请点击 <b>黄色高亮</b> 的格子放置新水晶</div>
+      <div id="status-left"></div>
+      <div id="status-right"></div>
+    </section>
+    <aside id="side">
+      <div class="panel">
+        <h3>📋 程序修改 <span id="mod-info" class="mod-info" style="margin-left:auto"></span></h3>
+        <div class="mod-row">
+          <button class="btn primary" id="btn-execute">执行回合 ▶</button>
+          <button class="btn warn" id="btn-double">双重调整 (1)</button>
+          <button class="btn" id="btn-pass">跳过修改</button>
+<button class="btn" id="btn-undo">撤销修改 ↩</button>
+        </div>
+        <div class="zone-tag">每台机器人 3 槽（两台共 6 槽）｜每回合按 1→3 顺序执行全部槽位，空槽跳过</div>
+      </div>
+
+      <div class="panel" id="prog-blue0"></div>
+      <div class="panel" id="prog-blue1"></div>
+<div class="panel" id="prog-red0"></div>
+<div class="panel" id="prog-red1"></div>
+
+      <div class="panel">
+        <h3>🃏 可用指令（手牌）</h3>
+        <div class="tray" id="hand"></div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<div class="modal-bg show" id="modal-online">
+  <div class="modal" style="max-width:460px">
+    <h2>选择游戏模式</h2>
+    <p style="color:var(--muted);font-size:13px;line-height:1.7">在本机挑战 AI，或通过房间码与朋友进行双人实时对战。</p>
+    <button class="btn primary" id="btn-single" style="width:100%;padding:11px">单人对 AI（蓝方）</button>
+    <h4>双人实时联机</h4>
+    <button class="btn" id="btn-create" style="width:100%;padding:10px;margin-bottom:8px">创建房间（你控制蓝方）</button>
+    <div class="mod-row">
+      <input id="room-input" inputmode="numeric" maxlength="6" placeholder="输入 6 位房间码" autocomplete="off"
+        style="flex:1;min-width:150px;background:#191410;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px;font:inherit;letter-spacing:2px">
+      <button class="btn primary" id="btn-join">加入房间（红方）</button>
+    </div>
+    <div id="online-status" role="status" style="min-height:24px;margin-top:10px;font-size:13px;color:var(--muted)"></div>
+    <p style="color:var(--muted);font-size:11px;line-height:1.6;margin-bottom:0">联机模式需通过网站地址打开。免费服务器休眠或重启后，未完成的房间会被清空。</p>
+  </div>
+</div>
+
+<div class="modal-bg" id="modal-rules">
+  <div class="modal">
+    <button class="close" data-close>×</button>
+    <h2>游戏规则与说明</h2>
+    <div id="rules-body"></div>
+  </div>
+</div>
+
+<div class="modal-bg" id="modal-over">
+  <div class="modal" style="max-width:420px;text-align:center">
+    <h2 id="over-title">游戏结束</h2>
+    <div id="over-body" style="font-size:14px;line-height:1.7"></div>
+    <button class="btn primary" data-close style="margin-top:12px">再来一局</button>
+  </div>
+</div>
+
+<div class="modal-bg" id="modal-forced">
+  <div class="modal" style="max-width:380px;text-align:center">
+    <h3 id="forced-title">选择强制动作</h3>
+    <div id="forced-body" style="font-size:12px;color:var(--muted);margin-bottom:10px"></div>
+    <div class="mod-row" id="forced-actions" style="justify-content:center"></div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ============================================================
+   Twin Tin Bots · 双人浏览器版
+   模块: CONFIG / HEX / TILES / BoardState / RuleEngine /
+         Renderer / AI / UI / Game
+   ============================================================ */
+
+/* ---------------- 配置区（未核实项集中在此，可修改） ---------------- */
+const CONFIG = {
+  HEX_SIZE: 34,
+  PROGRAM_SLOTS: 3,          // 每台机器人的程序板槽位数（两台合计 6 槽）
+  EXECUTE_FIRST_N: null,     // 每回合执行的槽位数；null = 全部槽位按 1→6 顺序执行（空槽跳过）
+  WIN_SCORE: 11,             // 2 人获胜线 = 13 - 玩家数
+  BOARD_KEEP_CRYSTALS: 5,    // 棋盘始终保持的水晶数
+  END_COUNTDOWN_ROUNDS: 3,   // 最后一颗水晶入场后的倒计时回合数
+  CRYSTAL_VALUE: { blue: 2, green: 3, red: 4 },   // 交付到基地的分值
+  CARRY_VALUE:   { blue: 1, green: 2, red: 3 },   // 结束时机器人持有的分值（=交付分-1）
+  FIRST_PLAYER: 'blue',
+  HAND_COMPOSITION: { forward1:4, forward2:2, turnLeft:2, turnRight:2, load:2, unload:2, zap:2 }, // 16 张
+  ANIM: { move:300, turn:200, gap:300, zap:420, load:260, fade:420 },
+  DEBUG: false
+};
+
+// 每台机器人每回合实际执行的槽位数：null 表示全部槽位
+function execSlotCount(){
+  return CONFIG.EXECUTE_FIRST_N==null ? CONFIG.PROGRAM_SLOTS : Math.min(CONFIG.EXECUTE_FIRST_N, CONFIG.PROGRAM_SLOTS);
+}
+
+/* 开局布局 —— 棋盘形状/基地/机器人/初始水晶已按 BGA 开局截图逐格核对 */
+const INITIAL_SETUP = {
+  // 九行，每行格子数（自上而下），整体构成正六边形；共 61 格
+  rowLengths: [5,6,7,8,9,8,7,6,5],
+  rowStarts:  [2,1,1,0,0,0,1,1,2],   // 每行起始列号，左右对称收拢成正六边形
+  bases: [
+    { owner:'red',  row:4, col:1 },  // 中间行左数第 2 格（红方基地，编号 27，与蓝基地对称）
+    { owner:'blue', row:4, col:7 }   // 中间行右数第 2 格（蓝方基地，编号 33）
+  ],
+  robots: [
+    // 蓝方（均在棋盘左侧两个角）
+    { id:'blue0', owner:'blue', shape:'circle',   row:0, col:2, facing:5 /*右下 SE*/ },
+    { id:'blue1', owner:'blue', shape:'triangle', row:7, col:1, facing:1 /*右上 NE*/ },
+    // 红方（均在棋盘右侧两个角）
+    { id:'red0',  owner:'red',  shape:'square',   row:1, col:6, facing:4 /*左下 SW*/ },
+    { id:'red1',  owner:'red',  shape:'diamond',  row:8, col:6, facing:2 /*左上 NW*/ }
+  ],
+  // 初始棋盘上的 5 颗水晶（4 蓝 + 1 绿），坐标按截图核对
+  boardCrystals: [
+    { color:'blue',  row:0, col:4 },
+    { color:'blue',  row:3, col:3 },
+    { color:'green', row:4, col:3 },
+    { color:'blue',  row:5, col:2 },
+    { color:'blue',  row:8, col:4 }
+  ],
+  // 水晶轨道：入场顺序。依据截图左侧轨道（4 颗绿 + 5 颗红），仍待官方核实。
+  crystalTrack: ['green','green','green','green','red','red','red','red','red']
+};
+
+/* ---------------- 六边形数学（odd-r 偏移坐标，尖顶六边形） ---------------- */
+const DIR_NAME = ['东','东北','西北','西','西南','东南'];
+const DIR_DELTA = {
+  even: [[1,0],[0,-1],[-1,-1],[-1,0],[-1,1],[0,1]],  // 偶数行
+  odd:  [[1,0],[1,-1],[0,-1],[-1,0],[0,1],[1,1]]     // 奇数行
+};
+function neighborCell(row,col,dir){
+  const d = (row%2===0)?DIR_DELTA.even:DIR_DELTA.odd;
+  return { row: row+d[dir][1], col: col+d[dir][0] };
+}
+function oppDir(d){ return (d+3)%6; }
+function offsetToCube(row,col){
+  const x = col - ((row - (row&1))>>1);
+  const z = row; const y = -x-z;
+  return {x,y,z};
+}
+function hexDistance(r1,c1,r2,c2){
+  const a=offsetToCube(r1,c1), b=offsetToCube(r2,c2);
+  return (Math.abs(a.x-b.x)+Math.abs(a.y-b.y)+Math.abs(a.z-b.z))>>1;
+}
+function wait(ms){ return new Promise(res=>setTimeout(res,ms)); }
+function clamp(v,a,b){ return Math.max(a,Math.min(b,v)); }
+
+/* ---------------- 指令目录 ---------------- */
+const TILES = {
+  // 普通指令
+  forward1:   { name:'前进 1',  icon:'↑',   type:'basic' },
+  forward2:   { name:'前进 2',  icon:'⇈',   type:'basic' },
+  turnLeft:   { name:'左转',    icon:'↺',   type:'basic' },
+  turnRight:  { name:'右转',    icon:'↻',   type:'basic' },
+  load:       { name:'装载',    icon:'⬇',   type:'basic' },
+  unload:     { name:'卸载',    icon:'⬆',   type:'basic' },
+  zap:        { name:'脉冲',    icon:'⚡',   type:'basic' },
+  // 13 张特殊指令
+  turn2Left:  { name:'左转×2',  icon:'⟲',   type:'special' },
+  turn2Right: { name:'右转×2',  icon:'⟳',   type:'special' },
+  antiZap:    { name:'防脉冲',  icon:'🛡',  type:'special', passive:true },
+  uTurn:      { name:'掉头',    icon:'⇅',   type:'special' },
+  forward3:   { name:'前进 3',  icon:'⤒',   type:'special' },
+  forwardLoad:{ name:'前进+装载',icon:'↑⬇', type:'special' },
+  forwardZap: { name:'前进+脉冲',icon:'↑⚡', type:'special' },
+  dash:       { name:'冲刺',    icon:'»',   type:'special' },
+  jump:       { name:'跳跃',    icon:'⤴',   type:'special' },
+  backUp:     { name:'后退',    icon:'↓',   type:'special' },
+  doubleZap:  { name:'双脉冲',  icon:'⚡⚡', type:'special' },
+  antiTheft:  { name:'防盗',    icon:'🔒',  type:'special', passive:true },
+  longZap:    { name:'远程脉冲',icon:'⚡∞',  type:'special' }
+};
+const SPECIAL_IDS = ['turn2Left','turn2Right','antiZap','uTurn','forward3','forwardLoad',
+  'forwardZap','dash','jump','backUp','doubleZap','antiTheft','longZap'];
+
+/* ============================================================
+   BoardState —— 棋盘状态与查询（可克隆用于 AI 模拟）
+   ============================================================ */
+class BoardState {
+  constructor(){
+    this.cells = [];           // {id,row,col,x,y}
+    this.cellMap = new Map();  // "row,col" -> cell
+    this.bases = [];
+    this.robots = [];
+    this.crystals = [];        // 棋盘上的水晶 {id,color,row,col}
+    this.track = { queue: [] };
+    this.delivered = { blue:{blue:0,green:0,red:0}, red:{blue:0,green:0,red:0} };
+    this.score = { blue:0, red:0 };
+    this.players = {
+      blue:{ hand:{}, doubleModUsed:false, firstTurnDone:false },
+      red: { hand:{}, doubleModUsed:false, firstTurnDone:false }
+    };
+    this.specialDeck = [];
+    this.turnCount = 0;
+    this.currentPlayer = CONFIG.FIRST_PLAYER;
+    this.endPhase = false;
+    this.endTurn = Infinity;
+    this.gameOver = false;
+    this.winner = null;
+    this.renderer = null;       // 由 Game 注入；克隆体为 null
+    this.ui = null;
+    this.frameRecorder = null;  // 仅真实对局记录动画时间轴
+    this._cid = 0;
+  }
+
+  buildGeometry(){
+    let id=0;
+    for(let r=0;r<INITIAL_SETUP.rowLengths.length;r++){
+      const len=INITIAL_SETUP.rowLengths[r], start=INITIAL_SETUP.rowStarts[r];
+      for(let i=0;i<len;i++){
+        const col=start+i;
+        const cell={id:id++,row:r,col};
+        this.cells.push(cell);
+        this.cellMap.set(r+','+col,cell);
+      }
+    }
+    // 像素坐标（先按公式算，再居中）
+    const s=CONFIG.HEX_SIZE, sq3=Math.sqrt(3);
+    let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+    for(const c of this.cells){
+      c.x = c.col*sq3*s + (c.row%2===1 ? sq3*s/2 : 0);
+      c.y = c.row*1.5*s;
+      minX=Math.min(minX,c.x); minY=Math.min(minY,c.y);
+      maxX=Math.max(maxX,c.x); maxY=Math.max(maxY,c.y);
+    }
+    const pad=s+14;
+    for(const c of this.cells){ c.x += pad-minX; c.y += pad-minY; }
+    this.viewW = maxX-minX + pad*2;
+    this.viewH = maxY-minY + pad*2;
+  }
+
+  cellAt(row,col){ return this.cellMap.get(row+','+col) || null; }
+  onBoard(row,col){ return !!this.cellAt(row,col); }
+  robotAt(row,col){ return this.robots.find(r=>r.row===row&&r.col===col) || null; }
+  crystalAt(row,col){ return this.crystals.find(c=>c.row===row&&c.col===col) || null; }
+  baseAt(row,col){ return this.bases.find(b=>b.row===row&&b.col===col) || null; }
+  baseOf(owner){ return this.bases.find(b=>b.owner===owner); }
+  isEmpty(row,col){ // 可进入的空格：无机器人、无水晶、无基地
+    if(!this.onBoard(row,col)) return false;
+    if(this.baseAt(row,col)) return false;
+    if(this.robotAt(row,col)) return false;
+    if(this.crystalAt(row,col)) return false;
+    return true;
+  }
+  centerCell(){
+    let cx=0,cy=0;
+    for(const c of this.cells){ cx+=c.x; cy+=c.y; }
+    cx/=this.cells.length; cy/=this.cells.length;
+    let best=null,bd=Infinity;
+    for(const c of this.cells){
+      const d=(c.x-cx)**2+(c.y-cy)**2;
+      if(d<bd){bd=d;best=c;}
+    }
+    return best;
+  }
+
+  // 从中心向外按距离收集空格（BFS），返回 {dist, cells[]} 最小距离组
+  nearestEmptyFromCenter(){
+    const ctr=this.centerCell();
+    if(this.isEmpty(ctr.row,ctr.col)) return {dist:0,cells:[ctr]};
+    const seen=new Set([ctr.row+','+ctr.col]);
+    let frontier=[ctr];
+    let dist=0;
+    while(frontier.length){
+      dist++;
+      const next=[];
+      const empties=[];
+      for(const c of frontier){
+        for(let d=0;d<6;d++){
+          const n=neighborCell(c.row,c.col,d);
+          const key=n.row+','+n.col;
+          if(seen.has(key)) continue;
+          seen.add(key);
+          const cell=this.cellAt(n.row,n.col);
+          if(!cell) continue;
+          next.push(cell);
+          if(this.isEmpty(cell.row,cell.col)) empties.push(cell);
+        }
+      }
+      if(empties.length) return {dist,cells:empties};
+      frontier=next;
+    }
+    return {dist:Infinity,cells:[]};
+  }
+
+  hasPassive(robot, tileId){
+    return robot.program.some(t=>t===tileId);
+  }
+
+  clone(){
+    const s=new BoardState();
+    s.cells=this.cells; s.cellMap=this.cellMap; // 几何只读，共享
+    s.bases=this.bases.map(b=>({...b}));
+    s.robots=this.robots.map(r=>({...r,program:[...r.program]}));
+    s.crystals=this.crystals.map(c=>({...c}));
+    s.track={queue:[...this.track.queue]};
+    s.delivered=JSON.parse(JSON.stringify(this.delivered));
+    s.score={...this.score};
+    s.players={
+      blue:{ hand:{...this.players.blue.hand}, doubleModUsed:this.players.blue.doubleModUsed, firstTurnDone:this.players.blue.firstTurnDone },
+      red: { hand:{...this.players.red.hand},  doubleModUsed:this.players.red.doubleModUsed,  firstTurnDone:this.players.red.firstTurnDone }
+    };
+    s.specialDeck=[...this.specialDeck];
+    s.turnCount=this.turnCount;
+    s.currentPlayer=this.currentPlayer;
+    s.endPhase=this.endPhase;
+    s.endTurn=this.endTurn;
+    s.gameOver=this.gameOver;
+    s.winner=this.winner;
+    s._cid=this._cid;
+    s.renderer=null; s.ui=null; s.frameRecorder=null; // 克隆体不渲染、不记录回放
+    return s;
+  }
+
+  log(msg, cls, meta){ if(!this.silent && this.ui) this.ui.log(msg, cls, meta); }
+
+  async renderWait(ms, fx=null){
+    if(this.renderer){
+      // 先留存动作完成后的快照，再由真实对局渲染；回放不会重新执行规则
+      if(this.frameRecorder) this.frameRecorder.record(ms,fx);
+      this.renderer.sync();
+      await wait(ms);
+    }
+  }
+}
+
+/* ============================================================
+   RuleEngine —— 规则判定与动作执行（同一个引擎服务玩家与 AI）
+   ============================================================ */
+class RuleEngine {
+  constructor(state){ this.s=state; this.slotCtx=null; }
+
+  log(msg,cls,meta){ this.s.log(msg,cls,meta); }
+
+  // 把一条指令内的多个小动作合并成一行日志
+  flushSlotBuf(){
+    const ctx=this.slotCtx;
+    if(!ctx || !ctx.buf.length) return;
+    const name=TILES[ctx.tile]?TILES[ctx.tile].name:ctx.tile;
+    this.log(`${ctx.robot.id} 槽${ctx.slot+1}·${name} → ${ctx.buf.join(' → ')}`, ctx.robot.owner, {frame:ctx.startFrame});
+    ctx.buf=[];
+  }
+  pushStep(text, robot){
+    const ctx=this.slotCtx;
+    if(ctx && ctx.robot===robot){ ctx.buf.push(text); return true; }
+    return false;
+  }
+
+  /* ---------- 移动 / 推挤 ---------- */
+  // 尝试沿 dir 移动一格；chain=true 时允许推一整串（Dash）
+  tryMove(robot, dir, chain){
+    const from={row:robot.row,col:robot.col};
+    const tgt=neighborCell(from.row,from.col,dir);
+    if(!this.s.onBoard(tgt.row,tgt.col)) return {ok:false};
+    const baseHere=this.s.baseAt(tgt.row,tgt.col);
+    if(baseHere) return {ok:false}; // 不能进入基地
+    const rob=this.s.robotAt(tgt.row,tgt.col);
+    const cry=this.s.crystalAt(tgt.row,tgt.col);
+    if(!rob && !cry){ return {ok:true, moves:[{obj:robot,to:tgt}]}; }
+    // 有障碍物：普通只推 1 个，Dash 推一串
+    const pushChain=[];
+    let cur=tgt;
+    while(true){
+      const r=this.s.robotAt(cur.row,cur.col);
+      const c=this.s.crystalAt(cur.row,cur.col);
+      if(this.s.baseAt(cur.row,cur.col)) return {ok:false}; // 不能推入基地
+      if(!r && !c) break; // 找到空格
+      pushChain.push(r||c);
+      if(!chain && pushChain.length>1) return {ok:false}; // 普通推挤：障碍后还有障碍 → 失败
+      cur=neighborCell(cur.row,cur.col,dir);
+      if(!this.s.onBoard(cur.row,cur.col)) return {ok:false}; // 不能推出棋盘
+    }
+    // cur 是链尾空格，必须为空
+    if(!this.s.isEmpty(cur.row,cur.col)) return {ok:false};
+    const moves=[];
+    // 从链尾向前推
+    for(let i=pushChain.length-1;i>=0;i--){
+      const obj=pushChain[i];
+      const dest=neighborCell(obj.row,obj.col,dir);
+      moves.push({obj,to:dest});
+    }
+    moves.push({obj:robot,to:tgt});
+    return {ok:true,moves};
+  }
+  applyMoves(moves){
+    for(const m of moves){ m.obj.row=m.to.row; m.obj.col=m.to.col; }
+  }
+
+  async moveForward(robot, opts={}){
+    const res=this.tryMove(robot, robot.facing, !!opts.chain);
+    if(!res.ok){ return false; }
+    this.applyMoves(res.moves);
+    const names=res.moves.map(m=> m.obj.id===robot.id? robot.id : (m.obj.id||'水晶')).join('→');
+    if(!this.pushStep(`(${robot.row},${robot.col})`, robot))
+      this.log(`${robot.id} 前进至 (${robot.row},${robot.col})`, robot.owner);
+    await this.s.renderWait(CONFIG.ANIM.move);
+    return true;
+  }
+
+  async turnRobot(robot, delta){
+    // 累计视觉角度（不归一化）：每次只累加实际转角，保证 CSS 过渡走最短方向
+    if(typeof robot.visualAngle!=='number') robot.visualAngle=-robot.facing*60;
+    robot.facing=(robot.facing+delta+6)%6;
+    robot.visualAngle-=delta*60;
+    if(!this.pushStep(DIR_NAME[robot.facing], robot))
+      this.log(`${robot.id} 转向至${DIR_NAME[robot.facing]}`, robot.owner);
+    await this.s.renderWait(CONFIG.ANIM.turn);
+  }
+
+  /* ---------- 装载 ---------- */
+  async doLoad(robot){
+    this.flushSlotBuf();
+    if(robot.carrying){ return false; }
+    const front=neighborCell(robot.row,robot.col,robot.facing);
+    if(!this.s.onBoard(front.row,front.col)) return false;
+    const cry=this.s.crystalAt(front.row,front.col);
+    const targetRobot=this.s.robotAt(front.row,front.col);
+    if(cry){
+      // 从棋盘装载
+      this.s.crystals=this.s.crystals.filter(c=>c!==cry);
+      robot.carrying={color:cry.color};
+      this.log(`${robot.id} 装载${cry.color}水晶`, robot.owner);
+      await this.s.renderWait(CONFIG.ANIM.load);
+      return true;
+    }
+    if(targetRobot && targetRobot.carrying){
+      // 从另一台机器人身上装载（需通过防盗判定）
+      const enemy = targetRobot.owner!==robot.owner;
+      if(enemy && this.s.hasPassive(targetRobot,'antiTheft')){
+        this.log(`${robot.id} 装载被${targetRobot.id}的防盗阻止`, 'l-warn');
+        return false;
+      }
+      robot.carrying={color:targetRobot.carrying.color};
+      targetRobot.carrying=null;
+      this.log(`${robot.id} 从${targetRobot.id}夺取${robot.carrying.color}水晶`, robot.owner);
+      await this.s.renderWait(CONFIG.ANIM.load);
+      return true;
+    }
+    return false;
+  }
+
+  /* ---------- 卸载 ---------- */
+  async doUnload(robot){
+    this.flushSlotBuf();
+    if(!robot.carrying){ return false; }
+    const front=neighborCell(robot.row,robot.col,robot.facing);
+    if(!this.s.onBoard(front.row,front.col)) return false;
+    const base=this.s.baseAt(front.row,front.col);
+    const targetRobot=this.s.robotAt(front.row,front.col);
+    const color=robot.carrying.color;
+    if(base){
+      // 交付到基地 → 结算
+      robot.carrying=null;
+      this.s.delivered[base.owner][color]++;
+      this.s.score[base.owner]+=CONFIG.CRYSTAL_VALUE[color];
+      this.log(`${base.owner==='blue'?'蓝':'红'}方基地获得${color}水晶 +${CONFIG.CRYSTAL_VALUE[color]}分`, base.owner==='blue'?'l-blue':'l-red');
+      await this.s.renderWait(CONFIG.ANIM.load);
+      // 蓝水晶 → 基地所有者抽特殊牌
+      if(color==='blue'){ this.drawSpecial(base.owner); }
+      // 生成新水晶
+      await this.spawnCrystal(base.owner);
+      // 检查胜利
+      this.checkWin();
+      return true;
+    }
+    if(this.s.isEmpty(front.row,front.col)){
+      // 卸到空地
+      robot.carrying=null;
+      this.s.crystals.push({id:this.s._cid++, color, row:front.row, col:front.col, fresh:true});
+      this.log(`${robot.id} 卸载${color}水晶到空地`, robot.owner);
+      await this.s.renderWait(CONFIG.ANIM.load);
+      return true;
+    }
+    if(targetRobot && !targetRobot.carrying){
+      // 交给另一台机器人
+      targetRobot.carrying={color};
+      robot.carrying=null;
+      this.log(`${robot.id} 将${color}水晶转交${targetRobot.id}`, robot.owner);
+      await this.s.renderWait(CONFIG.ANIM.load);
+      return true;
+    }
+    return false;
+  }
+
+  drawSpecial(owner){
+    if(this.s.specialDeck.length){
+      const id=this.s.specialDeck.shift();
+      const p=this.s.players[owner];
+      p.hand[id]=(p.hand[id]||0)+1;
+      this.log(`${owner==='blue'?'蓝':'红'}方抽到特殊指令：${TILES[id].name}`, owner==='blue'?'l-blue':'l-red');
+    }
+  }
+
+  async spawnCrystal(baseOwner){
+    // 轨道耗尽 → 不生成；但最后一颗入场时触发结束阶段
+    if(this.s.track.queue.length===0){
+      if(!this.s.endPhase){ this.startEndPhase(); }
+      return;
+    }
+    const color=this.s.track.queue.shift();
+    const spot=this.s.nearestEmptyFromCenter();
+    let cell;
+    if(spot.cells.length===1 || this.s.silent){
+      cell=spot.cells[0];
+    }else{
+      // 多个等距空格：由基地所有者选择
+      const chooser = this.s.ui && this.s.ui.isHuman(baseOwner) ? baseOwner : null;
+      if(chooser){
+        cell=await this.s.ui.chooseSpawnCell(spot.cells, baseOwner);
+      }else{
+        cell=this.pickSpawnForAI(baseOwner, spot.cells);
+      }
+    }
+    if(!cell) cell=spot.cells[0];
+    this.s.crystals.push({id:this.s._cid++, color, row:cell.row, col:cell.col, fresh:true});
+    this.log(`新${color}水晶入场 (${cell.row},${cell.col})`, 'l-good');
+    if(this.s.track.queue.length===0 && !this.s.endPhase){ this.startEndPhase(); }
+  }
+  pickSpawnForAI(owner, cells){
+    // AI 选离自己基地最近、离敌方基地最远的落点
+    const base=this.s.baseOf(owner), obase=this.s.baseOf(owner==='blue'?'red':'blue');
+    let best=cells[0], bs=-Infinity;
+    for(const c of cells){
+      const sc = hexDistance(c.row,c.col,obase.row,obase.col) - hexDistance(c.row,c.col,base.row,base.col);
+      if(sc>bs){bs=sc;best=c;}
+    }
+    return best;
+  }
+  startEndPhase(){
+    this.s.endPhase=true;
+    const R=Math.floor((this.s.turnCount-1)/2)+1;
+    this.s.endTurn=(R+CONFIG.END_COUNTDOWN_ROUNDS)*2;
+    this.log(`最后一颗水晶已入场，游戏进入 ${CONFIG.END_COUNTDOWN_ROUNDS} 回合倒计时`, 'l-warn');
+  }
+
+  checkWin(){
+    for(const p of ['blue','red']){
+      if(this.s.score[p]>=CONFIG.WIN_SCORE && !this.s.gameOver){
+        this.s.gameOver=true; this.s.winner=p;
+      }
+    }
+  }
+
+  /* ---------- Zap ---------- */
+  // 返回命中的机器人或 null；range=null 普通(2格)，'long' 直到边界
+  zapTrace(robot, range){
+    const hits=[];
+    let cur=neighborCell(robot.row,robot.col,robot.facing);
+    let steps=0;
+    const max = range==='long' ? 99 : 2;
+    while(this.s.onBoard(cur.row,cur.col) && steps<max){
+      steps++;
+      const r=this.s.robotAt(cur.row,cur.col);
+      if(r){ hits.push(r); break; }
+      const c=this.s.crystalAt(cur.row,cur.col);
+      const b=this.s.baseAt(cur.row,cur.col);
+      if(c||b){ break; } // 水晶/基地阻挡
+      cur=neighborCell(cur.row,cur.col,robot.facing);
+    }
+    return {hits, cell:cur};
+  }
+  async doZap(robot, range){
+    const t=this.zapTrace(robot, range);
+    this.log(`${robot.id} 发射脉冲`, robot.owner);
+    if(this.s.renderer) this.s.renderer.flashZap(robot, range);
+    await this.s.renderWait(CONFIG.ANIM.zap,{type:'zap',robotId:robot.id,range:range||null});
+    if(t.hits.length){
+      const target=t.hits[0];
+      const enemy = target.owner!==robot.owner;
+      if(enemy && this.s.hasPassive(target,'antiZap')){
+        this.log(`${target.id} 的防脉冲抵消了攻击`, 'l-warn');
+        return;
+      }
+      // 由脉冲发射者选择强制动作
+      const action=await this.s.ui.chooseForcedAction(robot.owner, target);
+      await this.execForced(target, action);
+    }
+  }
+  async execForced(target, action){
+    this.flushSlotBuf();
+    this.log(`${target.id} 被强制执行：${TILES[action]?TILES[action].name:action}`, 'l-warn');
+    switch(action){
+      case 'forward1': await this.moveForward(target); break;
+      case 'turnLeft': await this.turnRobot(target,+1); break;
+      case 'turnRight': await this.turnRobot(target,-1); break;
+      case 'load': await this.doLoad(target); break;
+      case 'unload': await this.doUnload(target); break;
+    }
+  }
+
+  /* ---------- 执行单条指令 ---------- */
+  async execTile(robot, tileId){
+    if(this.s.gameOver) return;
+    const info=TILES[tileId];
+    switch(tileId){
+      case 'forward1': await this.moveForward(robot); break;
+      case 'forward2': {
+        for(let i=0;i<2;i++){ const ok=await this.moveForward(robot); if(!ok) break; }
+        break;
+      }
+      case 'turnLeft': await this.turnRobot(robot,+1); break;
+      case 'turnRight': await this.turnRobot(robot,-1); break;
+      case 'load': await this.doLoad(robot); break;
+      case 'unload': await this.doUnload(robot); break;
+      case 'zap': await this.doZap(robot, null); break;
+      case 'turn2Left': await this.turnRobot(robot,+1); await this.turnRobot(robot,+1); break;
+      case 'turn2Right': await this.turnRobot(robot,-1); await this.turnRobot(robot,-1); break;
+      case 'uTurn': await this.turnRobot(robot,+3); break;
+      case 'forward3': {
+        for(let i=0;i<3;i++){ const ok=await this.moveForward(robot); if(!ok) break; }
+        break;
+      }
+      case 'forwardLoad': await this.moveForward(robot); await this.doLoad(robot); break;
+      case 'forwardZap': await this.moveForward(robot); await this.doZap(robot,null); break;
+      case 'dash': await this.moveForward(robot,{chain:true}); break;
+      case 'jump': {
+        const mid=neighborCell(robot.row,robot.col,robot.facing);
+        const land=neighborCell(mid.row,mid.col,robot.facing);
+        if(this.s.isEmpty(land.row,land.col)){
+          robot.row=land.row; robot.col=land.col;
+          if(!this.pushStep(`跳跃至 (${land.row},${land.col})`, robot))
+            this.log(`${robot.id} 跳跃至 (${land.row},${land.col})`, robot.owner);
+          await this.s.renderWait(CONFIG.ANIM.move);
+        }
+        break;
+      }
+      case 'backUp': {
+        const res=this.tryMove(robot, oppDir(robot.facing), false);
+        if(res.ok){ this.applyMoves(res.moves); if(!this.pushStep(`后退至 (${robot.row},${robot.col})`, robot)) this.log(`${robot.id} 后退至 (${robot.row},${robot.col})`, robot.owner); await this.s.renderWait(CONFIG.ANIM.move); }
+        break;
+      }
+      case 'doubleZap': await this.doZap(robot,null); if(!this.s.gameOver) await this.doZap(robot,null); break;
+      case 'longZap': await this.doZap(robot,'long'); break;
+      case 'antiZap': case 'antiTheft': /* 被动，无事发生 */ break;
+      default: break;
+    }
+  }
+
+  /* ---------- 执行一台机器人的程序 ---------- */
+  async runRobot(robot){
+    if(this.s.gameOver) return;
+    if(this.s.renderer) this.s.renderer.setActive(robot.id);
+    const n = execSlotCount();
+    for(let i=0;i<n;i++){
+      if(this.s.gameOver) return;
+      const tileId=robot.program[i];
+      if(!tileId) continue;
+      if(this.s.renderer) this.s.renderer.highlightSlot(robot.id, i);
+      const startFrame=this.s.frameRecorder?this.s.frameRecorder.current():0;
+      this.slotCtx={robot, slot:i, tile:tileId, buf:[], startFrame};
+      await this.execTile(robot, tileId);
+      this.flushSlotBuf();
+      this.slotCtx=null;
+      await this.s.renderWait(CONFIG.ANIM.gap);
+    }
+    if(this.s.renderer) this.s.renderer.highlightSlot(robot.id, -1);
+    if(this.s.renderer) this.s.renderer.setActive(null);
+  }
+
+  /* ---------- 执行一方的全部程序（机器人 A → B） ---------- */
+  async runPlayer(owner){
+    const bots=this.s.robots.filter(r=>r.owner===owner).sort((a,b)=>a.id.localeCompare(b.id));
+    for(const r of bots){
+      if(this.s.gameOver) return;
+      this.log(`—— ${owner==='blue'?'蓝':'红'}方 ${r.id} 执行程序 ——`, owner);
+      await this.runRobot(r);
+      await this.s.renderWait(CONFIG.ANIM.gap);
+    }
+  }
+}
+
+/* ============================================================
+   Renderer —— SVG 绘制与动画
+   ============================================================ */
+class Renderer {
+  constructor(svg, state){
+    this.svg=svg; this.s=state;
+    this.robotEls={}; this.crystalEls={}; this.zapLayer=null; this.infoCell=null;
+    this.slotHighlights={};
+  }
+  hexPoints(cx,cy,s){
+    let p='';
+    for(let i=0;i<6;i++){
+      const a=(270+60*i)*Math.PI/180;
+      p+=(i?',':'')+((cx+s*Math.cos(a)).toFixed(2))+' '+((cy+s*Math.sin(a)).toFixed(2));
+    }
+    return p;
+  }
+  buildDefs(){
+    const NS='http://www.w3.org/2000/svg';
+    if(this.svg.querySelector('defs')) return;
+    const mk=(tag,attrs)=>{const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);return e;};
+    const defs=document.createElementNS(NS,'defs');
+    const gb=mk('linearGradient',{id:'grad-blue',x1:'0',y1:'0',x2:'0',y2:'1'});
+    gb.appendChild(mk('stop',{offset:'0%','stop-color':'#5b8ef5'}));
+    gb.appendChild(mk('stop',{offset:'55%','stop-color':'#2b56c8'}));
+    gb.appendChild(mk('stop',{offset:'100%','stop-color':'#12297a'}));
+    defs.appendChild(gb);
+    const gr=mk('linearGradient',{id:'grad-red',x1:'0',y1:'0',x2:'0',y2:'1'});
+    gr.appendChild(mk('stop',{offset:'0%','stop-color':'#ff8f8f'}));
+    gr.appendChild(mk('stop',{offset:'55%','stop-color':'#d8323c'}));
+    gr.appendChild(mk('stop',{offset:'100%','stop-color':'#7e1418'}));
+    defs.appendChild(gr);
+    for(const c of [['blue','#d8f9ff','#33b5d8'],['green','#c8f9d6','#2fa45f'],['red','#ffc2e2','#cf2f74']]){
+      const rg=mk('radialGradient',{id:'crys-'+c[0],cx:'35%',cy:'30%',r:'75%'});
+      rg.appendChild(mk('stop',{offset:'0%','stop-color':c[1]}));
+      rg.appendChild(mk('stop',{offset:'100%','stop-color':c[2]}));
+      defs.appendChild(rg);
+    }
+    const fs=mk('filter',{id:'robot-shadow',x:'-50%',y:'-50%',width:'200%',height:'200%'});
+    fs.appendChild(mk('feDropShadow',{dx:'0',dy:'2',stdDeviation:'1.8','flood-color':'#000','flood-opacity':'0.55'}));
+    defs.appendChild(fs);
+    const fc=mk('filter',{id:'crys-shadow',x:'-60%',y:'-60%',width:'220%',height:'220%'});
+    fc.appendChild(mk('feDropShadow',{dx:'0',dy:'1.5',stdDeviation:'1.4','flood-color':'#000','flood-opacity':'0.5'}));
+    defs.appendChild(fc);
+    this.svg.insertBefore(defs,this.svg.firstChild);
+  }
+  build(){
+    const s=this.s;
+    this.svg.setAttribute('viewBox',`0 0 ${s.viewW} ${s.viewH}`);
+    const NS='http://www.w3.org/2000/svg';
+    this.buildDefs();
+    // 棋盘格
+    const gCells=document.createElementNS(NS,'g');
+    gCells.setAttribute('class','cells');
+    for(const c of s.cells){
+      const pg=document.createElementNS(NS,'polygon');
+      pg.setAttribute('points',this.hexPoints(c.x,c.y,CONFIG.HEX_SIZE-2));
+      pg.setAttribute('fill','#dcc99e'); pg.setAttribute('stroke','#a98a58'); pg.setAttribute('stroke-width','2');
+      pg.dataset.row=c.row; pg.dataset.col=c.col; pg.dataset.id=c.id;
+      pg.style.cursor='pointer';
+      pg.addEventListener('click',()=>this.onCellClick(c));
+      gCells.appendChild(pg);
+      const t=document.createElementNS(NS,'text');
+      t.setAttribute('x',c.x); t.setAttribute('y',c.y+CONFIG.HEX_SIZE-8);
+      t.setAttribute('text-anchor','middle'); t.setAttribute('fill','#8a7048');
+      t.setAttribute('font-size','9'); t.style.pointerEvents='none';
+      t.textContent=c.id;
+      gCells.appendChild(t);
+    }
+    this.svg.appendChild(gCells);
+    // 基地
+    for(const b of s.bases){
+      const cell=s.cellAt(b.row,b.col);
+      const g=document.createElementNS(NS,'g');
+      const poly=document.createElementNS(NS,'polygon');
+      poly.setAttribute('points',this.hexPoints(cell.x,cell.y,CONFIG.HEX_SIZE-4));
+      poly.setAttribute('fill', b.owner==='blue'?'#2c46b4':'#bb1f2b');
+      poly.setAttribute('stroke', b.owner==='blue'?'#93b0ff':'#ff9a94');
+      poly.setAttribute('stroke-width','3');
+      g.appendChild(poly);
+      const t=document.createElementNS(NS,'text');
+      t.setAttribute('x',cell.x); t.setAttribute('y',cell.y+5);
+      t.setAttribute('text-anchor','middle'); t.setAttribute('fill','#fff');
+      t.setAttribute('font-size','20'); t.setAttribute('font-weight','bold'); t.style.pointerEvents='none';
+      t.textContent=b.owner==='blue'?'B':'R';
+      g.appendChild(t);
+      this.svg.appendChild(g);
+    }
+    // 水晶层
+    this.crystalG=document.createElementNS(NS,'g'); this.svg.appendChild(this.crystalG);
+    // 机器人层
+    this.robotG=document.createElementNS(NS,'g'); this.svg.appendChild(this.robotG);
+    // 高亮/信息层
+    this.overlayG=document.createElementNS(NS,'g'); this.svg.appendChild(this.overlayG);
+    // zap 层
+    this.zapLayer=document.createElementNS(NS,'g'); this.svg.appendChild(this.zapLayer);
+    // 创建机器人元素
+    for(const r of s.robots){
+      const g=this.createRobotEl(r);
+      this.robotEls[r.id]=g; this.robotG.appendChild(g);
+    }
+    this.sync();
+  }
+  createRobotEl(r){
+    const NS='http://www.w3.org/2000/svg';
+    const g=document.createElementNS(NS,'g');
+    g.setAttribute('class','robot'); g.dataset.id=r.id;
+    g.style.transition=`transform ${CONFIG.ANIM.move}ms ease`;
+    const blue=r.owner==='blue';
+    const s=CONFIG.HEX_SIZE*0.52;
+    // 机身主体：形状固定不随朝向旋转，保持 4 种形状可区分
+    let shape;
+    if(r.shape==='circle'){
+      shape=document.createElementNS(NS,'circle');
+      shape.setAttribute('r',s); shape.setAttribute('cx',0); shape.setAttribute('cy',0);
+    }else if(r.shape==='square'){
+      shape=document.createElementNS(NS,'rect');
+      shape.setAttribute('x',-s); shape.setAttribute('y',-s); shape.setAttribute('width',s*2); shape.setAttribute('height',s*2);
+      shape.setAttribute('rx',6); shape.setAttribute('ry',6);
+    }else if(r.shape==='triangle'){
+      shape=document.createElementNS(NS,'polygon');
+      shape.setAttribute('points',`0,${-s} ${s*0.95},${s*0.72} ${-s*0.95},${s*0.72}`);
+    }else{ // diamond
+      shape=document.createElementNS(NS,'polygon');
+      shape.setAttribute('points',`0,${-s} ${s},0 0,${s} ${-s},0`);
+    }
+    shape.setAttribute('fill', blue?'url(#grad-blue)':'url(#grad-red)');
+    shape.setAttribute('stroke', blue?'#12365a':'#5c1717');
+    shape.setAttribute('stroke-width','2');
+    shape.setAttribute('filter','url(#robot-shadow)');
+    g.appendChild(shape);
+    // 左上高光（金属反光）
+    const hl=document.createElementNS(NS,'ellipse');
+    hl.setAttribute('cx',-s*0.28); hl.setAttribute('cy',-s*0.42);
+    hl.setAttribute('rx',s*0.42); hl.setAttribute('ry',s*0.26);
+    hl.setAttribute('fill','#ffffff'); hl.setAttribute('opacity','0.3');
+    g.appendChild(hl);
+    // 驾驶舱面板
+    const cockpit=document.createElementNS(NS,'rect');
+    cockpit.setAttribute('x',-s*0.5); cockpit.setAttribute('y',-s*0.22);
+    cockpit.setAttribute('width',s); cockpit.setAttribute('height',s*0.44);
+    cockpit.setAttribute('rx',4); cockpit.setAttribute('fill', blue?'#0e2c52':'#4a1414'); cockpit.setAttribute('opacity','0.85');
+    g.appendChild(cockpit);
+    // 面板上的两颗传感器"眼睛"
+    for(const ex of [-s*0.22, s*0.22]){
+      const e=document.createElementNS(NS,'circle');
+      e.setAttribute('cx',ex); e.setAttribute('cy',0); e.setAttribute('r',s*0.1);
+      e.setAttribute('fill', blue?'#9fd6ff':'#ffb0b0');
+      g.appendChild(e);
+    }
+    // 朝向指示（随 facing 旋转）：醒目箭头 + 车头灯，指向 +x 为基准
+    const dirWrap=document.createElementNS(NS,'g');
+    dirWrap.setAttribute('class','dirwrap');
+    dirWrap.style.transition=`transform ${CONFIG.ANIM.turn}ms ease`;
+    const arrow=document.createElementNS(NS,'polygon');
+    arrow.setAttribute('points',`${s*0.18},-${s*0.34} ${s*1.24},0 ${s*0.18},${s*0.34} ${s*0.56},0`);
+    arrow.setAttribute('fill','#ff9f1c'); arrow.setAttribute('stroke','#4a2a00'); arrow.setAttribute('stroke-width','1.3');
+    arrow.setAttribute('filter','url(#robot-shadow)');
+    dirWrap.appendChild(arrow);
+    const lamp=document.createElementNS(NS,'circle');
+    lamp.setAttribute('cx',s*1.22); lamp.setAttribute('cy',0); lamp.setAttribute('r',2.8);
+    lamp.setAttribute('fill','#fff7d6'); lamp.setAttribute('stroke','#3a2a00'); lamp.setAttribute('stroke-width','0.8');
+    dirWrap.appendChild(lamp);
+    g.appendChild(dirWrap);
+    // 执行中高亮环（默认隐藏）
+    const ring=document.createElementNS(NS,'circle');
+    ring.setAttribute('class','active-ring');
+    ring.setAttribute('r', s+8); ring.setAttribute('fill','none');
+    ring.setAttribute('stroke','#ffe066'); ring.setAttribute('stroke-width','2.5');
+    ring.setAttribute('stroke-dasharray','5 4'); ring.style.display='none';
+    g.appendChild(ring);
+    // 携带水晶标记（右上角）
+    const cg=document.createElementNS(NS,'g'); cg.setAttribute('class','carry');
+    cg.setAttribute('transform',`translate(${s*0.98},${-s*0.98})`);
+    const back=document.createElementNS(NS,'circle');
+    back.setAttribute('r',9); back.setAttribute('fill','rgba(0,0,0,0.5)'); back.setAttribute('stroke','#000'); back.setAttribute('stroke-width','0.6');
+    cg.appendChild(back);
+    const cpoly=document.createElementNS(NS,'polygon');
+    cpoly.setAttribute('class','cry');
+    cpoly.setAttribute('points','0,-6 5.2,0 0,6 -5.2,0');
+    cpoly.setAttribute('stroke','#123'); cpoly.setAttribute('stroke-width','1');
+    cg.appendChild(cpoly); cg.style.display='none';
+    g.appendChild(cg);
+    return g;
+  }
+  sync(instant=false){
+    const s=this.s;
+    if(instant) this.svg.classList.add('no-anim');
+    // 机器人
+    for(const r of s.robots){
+      const el=this.robotEls[r.id]; if(!el) continue;
+      const cell=s.cellAt(r.row,r.col);
+      el.setAttribute('transform',`translate(${cell.x},${cell.y})`);
+      const dirWrap=el.querySelector('.dirwrap');
+      const ang=(typeof r.visualAngle==='number')?r.visualAngle:(-r.facing*60);
+      dirWrap.setAttribute('transform',`rotate(${ang})`);
+      const carry=el.querySelector('.carry');
+      if(r.carrying){
+        carry.style.display='';
+        carry.querySelector('polygon').setAttribute('fill', r.carrying.color==='blue'?'url(#crys-blue)':(r.carrying.color==='green'?'url(#crys-green)':'url(#crys-red)'));
+      }else carry.style.display='none';
+    }
+    // 棋盘水晶
+    const seen=new Set();
+    for(const c of s.crystals){
+      seen.add(c.id);
+      let el=this.crystalEls[c.id];
+      if(!el){
+        const NS='http://www.w3.org/2000/svg';
+        el=document.createElementNS(NS,'g'); el.dataset.cid=c.id;
+        const poly=document.createElementNS(NS,'polygon');
+        poly.setAttribute('points','0,-11 9,0 0,11 -9,0');
+        poly.setAttribute('stroke','#123'); poly.setAttribute('stroke-width','1.5');
+        poly.setAttribute('filter','url(#crys-shadow)');
+        el.appendChild(poly);
+        this.crystalG.appendChild(el); this.crystalEls[c.id]=el;
+        if(c.fresh){ el.style.opacity=0; el.style.transition=`opacity ${CONFIG.ANIM.fade}ms`; requestAnimationFrame(()=>{el.style.opacity=1;}); c.fresh=false; }
+      }
+      const cell=s.cellAt(c.row,c.col);
+      el.setAttribute('transform',`translate(${cell.x},${cell.y})`);
+      el.querySelector('polygon').setAttribute('fill', c.color==='blue'?'url(#crys-blue)':(c.color==='green'?'url(#crys-green)':'url(#crys-red)'));
+    }
+    // 清理已移除的水晶元素
+    for(const id of Object.keys(this.crystalEls)){
+      if(!seen.has(+id) && !seen.has(id)){ this.crystalEls[id].remove(); delete this.crystalEls[id]; }
+    }
+    if(instant){
+      // 强制提交无过渡的定位，再恢复后续动作所需的 CSS 动画
+      this.svg.getBoundingClientRect();
+      this.svg.classList.remove('no-anim');
+    }
+  }
+  setActive(robotId){
+    for(const id in this.robotEls){
+      const ring=this.robotEls[id].querySelector('.active-ring');
+      if(ring) ring.style.display=(id===robotId)?'':'none';
+    }
+  }
+  flashZap(robot, range){
+    const NS='http://www.w3.org/2000/svg';
+    const cell=this.s.cellAt(robot.row,robot.col);
+    const angle=-robot.facing*60*Math.PI/180;
+    const step=Math.sqrt(3)*CONFIG.HEX_SIZE;
+    const maxSteps=range==='long'?99:2;
+    // 沿朝向找到光束终点（第一个被占据格，或射程尽头的空格）
+    let cur=neighborCell(robot.row,robot.col,robot.facing), steps=0, endCell=null;
+    while(this.s.onBoard(cur.row,cur.col) && steps<maxSteps){
+      steps++; endCell=cur;
+      if(this.s.robotAt(cur.row,cur.col)||this.s.crystalAt(cur.row,cur.col)||this.s.baseAt(cur.row,cur.col)) break;
+      cur=neighborCell(cur.row,cur.col,robot.facing);
+    }
+    let x2,y2;
+    if(endCell){
+      const ec=this.s.cellAt(endCell.row,endCell.col);
+      x2=ec.x; y2=ec.y;
+    }else{
+      x2=cell.x+Math.cos(angle)*step*0.7; y2=cell.y+Math.sin(angle)*step*0.7;
+    }
+    const line=document.createElementNS(NS,'line');
+    line.setAttribute('x1',cell.x); line.setAttribute('y1',cell.y); line.setAttribute('x2',x2); line.setAttribute('y2',y2);
+    line.setAttribute('stroke','#ffe066'); line.setAttribute('stroke-width','5'); line.setAttribute('stroke-linecap','round');
+    line.style.filter='drop-shadow(0 0 6px #ffe066)';
+    line.style.opacity=0.95;
+    this.zapLayer.appendChild(line);
+    setTimeout(()=>line.remove(), CONFIG.ANIM.zap);
+  }
+  highlightSlot(robotId, slotIdx){
+    // 由 UI 刷新程序板高亮
+    if(this.s.ui) this.s.ui.highlightExecSlot(robotId, slotIdx);
+  }
+  onCellClick(cell){
+    if(this.s.ui) this.s.ui.onCellClick(cell);
+  }
+}
+
+/* ============================================================
+   AIPlayer —— 红方普通难度 AI（启发式 + 1 层模拟）
+   ============================================================ */
+class AIPlayer {
+  constructor(game){ this.game=game; this.owner='red'; }
+
+  // 启发式评估（对 red 有利为正）
+  score(s){
+    let sc=0;
+    sc += (s.score.red - s.score.blue)*60;
+    for(const r of s.robots.filter(r=>r.owner==='red')){
+      const base=s.baseOf('red');
+      let goal=null;
+      if(r.carrying){ goal=base; }
+      else goal=this.nearestCrystal(s,r);
+      if(goal){
+        const d=hexDistance(r.row,r.col,goal.row,goal.col);
+        sc -= d*5;
+        const dt=this.dirToward(s,r,goal);
+        if(dt!==null){
+          const diff=Math.min((r.facing-dt+6)%6,(dt-r.facing+6)%6);
+          sc -= diff*3;
+          if(diff===0) sc += 2;
+        }
+      }
+      if(r.carrying) sc += 10;
+      // 惩罚空转：程序前3槽全是转向且无目标
+    }
+    // 威胁：敌方携带水晶且接近其基地
+    for(const r of s.robots.filter(r=>r.owner==='blue')){
+      if(r.carrying){
+        const b=s.baseOf('blue');
+        const d=hexDistance(r.row,r.col,b.row,b.col);
+        sc -= Math.max(0,10-d)*1.5;
+      }
+    }
+    // 红方机器人被推离的惩罚略
+    return sc;
+  }
+  nearestCrystal(s,r){
+    let best=null,bd=Infinity;
+    for(const c of s.crystals){
+      const d=hexDistance(r.row,r.col,c.row,c.col);
+      if(d<bd){bd=d;best=c;}
+    }
+    return best;
+  }
+  dirToward(s,r,goal){
+    let best=null,bd=Infinity;
+    for(let d=0;d<6;d++){
+      const n=neighborCell(r.row,r.col,d);
+      if(!s.onBoard(n.row,n.col)) continue;
+      const dd=hexDistance(n.row,n.col,goal.row,goal.col);
+      if(dd<bd){bd=dd;best=d;}
+    }
+    return best;
+  }
+
+  // 在克隆态上执行一方程序（无声）
+  async silentRun(s, owner){
+    const eng=new RuleEngine(s); s.silent=true;
+    // 用 no-op 的 ui
+    s.ui={ isHuman:()=>false, chooseForcedAction:()=>Promise.resolve('forward1') };
+    await eng.runPlayer(owner);
+  }
+
+  // 生成候选修改
+  candidateMods(s, owner){
+    const mods=[];
+    const hand=s.players[owner].hand;
+    const robots=s.robots.filter(r=>r.owner===owner);
+    for(const r of robots){
+      for(let slot=0;slot<CONFIG.PROGRAM_SLOTS;slot++){
+        for(const id of Object.keys(hand)){
+          if(hand[id]<=0) continue;
+          mods.push({type:'place',robotId:r.id,slot,tile:id});
+        }
+        if(r.program[slot]){
+          mods.push({type:'remove',robotId:r.id,slot});
+          for(let s2=slot+1;s2<CONFIG.PROGRAM_SLOTS;s2++) mods.push({type:'swap',robotId:r.id,a:slot,b:s2});
+        }
+      }
+
+    }
+    mods.push({type:'pass'});
+    return mods;
+  }
+  applyMod(s, owner, mod){
+    const p=s.players[owner]; const r=s.robots.find(x=>x.id===mod.robotId);
+    if(mod.type==='place'){
+      const old=r.program[mod.slot];
+      if(old) p.hand[old]=(p.hand[old]||0)+1;
+      r.program[mod.slot]=mod.tile;
+      p.hand[mod.tile]--;
+    }else if(mod.type==='remove'){
+      const old=r.program[mod.slot]; if(old){ p.hand[old]=(p.hand[old]||0)+1; r.program[mod.slot]=null; }
+    }else if(mod.type==='swap'){
+      const t=r.program[mod.a]; r.program[mod.a]=r.program[mod.b]; r.program[mod.b]=t;
+    }else if(mod.type==='reset'){
+      for(let i=0;i<CONFIG.PROGRAM_SLOTS;i++){ if(r.program[i]){ p.hand[r.program[i]]=(p.hand[r.program[i]]||0)+1; r.program[i]=null; } }
+    }
+  }
+
+  async chooseMods(){
+    const s=this.game.state;
+    const first=!s.players.red.firstTurnDone;
+    if(first){
+      // 首回合：每台机器人只布置 1 条指令
+      const mods=[];
+      const cur=s.clone();
+      for(const r of s.robots.filter(r=>r.owner==='red')){
+        const cands=this.candidateMods(cur,'red').filter(m=>m.type==='place'&&m.robotId===r.id&&m.slot<execSlotCount());
+        let best=null,bs=-Infinity;
+        for(const m of cands){
+          const cl=cur.clone(); this.applyMod(cl,'red',m);
+          const sim=cl.clone(); await this.silentRun(sim,'red');
+          const v=this.score(sim);
+          if(v>bs){bs=v;best=m;}
+        }
+        if(best){ mods.push(best); this.applyMod(cur,'red',best); }
+      }
+      return mods;
+    }
+    // 普通回合：评估单次修改
+    const cands=this.candidateMods(s,'red');
+    let best={type:'pass'}, bs=-Infinity;
+    const evals=[];
+    for(const m of cands){
+      const cl=s.clone(); this.applyMod(cl,'red',m);
+      const sim=cl.clone(); await this.silentRun(sim,'red');
+      const v=this.score(sim);
+      evals.push({m,v});
+      if(v>bs){bs=v;best=m;}
+    }
+    const mods=[best];
+    // 双重调整：若可用，再做一次修改看是否显著提升
+    if(!s.players.red.doubleModUsed){
+      const cl0=s.clone(); this.applyMod(cl0,'red',best);
+      let best2=null, b2=bs;
+      const c2=this.candidateMods(cl0,'red');
+      for(const m of c2){
+        const cl=cl0.clone(); this.applyMod(cl,'red',m);
+        const sim=cl.clone(); await this.silentRun(sim,'red');
+        const v=this.score(sim);
+        if(v>b2+1){b2=v;best2=m;}
+      }
+      if(best2){ mods.push(best2); mods.push({type:'doubleMod'}); }
+    }
+    return mods;
+  }
+}
+
+/* ============================================================
+   UI —— 用户交互与面板
+   ============================================================ */
+class UI {
+  constructor(game){
+    this.game=game; this.selTile=null; this.selSlot=null;
+    this.execHighlight=null; // {robotId, slot}
+  }
+  init(){
+    document.getElementById('btn-execute').onclick=()=>this.game.onExecuteTurn();
+    document.getElementById('btn-double').onclick=()=>this.game.onDoubleMod();
+    document.getElementById('btn-pass').onclick=()=>this.game.onPassMod();
+    document.getElementById('btn-undo').onclick=()=>this.game.onUndoMod();
+    document.getElementById('btn-rules').onclick=()=>this.showRules();
+    document.getElementById('btn-restart').onclick=()=>{ if(confirm('确定重新开始？')) this.game.restart(); };
+    document.getElementById('log').onclick=(e)=>{
+      const line=e.target.closest('.log-entry');
+      if(line) this.game.replayFrom(+line.dataset.frame,line);
+    };
+    document.querySelectorAll('[data-close]').forEach(b=>b.onclick=(e)=>{ e.target.closest('.modal-bg').classList.remove('show'); });
+    this.refresh();
+  }
+  isHuman(owner){ return this.game.online ? owner===this.game.localOwner : owner==='blue'; }
+
+  log(msg,cls,meta={}){
+    const el=document.getElementById('log');
+    const line=document.createElement('div');
+    line.className='log-entry '+(cls||'l-sys');
+    const frame=Number.isInteger(meta.frame)?meta.frame:this.game.replay.frames.length-1;
+    line.dataset.frame=Math.max(0,frame);
+    line.title='点击从此处连续回放动画';
+    line.textContent=msg;
+    el.appendChild(line); el.scrollTop=el.scrollHeight;
+  }
+
+  highlightExecSlot(robotId, slot){
+    this.execHighlight = slot>=0 ? {robotId, slot} : null;
+    this.refreshProgramPanels();
+  }
+
+  refresh(){
+    const canReplay=(this.game.phase==='modify'&&this.game.state.currentPlayer===this.game.localOwner)||this.game.phase==='gameover';
+    document.getElementById('log').classList.toggle('can-replay',canReplay);
+    this.refreshScores(); this.refreshProgramPanels(); this.refreshHand(); this.refreshStatus(); this.refreshModInfo();
+  }
+  refreshScores(){
+    document.getElementById('score-blue').textContent=`蓝方 ${this.game.state.score.blue}`;
+    document.getElementById('score-red').textContent=`红方 ${this.game.state.score.red}`;
+    document.getElementById('score-blue').classList.toggle('active', this.game.state.currentPlayer==='blue');
+    document.getElementById('score-red').classList.toggle('active', this.game.state.currentPlayer==='red');
+    const r=this.game.state.currentPlayer==='blue'?'蓝方':'红方';
+    const rn=Math.floor(this.game.state.turnCount/2)+1;
+    let extra='';
+    if(this.game.state.endPhase){
+      const left=Math.max(0, this.game.state.endTurn - this.game.state.turnCount);
+      extra=` · 倒计时剩 ${Math.ceil(left/2)} 回合`;
+    }
+    document.getElementById('turn-info').textContent=`回合 ${rn} · ${r}行动${extra}`;
+  }
+  refreshModInfo(){
+    const s=this.game.state, owner=this.game.localOwner, p=s.players[owner];
+    const el=document.getElementById('mod-info');
+    const first=!p.firstTurnDone;
+    const left=this.game.modsLeft;
+    const ownRobots=s.robots.filter(r=>r.owner===owner);
+    const myTurn=!this.game.waiting && s.currentPlayer===owner;
+    const cntOf=r=>r.program.slice(0,execSlotCount()).filter(Boolean).length;
+    let txt;
+    if(this.game.waiting) txt='等待对手加入房间…';
+    else if(this.game.phase==='replay') txt='回放中…';
+    else if(this.game.phase!=='modify') txt='执行中…';
+    else if(!myTurn) txt='等待对手操作…';
+    else if(first) txt=`首回合布阵：两台机器人各放 1 条指令（A ${ownRobots[0]?cntOf(ownRobots[0]):0}/1，B ${ownRobots[1]?cntOf(ownRobots[1]):0}/1）`;
+    else txt=`本回合剩余修改次数：${left}（每回合只能改动 1 条指令）`;
+    el.textContent=txt;
+    const db=document.getElementById('btn-double');
+    db.disabled=!myTurn || first || p.doubleModUsed || this.game.doubleUsedThisTurn || this.game.phase!=='modify';
+    db.textContent=p.doubleModUsed?'双重调整 已用':'双重调整 (1)';
+    const ready=ownRobots.length>=2 && ownRobots.every(r=>r.program.slice(0,execSlotCount()).some(Boolean));
+    document.getElementById('btn-execute').disabled=!myTurn || this.game.phase!=='modify' || (first&&!ready);
+    document.getElementById('btn-pass').disabled=!myTurn || this.game.phase!=='modify' || first;
+    const ub=document.getElementById('btn-undo');
+    ub.disabled=!myTurn || this.game.phase!=='modify' || first || !this.game.undoStack.length;
+    const top=this.game.undoStack[this.game.undoStack.length-1];
+    if(top&&top.type==='doubleMod') ub.textContent='撤销双重调整 ↩';
+    else ub.textContent=this.game.undoStack.length?`撤销修改 ↩(${this.game.undoStack.length})`:'撤销修改 ↩';
+  }
+
+  refreshProgramPanels(){
+    const s=this.game.state;
+    for(const id of ['blue0','blue1','red0','red1']){
+      const r=s.robots.find(x=>x.id===id); if(!r) continue;
+      const host=document.getElementById('prog-'+id); if(!host) continue;
+      const mine=r.owner===this.game.localOwner;
+      const interactive=mine && !this.game.waiting && s.currentPlayer===this.game.localOwner && this.game.phase==='modify';
+      const sideLabel=this.game.online?`${mine?'你':'对手'}·${r.owner==='blue'?'蓝方':'红方'}`:(r.owner==='blue'?'蓝方':'红方(AI)');
+      const shapeName={circle:'圆形',triangle:'三角',square:'方形',diamond:'菱形'}[r.shape];
+      let html=`<h3><span class="robot-dot" style="background:${r.owner==='blue'?'#3aa0ff':'#ff5a5a'}"></span>
+        ${sideLabel}机器人 ${id.endsWith('0')?'A':'B'}（${shapeName}，朝${DIR_NAME[r.facing]}）
+        ${mine?'':'<span style="font-size:11px;color:var(--muted)">· 只读</span>'}
+        ${r.carrying?` · 携带 <b style="color:${r.carrying.color==='blue'?'#5ec8e8':(r.carrying.color==='green'?'#3ecf8e':'#ff7ab0')}">${r.carrying.color}水晶</b>`:''}</h3>`;
+      html+='<div class="prog">';
+      for(let i=0;i<CONFIG.PROGRAM_SLOTS;i++){
+        const active = i<execSlotCount();
+        const t=r.program[i]; const ti=t?TILES[t]:null;
+        const cls=['slot', active?'active':'stage', t?(ti.type):'', (interactive&&this.selSlot&&this.selSlot.robotId===id&&this.selSlot.slot===i)?'sel':'',
+          (this.execHighlight&&this.execHighlight.robotId===id&&this.execHighlight.slot===i)?'sel':''].join(' ');
+        html+=`<div class="${cls}" data-rid="${id}" data-slot="${i}" ${interactive?'':'style="cursor:default"'}>
+          <span class="lbl">${i+1}</span>
+          ${t?`<span class="ic" style="font-size:16px">${ti.icon}</span><span class="nm">${ti.name}</span>`:'<span style="color:#33425a">·</span>'}
+        </div>`;
+      }
+      html+='</div>';
+      if(interactive && this.selSlot && this.selSlot.robotId===id && r.program[this.selSlot.slot])
+        html+=`<div style="margin-top:6px"><button class="btn" data-remove="${id}">移除槽位 ${this.selSlot.slot+1} 的指令（返还手牌）</button></div>`;
+      if(interactive && !s.players[r.owner].firstTurnDone) html+=`<div style="margin-top:6px"><button class="btn" data-reset="${id}">清空该机布阵</button></div>`;
+      host.innerHTML=html;
+      if(interactive){
+        host.querySelectorAll('.slot').forEach(el=>{
+          el.onclick=()=>this.onSlotClick(id, +el.dataset.slot);
+        });
+      }
+      const rbtn=host.querySelector('[data-reset]'); if(rbtn) rbtn.onclick=()=>this.game.onResetRobot(id);
+      const rmbtn=host.querySelector('[data-remove]');
+      if(rmbtn) rmbtn.onclick=()=>{ const sl=this.selSlot.slot; this.selSlot=null; this.game.doRemoveMod(id, sl); this.refresh(); };
+    }
+  }
+  refreshHand(){
+    const s=this.game.state, owner=this.game.localOwner, hand=s.players[owner].hand;
+    const host=document.getElementById('hand');
+    const canMod=!this.game.waiting && this.game.phase==='modify' && s.currentPlayer===owner && (!s.players[owner].firstTurnDone || this.game.modsLeft>0);
+    let html='';
+    for(const id of Object.keys(hand)){
+      const n=hand[id]; if(n<=0) continue;
+      const ti=TILES[id];
+      html+=`<div class="tile-chip ${ti.type} ${this.selTile===id?'sel':''}" data-tile="${id}" style="${canMod?'':'opacity:.4;cursor:not-allowed'}">
+        <span class="ic">${ti.icon}</span><span>${ti.name}</span><span class="ct">×${n}</span></div>`;
+    }
+    host.innerHTML=html || '<span style="color:var(--muted);font-size:12px">（无可用指令）</span>';
+    host.querySelectorAll('.tile-chip').forEach(el=>{
+      el.onclick=()=>this.onTileClick(el.dataset.tile);
+    });
+  }
+  refreshStatus(){
+    const s=this.game.state;
+    const carry=o=>s.robots.filter(r=>r.owner===o).filter(r=>r.carrying).length;
+    const specials=o=>Object.keys(s.players[o].hand).filter(id=>TILES[id]&&TILES[id].type==='special'&&s.players[o].hand[id]>0).map(id=>TILES[id].name).join('、')||'无';
+    document.getElementById('status-left').innerHTML=`
+      <div class="status-cell"><b>蓝方</b>　携带水晶：${carry('blue')}<br>已交付：蓝${s.delivered.blue.blue}/绿${s.delivered.blue.green}/红${s.delivered.blue.red}<br>特殊牌：${specials('blue')}</div>
+      <div class="status-cell">轨道剩余：${s.track.queue.length} 颗　|　棋盘水晶：${s.crystals.length} 颗<br>双重调整：${s.players.blue.doubleModUsed?'已用':'可用'} / ${s.players.red.doubleModUsed?'已用':'可用'}</div>`;
+    document.getElementById('status-right').innerHTML=`
+      <div class="status-cell"><b>红方${this.game.online?'':'(AI)'}</b>　携带水晶：${carry('red')}<br>已交付：蓝${s.delivered.red.blue}/绿${s.delivered.red.green}/红${s.delivered.red.red}<br>特殊牌：${specials('red')}</div>`;
+  }
+
+  onTileClick(id){
+    const owner=this.game.localOwner;
+    if(this.game.waiting||this.game.phase!=='modify' || this.game.state.currentPlayer!==owner) return;
+    if(this.game.state.players[owner].firstTurnDone && this.game.modsLeft<=0){ this.log('本回合修改次数已用完','l-warn'); return; }
+    this.selTile = (this.selTile===id)?null:id;
+    this.selSlot=null; this.refresh();
+  }
+  onSlotClick(rid, slot){
+    const owner=this.game.localOwner;
+    if(this.game.waiting||this.game.phase!=='modify' || this.game.state.currentPlayer!==owner) return;
+    if(this.game.state.players[owner].firstTurnDone && this.game.modsLeft<=0){ this.log('本回合修改次数已用完：请直接执行回合或点跳过修改','l-warn'); this.selTile=null; this.selSlot=null; this.refresh(); return; }
+    const r=this.game.state.robots.find(x=>x.id===rid);
+    // 若已选手牌 → 放置/替换
+    if(this.selTile){
+      this.game.doPlaceMod(rid, slot, this.selTile);
+      this.selTile=null; this.selSlot=null; this.refresh(); return;
+    }
+    // 否则：选中槽位（用于交换/移除）
+    if(r.program[slot]){
+      if(this.selSlot && this.selSlot.robotId===rid){
+        if(this.selSlot.slot===slot){ /* 取消 */ this.selSlot=null; }
+        else { this.game.doSwapMod(rid, this.selSlot.slot, slot); this.selSlot=null; }
+      }else{
+        this.selSlot={robotId:rid, slot};
+      }
+    }else{ this.selSlot=null; }
+    this.refresh();
+  }
+
+  // 等待玩家选择强制动作
+  chooseForcedAction(zapperOwner, target){
+    return new Promise(resolve=>{
+      if(!this.isHuman(zapperOwner)){
+        // AI 选择：对目标最不利
+        resolve(this.game.ai.pickForcedAction(target, zapperOwner));
+        return;
+      }
+      const modal=document.getElementById('modal-forced');
+      document.getElementById('forced-title').textContent=`脉冲命中 ${target.id}（${target.owner==='blue'?'蓝':'红'}方）`;
+      document.getElementById('forced-body').textContent='选择一个让它立即执行的动作：';
+      const host=document.getElementById('forced-actions');
+      host.innerHTML='';
+      const acts=['forward1','turnLeft','turnRight','load','unload'];
+      for(const a of acts){
+        const b=document.createElement('button'); b.className='btn'; b.style.minWidth='80px';
+        b.innerHTML=`${TILES[a].icon}<br>${TILES[a].name}`;
+        b.onclick=()=>{ modal.classList.remove('show'); resolve(a); };
+        host.appendChild(b);
+      }
+      modal.classList.add('show');
+    });
+  }
+
+  // 等待玩家选择新水晶落点
+  chooseSpawnCell(cells, owner){
+    return new Promise(resolve=>{
+      const hint=document.getElementById('spawn-hint');
+      hint.classList.add('show');
+      hint.innerHTML=`💎 ${owner==='blue'?'蓝':'红'}方水晶已送达基地！<br>该格已被占据，请点击 <b>黄色高亮</b> 的格子放置新水晶`;
+      // 高亮可选格
+      const svg=document.getElementById('board');
+      const NS='http://www.w3.org/2000/svg';
+      const markers=[];
+      for(const c of cells){
+        const cell=this.game.state.cellAt(c.row,c.col);
+        const poly=document.createElementNS(NS,'polygon');
+        poly.setAttribute('points',this.game.renderer.hexPoints(cell.x,cell.y,CONFIG.HEX_SIZE-2));
+        poly.setAttribute('fill','rgba(255,207,90,0.45)'); poly.setAttribute('stroke','#ffcf5a'); poly.setAttribute('stroke-width','3');
+        poly.setAttribute('class','spawn-marker');
+        poly.style.cursor='pointer';
+        poly.onclick=()=>{ markers.forEach(m=>m.remove()); hint.classList.remove('show'); resolve(c); };
+        svg.appendChild(poly); markers.push(poly);
+      }
+    });
+  }
+  onCellClick(cell){
+    const s=this.game.state;
+    const r=s.robotAt(cell.row,cell.col), c=s.crystalAt(cell.row,cell.col), b=s.baseAt(cell.row,cell.col);
+    let info=`格 #${cell.id} (行${cell.row},列${cell.col})`;
+    if(b) info+=` · ${b.owner==='blue'?'蓝':'红'}方基地`;
+    if(r) info+=` · 机器人 ${r.id}(${DIR_NAME[r.facing]})${r.carrying?' 携'+r.carrying.color:''}`;
+    if(c) info+=` · ${c.color}水晶`;
+    if(!b&&!r&&!c) info+=' · 空地';
+    this.log('📍 '+info,'l-sys');
+  }
+
+  showRules(){
+    const body=document.getElementById('rules-body');
+    body.innerHTML=RULES_HTML;
+    document.getElementById('modal-rules').classList.add('show');
+  }
+  showGameOver(winner, detail){
+    document.getElementById('over-title').textContent = winner==='draw'?'平局！':(winner==='blue'?'🎉 蓝方获胜！':`红方${this.game.online?'':'（AI）'}获胜`);
+    document.getElementById('over-body').innerHTML=detail;
+    document.getElementById('modal-over').classList.add('show');
+  }
+}
+
+/* ============================================================
+   Game —— 回合与游戏流程
+   ============================================================ */
+class Game {
+  constructor(){
+    this.state=null; this.renderer=null; this.ui=null; this.ai=null;
+    this.phase='modify';       // modify | executing | replay | gameover
+    this.modsLeft=0; this.doubleUsedThisTurn=false;
+    this.undoStack=[];
+    this.paused=false;
+    this.replay={frames:[],token:0};
+    this.online=false;          // 联机时红方不由 AI 接管
+    this.localOwner='blue';     // 当前浏览器控制的一方
+    this.transport=null;        // 联机操作发送到服务端，不在本地执行规则
+    this.waiting=false;
+  }
+  init(){
+    this.newGame();
+    this.ui=new UI(this); this.state.ui=this.ui;
+    this.renderer=new Renderer(document.getElementById('board'), this.state);
+    this.state.renderer=this.renderer;
+    this.renderer.build();
+    this.ai=new AIPlayer(this);
+    this.ui.init();
+    this.beginTurn();
+  }
+  newGame(){
+    const s=new BoardState();
+    s.buildGeometry();
+    for(const b of INITIAL_SETUP.bases) s.bases.push({...b});
+    for(const r of INITIAL_SETUP.robots){
+      s.robots.push({...r, program:new Array(CONFIG.PROGRAM_SLOTS).fill(null), carrying:null, visualAngle:-r.facing*60});
+    }
+    for(const c of INITIAL_SETUP.boardCrystals){
+      s.crystals.push({id:s._cid++, color:c.color, row:c.row, col:c.col});
+    }
+    s.track.queue=[...INITIAL_SETUP.crystalTrack];
+    // 手牌
+    for(const o of ['blue','red']){
+      const h=s.players[o].hand;
+      for(const [id,n] of Object.entries(CONFIG.HAND_COMPOSITION)) h[id]=n;
+    }
+    // 特殊牌堆：洗牌，各发 1 张
+    s.specialDeck=[...SPECIAL_IDS];
+    for(let i=s.specialDeck.length-1;i>0;i--){
+      const j=Math.floor(Math.random()*(i+1));
+      [s.specialDeck[i],s.specialDeck[j]]=[s.specialDeck[j],s.specialDeck[i]];
+    }
+    for(const o of ['blue','red']){
+      const id=s.specialDeck.shift();
+      s.players[o].hand[id]=(s.players[o].hand[id]||0)+1;
+    }
+    this.state=s;
+    this.replay.token++;
+    this.replay.frames=[{state:s.clone(),ms:0,fx:null}];
+    s.frameRecorder={
+      record:(ms,fx)=>this.recordFrame(ms,fx),
+      current:()=>this.replay.frames.length-1
+    };
+    this.phase='modify'; this.modsLeft=0; this.doubleUsedThisTurn=false;
+    this.undoStack=[];
+  }
+
+  recordFrame(ms,fx){
+    this.replay.frames.push({state:this.state.clone(),ms,fx:fx||null});
+  }
+
+  async replayFrom(frameIndex,logLine){
+    const canReplay=(this.phase==='modify'&&this.state.currentPlayer===this.localOwner)||this.phase==='gameover';
+    if(!canReplay) return;
+    const frames=this.replay.frames;
+    const anchor=Number(frameIndex);
+    if(!Number.isInteger(anchor)||anchor<0||anchor>=frames.length-1) return;
+
+    const token=++this.replay.token;
+    const end=frames.length-1;
+    const prevPhase=this.phase;
+    const realState=this.state;
+    this.phase='replay';
+    this.ui.execHighlight=null;
+    this.renderer.setActive(null);
+    this.ui.refresh();
+    logLine.classList.add('l-replaying');
+    try{
+      // 起点与最终恢复均瞬时定位，中间快照按原时长连续播放
+      this.renderer.s=frames[anchor].state.clone();
+      this.renderer.sync(true);
+      for(let i=anchor+1;i<=end;i++){
+        if(token!==this.replay.token) return;
+        const frame=frames[i];
+        this.renderer.s=frame.state.clone();
+        this.renderer.sync();
+        if(frame.fx&&frame.fx.type==='zap'){
+          const robot=this.renderer.s.robots.find(r=>r.id===frame.fx.robotId);
+          if(robot) this.renderer.flashZap(robot,frame.fx.range);
+        }
+        await wait(frame.ms);
+      }
+    }finally{
+      // 重开会使 token 失效，此时新对局已重建画布，旧回放不得覆盖它
+      if(token===this.replay.token){
+        this.renderer.s=realState;
+        this.renderer.sync(true);
+        this.phase=prevPhase;
+        this.ui.refresh();
+        logLine.classList.remove('l-replaying');
+      }
+    }
+  }
+
+  beginTurn(){
+    const s=this.state;
+    s.turnCount++;
+    this.phase='modify'; this.doubleUsedThisTurn=false;
+    const first=!s.players[s.currentPlayer].firstTurnDone;
+    this.modsLeft = first?0:1;   // 首回合为布阵阶段，不消耗修改次数
+    this.undoStack=[];
+    this.ui && this.ui.refresh();
+    if(s.currentPlayer==='red' && !this.online){
+      // 仅人机模式由 AI 自动行动
+      setTimeout(()=>this.aiTurn(), 400);
+    }
+  }
+
+  /* ---- 人类修改操作 ---- */
+  doPlaceMod(rid, slot, tileId, owner=this.localOwner){
+    if(this.transport){ this.transport({action:'place',robotId:rid,slot,tile:tileId}); return; }
+    const s=this.state; const p=s.players[owner];
+    if(this.phase!=='modify'||s.currentPlayer!==owner) return;
+    if(!p.hand[tileId]) return;
+    const setup=!p.firstTurnDone;
+    if(!setup && this.modsLeft<=0){ this.ui.log('本回合修改次数已用完：每回合只能改动 1 条指令','l-warn'); return; }
+    const r=s.robots.find(x=>x.id===rid);
+    if(!r||r.owner!==owner||slot<0||slot>=CONFIG.PROGRAM_SLOTS) return;
+    if(setup){
+      if(slot>=execSlotCount()){ this.ui.log(`首回合只能布置前 ${execSlotCount()} 个槽位`,'l-warn'); return; }
+      const placed=r.program.slice(0,execSlotCount()).filter(Boolean).length;
+      if(placed>=1 && !r.program[slot]){ this.ui.log('首回合每台机器人只能放置 1 条指令','l-warn'); return; }
+    }
+    const old=r.program[slot];
+    if(!setup) this.undoStack.push({type:'place', rid, slot, tile:tileId, old});
+    if(old) p.hand[old]=(p.hand[old]||0)+1;
+    r.program[slot]=tileId; p.hand[tileId]--;
+    if(setup) this.ui.refresh(); else this.consumeMod();
+    this.ui.log(`${owner==='blue'?'蓝方':'红方'}在 ${rid} 槽${slot+1} 放置 ${TILES[tileId].name}`,owner==='blue'?'l-blue':'l-red');
+  }
+  doSwapMod(rid, a, b, owner=this.localOwner){
+    if(this.transport){ this.transport({action:'swap',robotId:rid,a,b}); return; }
+    const s=this.state; const p=s.players[owner];
+    if(this.phase!=='modify'||s.currentPlayer!==owner) return;
+    if(p.firstTurnDone && this.modsLeft<=0){ this.ui.log('本回合修改次数已用完：每回合只能改动 1 条指令','l-warn'); return; }
+    const r=s.robots.find(x=>x.id===rid);
+    if(!r||r.owner!==owner||![a,b].every(i=>Number.isInteger(i)&&i>=0&&i<CONFIG.PROGRAM_SLOTS)||a===b) return;
+    if(p.firstTurnDone) this.undoStack.push({type:'swap', rid, a, b});
+    const t=r.program[a]; r.program[a]=r.program[b]; r.program[b]=t;
+    if(p.firstTurnDone) this.consumeMod(); else this.ui.refresh();
+    this.ui.log(`${owner==='blue'?'蓝方':'红方'}交换 ${rid} 槽${a+1}↔槽${b+1}`,owner==='blue'?'l-blue':'l-red');
+  }
+  doRemoveMod(rid, slot, owner=this.localOwner){
+    if(this.transport){ this.transport({action:'remove',robotId:rid,slot}); return; }
+    const s=this.state; const p=s.players[owner];
+    if(this.phase!=='modify'||s.currentPlayer!==owner) return;
+    const setup=!p.firstTurnDone;
+    if(!setup && this.modsLeft<=0){ this.ui.log('本回合修改次数已用完：每回合只能改动 1 条指令','l-warn'); return; }
+    const r=s.robots.find(x=>x.id===rid);
+    if(!r||r.owner!==owner) return;
+    const old=r.program[slot]; if(!old) return;
+    if(!setup) this.undoStack.push({type:'remove', rid, slot, old});
+    r.program[slot]=null; p.hand[old]=(p.hand[old]||0)+1;
+    if(setup) this.ui.refresh(); else this.consumeMod();
+    this.ui.log(`${owner==='blue'?'蓝方':'红方'}移除 ${rid} 槽${slot+1} 的 ${TILES[old].name}`,owner==='blue'?'l-blue':'l-red');
+  }
+  onResetRobot(rid, owner=this.localOwner){
+    if(this.transport){ this.transport({action:'reset',robotId:rid}); return; }
+    if(this.phase!=='modify'||this.state.currentPlayer!==owner) return;
+    const s=this.state; const p=s.players[owner];
+    // 只有首回合布阵阶段可以整机清空；对局中每回合仅允许改动 1 条指令
+    if(p.firstTurnDone){ this.ui.log('对局开始后每回合只能改动 1 条指令，无法整机重置','l-warn'); return; }
+    const r=s.robots.find(x=>x.id===rid);
+    if(!r||r.owner!==owner) return;
+    let any=false;
+    for(let i=0;i<CONFIG.PROGRAM_SLOTS;i++){ if(r.program[i]){ p.hand[r.program[i]]=(p.hand[r.program[i]]||0)+1; r.program[i]=null; any=true; } }
+    if(!any) return;
+    this.ui.log(`${owner==='blue'?'蓝方':'红方'}清空 ${rid} 的布阵`,owner==='blue'?'l-blue':'l-red');
+    this.ui.refresh();
+  }
+  onUndoMod(owner=this.localOwner){
+    if(this.transport){ this.transport({action:'undo'}); return; }
+    if(this.phase!=='modify'||this.state.currentPlayer!==owner) return;
+    const s=this.state; const p=s.players[owner];
+    if(!p.firstTurnDone){ this.ui.log('首回合布阵阶段可随时替换或清空，无需撤销','l-warn'); return; }
+    const u=this.undoStack.pop();
+    if(!u){ this.ui.log('没有可撤销的修改','l-warn'); return; }
+    const side=owner==='blue'?'蓝方':'红方';
+    if(u.type==='doubleMod'){
+      // 撤销双重调整本身：收回额外修改次数，返还本局使用机会
+      p.doubleModUsed=false; this.doubleUsedThisTurn=false;
+      this.modsLeft=Math.max(0,this.modsLeft-1);
+      this.ui.log(`${side}撤销双重调整，恢复本局使用机会`,'l-sys');
+      this.ui.selTile=null; this.ui.selSlot=null;
+      this.ui.refresh();
+      return;
+    }
+    if(u.type==='place'){
+      const r=s.robots.find(x=>x.id===u.rid);
+      p.hand[u.tile]=(p.hand[u.tile]||0)+1;
+      if(u.old){ p.hand[u.old]=(p.hand[u.old]||0)-1; r.program[u.slot]=u.old; }
+      else r.program[u.slot]=null;
+      this.ui.log(`${side}撤销 ${u.rid} 槽${u.slot+1} 的修改`,'l-sys');
+    }else if(u.type==='swap'){
+      const r=s.robots.find(x=>x.id===u.rid);
+      const t=r.program[u.a]; r.program[u.a]=r.program[u.b]; r.program[u.b]=t;
+      this.ui.log(`${side}撤销 ${u.rid} 槽${u.a+1}↔槽${u.b+1} 的交换`,'l-sys');
+    }else if(u.type==='remove'){
+      const r=s.robots.find(x=>x.id===u.rid);
+      r.program[u.slot]=u.old; p.hand[u.old]=(p.hand[u.old]||0)-1;
+      this.ui.log(`${side}撤销 ${u.rid} 槽${u.slot+1} 的移除`,'l-sys');
+    }
+    const cap=this.doubleUsedThisTurn?2:1;
+    this.modsLeft=Math.min(cap,this.modsLeft+1);
+    this.ui.selTile=null; this.ui.selSlot=null;
+    this.ui.refresh();
+  }
+  onDoubleMod(owner=this.localOwner){
+    if(this.transport){ this.transport({action:'double'}); return; }
+    const s=this.state; const p=s.players[owner];
+    if(this.phase!=='modify'||s.currentPlayer!==owner||p.doubleModUsed||this.doubleUsedThisTurn||!p.firstTurnDone) return;
+    p.doubleModUsed=true; this.doubleUsedThisTurn=true; this.modsLeft+=1;
+    this.undoStack.push({type:'doubleMod'});
+    this.ui.log(`${owner==='blue'?'蓝方':'红方'}使用双重调整，本回合可再修改一次`,owner==='blue'?'l-blue':'l-red');
+    this.ui.refresh();
+  }
+  onPassMod(owner=this.localOwner){
+    if(this.transport){ this.transport({action:'pass'}); return; }
+    if(this.phase!=='modify'||this.state.currentPlayer!==owner) return;
+    const first=!this.state.players[owner].firstTurnDone;
+    if(first){ this.ui.log('首回合为布阵阶段，需先布置指令，不能跳过','l-warn'); return; }
+    this.modsLeft=0;
+    this.ui.log(`${owner==='blue'?'蓝方':'红方'}跳过修改`,'l-sys');
+    this.ui.refresh();
+  }
+  consumeMod(){
+    this.modsLeft=Math.max(0,this.modsLeft-1);
+    this.ui.refresh();
+  }
+
+  onExecuteTurn(owner=this.localOwner){
+    if(this.transport){ this.transport({action:'execute'}); return; }
+    if(this.phase!=='modify'||this.state.currentPlayer!==owner) return;
+    const first=!this.state.players[owner].firstTurnDone;
+    if(first){
+      const ok=this.state.robots.filter(r=>r.owner===owner)
+        .every(r=>r.program.slice(0,execSlotCount()).some(Boolean));
+      if(!ok){ this.ui.log('首回合需为每台机器人至少布置 1 条指令','l-warn'); return; }
+    }
+    return this.executeTurn();
+  }
+
+  async executeTurn(){
+    if(this.phase==='replay') return;
+    this.phase='executing'; this.undoStack=[]; this.ui.refresh();
+    const s=this.state; const owner=s.currentPlayer;
+    const eng=new RuleEngine(s);
+    s.silent=false;
+    await eng.runPlayer(owner);
+    s.players[owner].firstTurnDone=true;
+    // 回合结束检查
+    if(!s.gameOver && s.endPhase && s.turnCount>=s.endTurn){
+      this.endGame(); return;
+    }
+    if(s.gameOver){ this.endGame(); return; }
+    // 切换玩家
+    s.currentPlayer = (s.currentPlayer==='blue')?'red':'blue';
+    this.beginTurn();
+  }
+
+  async aiTurn(){
+    if(this.phase==='replay') return;
+    const s=this.state;
+    this.ui.log('—— 红方(AI)思考中 ——','l-red');
+    const mods=await this.ai.chooseMods();
+    for(const m of mods){
+      if(m.type==='doubleMod'){
+        s.players.red.doubleModUsed=true;
+        this.ui.log('红方使用双重调整','l-red');
+      }else if(m.type==='pass'){
+        this.ui.log('红方跳过修改','l-sys');
+      }else{
+        this.ai.applyMod(s,'red',m);
+        const r=s.robots.find(x=>x.id===m.robotId);
+        if(m.type==='place') this.ui.log(`红方在 ${m.robotId} 槽${m.slot+1} 放置 ${TILES[m.tile].name}`,'l-red');
+        else if(m.type==='swap') this.ui.log(`红方交换 ${m.robotId} 槽${m.a+1}↔槽${m.b+1}`,'l-red');
+        else if(m.type==='remove') this.ui.log(`红方移除 ${m.robotId} 槽${m.slot+1}`,'l-red');
+        else if(m.type==='reset') this.ui.log(`红方重置 ${m.robotId} 程序`,'l-red');
+      }
+    }
+    s.players.red.firstTurnDone=true;
+    this.ui.refresh();
+    await wait(300);
+    await this.executeTurn();
+  }
+
+  endGame(){
+    const s=this.state;
+    this.phase='gameover';
+    // 计入持有水晶
+    for(const r of s.robots){
+      if(r.carrying) s.score[r.owner]+=CONFIG.CARRY_VALUE[r.carrying.color];
+    }
+    let winner, detail;
+    if(s.score.blue===s.score.red){
+      // 平局判定
+      const tb=[['blue','蓝'],['green','绿'],['red','红']];
+      winner='draw';
+      let reason='双方分数相同';
+      for(const [col,nm] of tb){
+        if(s.delivered.blue[col]!==s.delivered.red[col]){
+          winner = s.delivered.blue[col]>s.delivered.red[col]?'blue':'red';
+          reason=`平局判定：${nm}水晶数量 ${s.delivered.blue[col]} : ${s.delivered.red[col]}`;
+          break;
+        }
+      }
+      if(winner==='draw'){
+        const vb=s.score.blue, vr=s.score.red;
+        if(vb!==vr){ winner=vb>vr?'blue':'red'; reason=`平局判定：总价值 ${vb} : ${vr}`; }
+      }
+      detail=`最终得分 蓝 ${s.score.blue} : 红 ${s.score.red}<br>${reason}<br>`+
+        (winner==='draw'?'双方共享胜利':(winner==='blue'?'蓝方险胜':'红方险胜'));
+    }else{
+      winner=s.score.blue>s.score.red?'blue':'red';
+      detail=`最终得分 蓝 ${s.score.blue} : 红 ${s.score.red}`;
+    }
+    s.gameOver=true; s.winner=winner;
+    this.ui.log(`游戏结束：${winner==='draw'?'平局':(winner==='blue'?'蓝方':'红方')}获胜`,'l-good');
+    this.ui.refresh();
+    this.ui.showGameOver(winner, detail);
+  }
+
+  restart(){
+    if(this.transport){ this.transport({action:'restart'}); return; }
+    this.newGame();
+    this.state.ui=this.ui; this.state.renderer=this.renderer;
+    // 重建 SVG
+    const svg=document.getElementById('board'); svg.innerHTML='';
+    this.renderer=new Renderer(svg,this.state); this.renderer.build();
+    document.getElementById('log').innerHTML='';
+    this.ui.log('新对局开始','l-good');
+    this.beginTurn();
+  }
+}
+
+/* AI 选择强制动作（对目标最不利） */
+AIPlayer.prototype.pickForcedAction=function(target, zapperOwner){
+  // 简化：若目标携带水晶且面前可卸载到空地/敌方基地 → 强制卸载；否则转向使其偏离目标
+  const s=this.game.state;
+  if(target.carrying){
+    // 尝试让其卸载到不利位置
+    const front=neighborCell(target.row,target.col,target.facing);
+    const base=s.baseAt(front.row,front.col);
+    if(base && base.owner!==target.owner) return 'unload'; // 卸到敌方基地→给对方送分? 其实对zapper有利
+    if(s.isEmpty(front.row,front.col)) return 'unload'; // 丢到空地
+  }
+  // 让它朝远离其目标的方向转
+  const goal = target.carrying ? s.baseOf(target.owner) : this.nearestCrystal(s,target);
+  if(goal){
+    const dt=this.dirToward(s,target,goal);
+    // 转到相反方向
+    return Math.random()<0.5?'turnLeft':'turnRight';
+  }
+  return 'turnLeft';
+};
+
+/* ============================================================
+   规则说明 HTML
+   ============================================================ */
+const RULES_HTML = `
+<h4>🎯 目标</h4>
+<p>你操控己方两台机器人，采集水晶运回基地得分。先达到 <b>${CONFIG.WIN_SCORE} 分</b>者立即获胜；或水晶轨道耗尽后进入 3 回合倒计时，结束时高分者胜。</p>
+<h4>🤖 程序板</h4>
+<ul>
+<li>每台机器人有 <b>${CONFIG.PROGRAM_SLOTS} 个槽位</b>，每回合按 1→${CONFIG.PROGRAM_SLOTS} 顺序执行<b>全部槽位</b>（空槽跳过），即一台机器人最多执行 ${CONFIG.PROGRAM_SLOTS} 条指令。</li>
+<li>每台机器人只有 3 个槽位，两台机器人合计最多 6 条指令；槽位没有执行区/待命区之分，都会按顺序执行（交换算 1 次修改）。</li>
+<li><b>首回合（布阵）</b>：两台机器人各放置 1 条指令；布阵阶段可替换或清空重放，不计入修改次数。</li>
+<li>普通回合：只能做 <b>1 次</b>修改（放置/替换/移除/交换/跳过），不能整机重置；每局可用一次 <b>双重调整</b> 获得额外 1 次修改。</li>
+<li><b>移除指令</b>：点击一个已有指令的槽位将其选中，再点该面板下方出现的「移除槽位 N 的指令」按钮，指令返还手牌。</li>
+<li>修改后、点「执行回合」之前，可点「撤销修改」按操作顺序逐步回退并返还修改次数（可连续撤销；「双重调整」本身也可撤销，撤销后返还本局使用机会）。</li>
+<li>点「执行回合」后，两台机器人按 A→B 顺序自动执行。</li>
+</ul>
+<h4>⚙️ 普通指令</h4>
+<ul>
+<li><b>前进1/2</b>：沿朝向前进，前方有机器人/水晶且其后为空格时可推动（普通只能推 1 个）。无法移动则跳过。</li>
+<li><b>左转/右转</b>：原地转 60°。</li>
+<li><b>装载</b>：装载正前方水晶；也可从前方携带水晶的机器人处夺取（受「防盗」限制）。每台最多携带 1 颗。</li>
+<li><b>卸载</b>：将水晶卸到正前方空地 / 任意基地 / 未携带水晶的机器人。卸到基地即结算得分。</li>
+<li><b>脉冲</b>：向正前方发射，射程 2 格（首格为空则继续），命中第一个机器人后由你指定其执行：前进1/左转/右转/装载/卸载。水晶与基地阻挡脉冲但不受损。</li>
+</ul>
+<h4>✨ 13 张特殊指令</h4>
+<ul>
+<li>左转×2、右转×2、掉头(180°)、前进3、前进+装载、前进+脉冲、<b>冲刺</b>（可推动一整串）、跳跃（越过第2格，落点须空）、后退、双脉冲、远程脉冲（射程至边界）。</li>
+<li><b>防脉冲</b>（被动）：程序中存在时免疫敌方脉冲，但仍受己方脉冲影响。</li>
+<li><b>防盗</b>（被动）：程序中存在时敌方无法用装载夺取你身上的水晶，但敌方脉冲强制卸载仍有效。</li>
+<li>蓝水晶交付到任一基地时，该基地所有者抽 1 张特殊指令。</li>
+</ul>
+<h4>💎 水晶与得分</h4>
+<ul>
+<li>交付分值：蓝 <b>2</b> / 绿 <b>3</b> / 红 <b>4</b>。结束时机器人持有的水晶按 1/2/3 计入。</li>
+<li>水晶卸到哪个基地，哪个基地所有者得分（哪怕是对手机器人运来的）。</li>
+<li>每次交付后，轨道下一颗水晶在棋盘中心生成；中心被占则选最近空格（等距时由基地所有者选择）。</li>
+<li>棋盘始终保持 ${CONFIG.BOARD_KEEP_CRYSTALS} 颗水晶，直到轨道耗尽。</li>
+</ul>
+<h4>🤝 平局判定</h4>
+<p>分数相同 → 基地中蓝水晶数 → 绿水晶数 → 红水晶数 → 总价值 → 共享胜利。</p>
+<h4>⚠️ 已实现 / 待核实清单</h4>
+<ul>
+<li><span class="tag">已实现</span> 六边形棋盘与编号、六方向移动、基地、4 台机器人（形状/朝向/携带）、程序板与自动执行、全部普通与特殊指令、推挤链、脉冲与强制动作、被动效果、水晶轨道与生成、得分与抽牌、首回合与双重调整、倒计时与平局判定、红方 AI、动画与日志。</li>
+<li><span class="tag">已核实</span> 棋盘形状（9 行 61 格：5/6/7/8/9/8/7/6/5，整体为正六边形）、红方基地（第 5 行左数第 2 格，编号 27）、蓝方基地（第 5 行右数第 2 格，编号 33，两基地对称）、4 台机器人起始格与朝向、5 颗初始水晶（4 蓝 1 绿）位置。</li>
+<li><span class="tag">待核实</span> 水晶具体分值（当前蓝 2 / 绿 3 / 红 4）、水晶轨道顺序（当前 4 绿 + 5 红）、特殊牌是否有重复张。集中在代码顶部 <code>CONFIG</code> 与 <code>INITIAL_SETUP</code>，可直接修改。</li>
+<li><span class="tag">官方差异</span> 程序板所有槽位都会按顺序执行；本版为 ${CONFIG.PROGRAM_SLOTS} 槽，可在 CONFIG 调整（<code>PROGRAM_SLOTS</code>）。</li>
+<li><span class="tag">未实现</span> 高级地形（岩石/泥/传送门/异形块）—— 原版为可选场景牌，本版棋盘未启用。</li>
+</ul>
+<h4>🎬 行动记录回放</h4>
+<ul>
+<li>在己方修改阶段或游戏结束后，点击任意行动记录，可从该记录对应的动作开始连续回放至当前末尾；合并日志会回放整个槽位的动作。</li>
+<li>回放只改变棋盘画面，不会重复计分、抽牌、生成水晶或推进回合；结束后自动恢复真实对局。</li>
+</ul>
+<h4>🧪 测试方法</h4>
+<ul>
+<li>双击打开 <code>index.html</code> 即可运行（Chrome 推荐）。</li>
+<li>首回合：从手牌点一张指令，再点机器人 A 的任意槽位；机器人 B 同样放 1 条，然后点「执行回合」。</li>
+<li>点棋盘格子可查看编号与内容；观察日志确认每步动作。</li>
+<li>修改顶部 CONFIG 可快速测试不同参数（如 <code>WIN_SCORE</code> 设为 2 可快速看到胜利结算）。</li>
+</ul>`;
+
+/* ============================================================
+   启动
+   ============================================================ */
+window.addEventListener('DOMContentLoaded', ()=>{
+  window.App.start();
+});
+</script>
+<script src="client.js"></script>
+</body>
+</html>
