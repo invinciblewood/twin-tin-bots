@@ -1,0 +1,1206 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>聚光灯下 · 网页桌游原型</title>
+<style>
+:root{
+ --bg:#11131d;--panel:#1d2130;--panel2:#262b3d;
+ --ink:#f5f2eb;--muted:#aeb5c8;--gold:#ffd56a;
+ --line:#414961;--accent:#8ed8cf
+}
+*{box-sizing:border-box}
+body{
+ margin:0;background:radial-gradient(circle at 50% 0,#29243a,#11131d 55%);
+ color:var(--ink);
+ font:15px/1.45 system-ui,-apple-system,"Microsoft YaHei",sans-serif
+}
+header{
+ padding:18px 22px 8px;max-width:1200px;margin:auto;
+ display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap
+}
+h1{margin:0;font-size:clamp(25px,4vw,36px);letter-spacing:3px}
+.sub{color:var(--muted);font-size:13px}
+main{
+ max-width:1200px;margin:auto;padding:12px 18px 30px;
+ display:grid;grid-template-columns:minmax(300px,1.35fr) minmax(280px,.8fr);gap:16px
+}
+.panel{
+ background:linear-gradient(145deg,#202536,#191d2a);
+ border:1px solid #343b52;border-radius:18px;padding:15px;
+ box-shadow:0 12px 30px #0003
+}
+.boardwrap{
+ position:relative;min-height:500px;display:flex;
+ align-items:center;justify-content:center;overflow:hidden
+}
+canvas{width:min(100%,680px);height:auto;display:block;touch-action:manipulation}
+.controls{display:grid;gap:12px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+button,select{
+ font:inherit;color:var(--ink);background:var(--panel2);
+ border:1px solid #4a536d;border-radius:10px;padding:9px 12px;cursor:pointer
+}
+button:hover{border-color:var(--gold);filter:brightness(1.12)}
+button.primary{background:#80602a;border-color:#c69b45;color:#fff5d6;font-weight:700}
+button:disabled{opacity:.4;cursor:not-allowed}
+select{min-width:120px}
+.statgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.stat{background:#171b28;border:1px solid #333b51;border-radius:12px;padding:10px}
+.stat b{display:block;font-size:20px;color:var(--gold)}
+.playerlist{display:grid;gap:7px}
+.player{
+ display:flex;justify-content:space-between;align-items:center;
+ padding:8px 10px;background:#171b28;border-radius:10px;border:1px solid #343b50;
+ transition:border-color .3s,background .3s
+}
+.player.active{border-color:var(--gold);background:#2a2530}
+.player.hit{border-color:#ff7b7b;background:#3a2028}
+.player.self{border-color:var(--accent);background:#1d2c2c}
+.dot{
+ display:inline-block;width:12px;height:12px;border-radius:50%;
+ margin-right:8px;vertical-align:middle;border:2px solid #fff8
+}
+.small{font-size:12px;color:var(--muted)}
+.log{
+ height:190px;overflow:auto;background:#131722;border-radius:12px;
+ padding:10px;font-size:13px;color:#d5d9e5
+}
+.log p{margin:0 0 6px}
+.log p.anim{animation:fadein .35s}
+@keyframes fadein{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.sectiontitle{font-weight:700;margin-bottom:7px;color:#f2d99b}
+.notice{
+ padding:10px 12px;background:#282638;
+ border:1px solid #4c4564;border-radius:12px;color:#e9e0ff;
+ transition:background .3s,border-color .3s
+}
+.notice.busy{background:#3a3320;border-color:#c69b45;color:#ffe9b0}
+.rules{font-size:12px;color:var(--muted);line-height:1.65}
+.tag{
+ display:inline-block;border-radius:99px;background:#30374d;
+ padding:3px 8px;font-size:11px;color:#dfe6f7
+}
+#direction{
+ display:grid;grid-template-columns:repeat(3,1fr);gap:5px;max-width:210px
+}
+#direction button{padding:8px 4px}
+#direction button.sel{
+ background:#53634e;border-color:#b5db8d;color:white
+}
+.floatscore{
+ position:absolute;pointer-events:none;font-weight:800;color:var(--gold);
+ font-size:22px;text-shadow:0 2px 8px #000a;
+ animation:floatup .9s ease-out forwards
+}
+@keyframes floatup{
+ 0%{opacity:0;transform:translateY(0) scale(.6)}
+ 30%{opacity:1;transform:translateY(-8px) scale(1.15)}
+ 100%{opacity:0;transform:translateY(-46px) scale(1)}
+}
+@media(max-width:850px){
+ main{grid-template-columns:1fr}
+ .boardwrap{min-height:360px}
+}
+</style>
+</head>
+<body>
+
+<header>
+ <div>
+  <h1>聚光灯下</h1>
+  <div class="sub">SPOTLIGHT · 六边形舞台策略桌游 · 可玩原型 V0.1</div>
+ </div>
+ <div class="row">
+  <a href="./lobby.html" style="color:var(--ink);text-decoration:none;border:1px solid #4a536d;border-radius:10px;padding:9px 12px;background:var(--panel2)">返回大厅</a>
+  <span class="tag" id="modetag">你 vs AI</span>
+  <button id="newgame">重新开始</button>
+ </div>
+</header>
+
+<main>
+<section class="panel">
+ <div class="row" style="justify-content:space-between;margin-bottom:8px">
+  <div><b>舞台</b> <span class="small">19格 · 六方向移动</span></div>
+  <div class="small" id="boardHint">点击空格可查看格子信息</div>
+ </div>
+ <div class="boardwrap" id="boardwrap">
+  <canvas id="board" width="760" height="650"></canvas>
+ </div>
+ <div class="row" style="justify-content:space-between">
+  <span class="small">● 演员　✦ 聚光灯　◇ 隐藏陷阱</span>
+  <span class="small" id="phase">等待你的命令</span>
+ </div>
+</section>
+
+<aside class="controls">
+ <section class="panel">
+  <div class="sectiontitle" id="cmdTitle">你的移动命令</div>
+  <div class="small" style="margin-bottom:7px" id="cmdHint">
+   每回合选择移动距离与方向。AI同时秘密选择，随后按1、2、3格分阶段结算。
+  </div>
+  <div class="row">
+   <label for="steps">移动距离</label>
+   <select id="steps">
+    <option value="1">1格（先结算）</option>
+    <option value="2">2格</option>
+    <option value="3">3格（后结算）</option>
+   </select>
+  </div>
+
+  <div style="margin-top:10px">
+   <div class="small" style="margin-bottom:6px">移动方向</div>
+   <div id="direction">
+    <button data-dir="2" class="sel">↖ 左上</button>
+    <button data-dir="4">↙ 左下</button>
+    <button data-dir="3">← 左</button>
+    <button data-dir="1">↗ 右上</button>
+    <button data-dir="5">↘ 右下</button>
+    <button data-dir="0">→ 右</button>
+   </div>
+  </div>
+
+  <div class="row" style="margin-top:12px">
+   <button class="primary" id="submit">锁定命令并开始回合</button>
+  </div>
+  <div class="notice small" id="status" style="margin-top:10px">
+   选择你的命令。AI不会显示它的选择，直到行动结算。
+  </div>
+ </section>
+
+ <section class="panel">
+  <div class="sectiontitle">玩家状态</div>
+  <div class="statgrid">
+   <div class="stat">
+    <span class="small">回合</span>
+    <b id="round">1</b>
+   </div>
+   <div class="stat">
+    <span class="small">当前聚光灯</span>
+    <b id="holder">中央</b>
+   </div>
+  </div>
+  <div class="playerlist" id="players" style="margin-top:10px"></div>
+ </section>
+
+ <section class="panel">
+  <div class="sectiontitle">手牌与陷阱</div>
+  <div id="hand" class="small">暂无强力卡牌。</div>
+  <div class="row" style="margin-top:9px">
+   <button id="playcard" disabled>使用选中的卡牌</button>
+   <select id="cardselect">
+    <option value="">选择手牌</option>
+   </select>
+  </div>
+  <div class="small" style="margin-top:7px">
+   陷阱卡：使用后点击舞台空格放置。陷阱对其他玩家隐藏类型，触发后移除。
+  </div>
+ </section>
+
+ <section class="panel">
+  <div class="sectiontitle">行动记录</div>
+  <div class="log" id="log"></div>
+ </section>
+
+ <section class="panel rules">
+  <b>本原型采用的规则约定</b><br>
+  • 每步移动 1 格；撞到他人时，被撞者沿同方向被强制移动 1 格（可连锁）；该步内撞击者与被撞者同步移动。<br>
+  • 聚光灯逐级转移：被直接挤开的人持有聚光灯时，聚光灯给直接挤开他的那个人；每一步单独判定。<br>
+  • 持有聚光灯的玩家自己走出舞台时，聚光灯留在其离场前的格子上；之后经过该格的玩家拾取。<br>
+  • 若聚光灯的持有者因连锁同时离场，聚光灯落到其离场前的格子（最后持有者离场格）。<br>
+  • 聚光灯得分：轮到某玩家移动的那一刻检定，若其仍持有聚光灯则 +1 分。<br>
+  • 被他人挤下舞台时，积分归本次主动移动者，且被撞出者获得一张强力卡；自己走出舞台不得分、不抽牌。<br>
+  • 被撞出舞台的玩家，在撞出它的那次移动结束后立即重生；重生只回到场上，仍按原阶段与随机顺序等待执行本回合命令。<br>
+  • 重生优先中央；中央被占时，人类在版图上点选周围一圈的空格，AI选最近空格。<br>
+  • 多个真人玩家时，同一设备轮流提交命令，锁定后隐藏，结算时揭示。<br>
+  • 这是可调整的玩法原型，AI为启发式策略，不代表最终平衡。
+ </section>
+</aside>
+</main>
+
+<script>
+(()=>{
+const canvas=document.getElementById('board');
+const ctx=canvas.getContext('2d');
+
+const R=2;
+
+const SPEED=0.55;
+const T_FAST=120;
+const T_PAUSE=Math.round(520/SPEED);
+const T_TWEEN=Math.round(520/SPEED);
+const T_HIT=Math.round(420/SPEED);
+
+const dirs=[
+ [1,0],
+ [1,-1],
+ [0,-1],
+ [-1,0],
+ [-1,1],
+ [0,1]
+];
+
+const dirNames=['右','右上','左上','左','左下','右下'];
+
+const cells=[];
+for(let q=-R;q<=R;q++){
+ for(let r=-R;r<=R;r++){
+  if(Math.max(Math.abs(q),Math.abs(r),Math.abs(q+r))<=R){
+   cells.push({q,r,key:q+','+r});
+  }
+ }
+}
+
+const map=new Map(cells.map(c=>[c.key,c]));
+
+const colors=['#5fc8ef','#f28c8c','#a8d77d','#c19af2'];
+
+let players=[];
+let traps=[];
+let holder=null;
+let spotCell=null;
+let lastHolderExit=null;
+let round=1;
+let gameover=false;
+let selectedDir=2;
+let placing=null;
+let selectedCell=null;
+let logLines=[];
+let outList=[];
+let WIN_SCORE=6;
+
+let humanCount=1;
+
+let busy=false;
+let activeId=null;
+let hitSet=new Set();
+let animTime=0;
+let rafId=null;
+
+let humanQueue=[];
+let curHuman=null;
+
+let reviveMode=null;
+
+let pendingRevive=[];
+
+const $=id=>document.getElementById(id);
+
+function pos(q,r){
+ const s=91;
+ return {
+  x:380+s*(Math.sqrt(3)*q+Math.sqrt(3)/2*r),
+  y:325+s*1.5*r
+ };
+}
+
+function key(q,r){ return q+','+r; }
+
+function addLog(s){
+ logLines.unshift(s);
+ logLines=logLines.slice(0,60);
+ $('log').innerHTML=logLines.map((x,i)=>'<p'+(i===0?' class="anim"':'')+'>'+x+'</p>').join('');
+}
+
+function playerAt(k){
+ return players.find(p=>p.alive&&key(p.q,p.r)===k);
+}
+
+function trapAt(k){
+ return traps.find(t=>key(t.q,t.r)===k);
+}
+
+function neighbors(k,d){
+ let [q,r]=k.split(',').map(Number);
+ return key(q+dirs[d][0],r+dirs[d][1]);
+}
+
+function inBoard(k){ return map.has(k); }
+
+function wait(ms){ return new Promise(res=>setTimeout(res,ms)); }
+
+function ensureLoop(){
+ if(rafId!==null)return;
+ const loop=()=>{
+  animTime=performance.now();
+  render(animTime);
+  if(busy||hitSet.size||players.some(p=>p.anim)||reviveMode){
+   rafId=requestAnimationFrame(loop);
+  }else{
+   rafId=null;
+   render(performance.now());
+  }
+ };
+ rafId=requestAnimationFrame(loop);
+}
+
+function setup(){
+ let total=Number(window.prompt('选择对战人数（包含你）：2、3或4','4'))||4;
+ total=Math.max(2,Math.min(4,total));
+
+ let hc=Number(window.prompt('其中有几个是真人玩家？（1~'+total+'）','1'))||1;
+ hc=Math.max(1,Math.min(total,hc));
+ humanCount=hc;
+
+ const startPos=[
+  {q:-2,r:0},{q:2,r:0},{q:0,r:-2},{q:0,r:2}
+ ];
+
+ players=[];
+ for(let i=0;i<total;i++){
+  const isHuman=i<hc;
+  players.push({
+   id:i,
+   q:startPos[i].q,
+   r:startPos[i].r,
+   alive:true,
+   score:0,
+   hand:[],
+   isHuman,
+   name:isHuman?'玩家'+(i+1):('AI'+(i-hc+1))
+  });
+ }
+
+ let ws=Number(window.prompt('多少分获胜？（建议 4~10）',String(WIN_SCORE)));
+ if(!Number.isFinite(ws)||ws<1)ws=6;
+ WIN_SCORE=Math.floor(ws);
+
+ traps=[];
+ holder=null;
+ spotCell=null;
+ lastHolderExit=null;
+ round=1;
+ gameover=false;
+ placing=null;
+ selectedCell=null;
+ logLines=[];
+ outList=[];
+ busy=false;
+ activeId=null;
+ hitSet.clear();
+ reviveMode=null;
+ humanQueue=[];
+ curHuman=null;
+ pendingRevive=[];
+ players.forEach(p=>{p.anim=null; delete p._revivePending;});
+
+ $('modetag').textContent=hc+' 真人 vs '+(total-hc)+' AI';
+
+ addLog('游戏开始！聚光灯位于舞台中央。获胜分数：'+WIN_SCORE+' 分。');
+ addLog('真人：'+players.filter(p=>p.isHuman).map(p=>p.name).join('、')+
+        '；AI：'+players.filter(p=>!p.isHuman).map(p=>p.name).join('、'));
+
+ humanQueue=players.filter(p=>p.isHuman&&p.alive).map(p=>p.id);
+ curHuman=humanQueue.length?humanQueue[0]:null;
+ syncCommandPanel();
+ render(performance.now());
+}
+
+function syncCommandPanel(){
+ const myTurn=curHuman!==null && !busy && !reviveMode;
+
+ $('cmdTitle').textContent =
+  myTurn ? ('玩家'+(curHuman+1)+' 的移动命令') : '移动命令';
+ $('cmdHint').textContent =
+  myTurn ? '请玩家'+(curHuman+1)+'选择移动距离与方向，锁定后交给下一位真人。' :
+  '等待当前玩家提交命令。';
+
+ $('submit').textContent =
+  myTurn ? ('玩家'+(curHuman+1)+'：锁定命令') : '锁定命令';
+
+ const dis = !myTurn || gameover || !!placing;
+ $('steps').disabled = dis;
+
+ const vp = players[curHuman!==null?curHuman:(players.find(p=>p.isHuman)?.id??0)];
+ $('playcard').disabled = dis || !vp || !vp.hand.length;
+
+ document.querySelectorAll('#direction button').forEach(b=>{
+  b.disabled = dis;
+ });
+
+ $('submit').disabled = dis;
+}
+
+function tween(p,q,r){
+ const from={q:p.q,r:p.r};
+ const to={q,r};
+ p.q=q; p.r=r;
+ return new Promise(resolve=>{
+  const start=performance.now();
+  const dur=T_TWEEN;
+  p.anim={from:{...from},to:{...to},t:0};
+  ensureLoop();
+  const step=()=>{
+   const t=Math.min(1,(performance.now()-start)/dur);
+   const e=-(Math.cos(Math.PI*t)-1)/2;
+   p.anim={from:{...from},to:{...to},t:e};
+   if(t>=1){
+    p.anim=null;
+    ensureLoop();
+    resolve();
+   }else{
+    ensureLoop();
+    requestAnimationFrame(step);
+   }
+  };
+  requestAnimationFrame(step);
+ });
+}
+
+function render(now){
+ animTime=now||performance.now();
+ ctx.clearRect(0,0,760,650);
+
+ const revivable=new Set(reviveMode?reviveMode.options.map(c=>c.key):[]);
+ const rpulse=(Math.sin(animTime/220)+1)/2;
+
+ for(const c of cells){
+  const p=pos(c.q,c.r);
+  ctx.beginPath();
+  for(let i=0;i<6;i++){
+   let a=Math.PI/180*(60*i-30);
+   let x=p.x+49*Math.cos(a);
+   let y=p.y+49*Math.sin(a);
+   i?ctx.lineTo(x,y):ctx.moveTo(x,y);
+  }
+  ctx.closePath();
+
+  if(revivable.has(c.key)){
+   ctx.fillStyle='rgba(120,230,210,'+(0.18+0.2*rpulse)+')';
+  }else{
+   ctx.fillStyle=(selectedCell===c.key)?'#55536a':'#343b50';
+  }
+  ctx.fill();
+  ctx.strokeStyle=revivable.has(c.key)?'rgba(150,255,235,'+(0.6+0.4*rpulse)+')':'#737d98';
+  ctx.lineWidth=revivable.has(c.key)?3:2;
+  ctx.stroke();
+
+  ctx.fillStyle='#aab2c7';
+  ctx.font='11px sans-serif';
+  ctx.textAlign='center';
+  ctx.fillText(c.key,p.x,p.y+4);
+
+  let t=trapAt(c.key);
+  if(t){
+   ctx.beginPath();
+   ctx.arc(p.x,p.y,17,0,Math.PI*2);
+   ctx.fillStyle='#171a25';
+   ctx.fill();
+   ctx.strokeStyle='#f2c86b';
+   ctx.lineWidth=2;
+   ctx.stroke();
+
+   ctx.fillStyle='#f2c86b';
+   ctx.font='bold 17px sans-serif';
+   ctx.fillText('◇',p.x,p.y+6);
+
+   if(t.owner===0){
+    ctx.font='9px sans-serif';
+    ctx.fillText(t.type==='stop'?'停':'滑',p.x,p.y+29);
+   }
+  }
+ }
+
+ const pulse=(Math.sin(animTime/320)+1)/2;
+
+ const hpPl = holder!==null ? players.find(p=>p.id===holder) : null;
+ if(hpPl && hpPl.alive){
+  let p=ptOf(hpPl);
+  ctx.beginPath();
+  ctx.arc(p.x,p.y,31+pulse*4,0,Math.PI*2);
+  ctx.strokeStyle='rgba(255,213,106,'+(0.6+0.35*pulse)+')';
+  ctx.lineWidth=4;
+  ctx.stroke();
+  ctx.fillStyle='#ffd56a';
+  ctx.font='20px sans-serif';
+  ctx.textAlign='center';
+  ctx.fillText('✦',p.x,p.y-35);
+ }else{
+  const cell = spotCell || lastHolderExit || {q:0,r:0};
+  let p=pos(cell.q,cell.r);
+  ctx.beginPath();
+  ctx.arc(p.x,p.y,26+pulse*5,0,Math.PI*2);
+  ctx.strokeStyle='rgba(255,213,106,'+(0.6+0.4*pulse)+')';
+  ctx.lineWidth=3;
+  ctx.stroke();
+  ctx.fillStyle='#ffd56a';
+  ctx.font='26px sans-serif';
+  ctx.textAlign='center';
+  ctx.fillText('✦',p.x,p.y+9);
+ }
+
+ for(const pl of players){
+  if(!pl.alive)continue;
+  let p=ptOf(pl);
+
+  if(activeId===pl.id){
+   const t=animTime/600;
+   ctx.save();
+   ctx.translate(p.x,p.y);
+   ctx.rotate(t);
+   ctx.beginPath();
+   ctx.arc(0,0,25,0,Math.PI*1.4);
+   ctx.strokeStyle='rgba(255,213,106,.9)';
+   ctx.lineWidth=3;
+   ctx.stroke();
+   ctx.restore();
+  }
+
+  if(hitSet.has(pl.id)){
+   const hp=(Math.sin(animTime/90)+1)/2;
+   ctx.beginPath();
+   ctx.arc(p.x,p.y,22+hp*10,0,Math.PI*2);
+   ctx.strokeStyle='rgba(255,90,90,'+(0.4+0.5*hp)+')';
+   ctx.lineWidth=3;
+   ctx.stroke();
+  }
+
+  ctx.beginPath();
+  ctx.arc(p.x,p.y,18,0,Math.PI*2);
+  ctx.fillStyle=colors[pl.id];
+  ctx.fill();
+  ctx.strokeStyle='#fff';
+  ctx.lineWidth=3;
+  ctx.stroke();
+
+  ctx.fillStyle='#17202a';
+  ctx.font='bold 15px sans-serif';
+  ctx.textAlign='center';
+  ctx.fillText(pl.isHuman?('P'+(pl.id+1)):('AI'+(pl.id-humanCount+1)),p.x,p.y+5);
+ }
+
+ $('round').textContent=round;
+ $('holder').textContent=holder!==null
+  ? (players.find(p=>p.id===holder)?.name||'无')
+  : (spotCell ? ('格子 '+key(spotCell.q,spotCell.r)) :
+     (lastHolderExit ? ('格子 '+key(lastHolderExit.q,lastHolderExit.r)) : '中央'));
+
+ $('players').innerHTML=players.map(p=>
+  `<div class="player${activeId===p.id?' active':''}${hitSet.has(p.id)?' hit':''}${(curHuman===p.id&&!busy)?' self':''}">
+   <span>
+    <i class="dot" style="background:${colors[p.id]}"></i>
+    ${p.name} ${p.alive?'':'（场外）'}
+   </span>
+   <b>${p.score}分</b>
+  </div>`
+ ).join('');
+
+ const viewHuman = curHuman!==null ? curHuman : (players.find(p=>p.isHuman)?.id ?? 0);
+ const vp = players[viewHuman];
+ const handArr = vp ? vp.hand : [];
+
+ $('hand').textContent=handArr.length?
+  handArr.map((c,i)=>`${i+1}. ${cardName(c)}`).join('；'):
+  '暂无强力卡牌。';
+
+ $('cardselect').innerHTML=
+  '<option value="">选择手牌</option>'+
+  handArr.map((c,i)=>
+   `<option value="${i}">${cardName(c)}</option>`
+  ).join('');
+
+ $('playcard').disabled=busy||gameover||!vp||!vp.hand.length||curHuman===null;
+
+ $('phase').textContent=
+  reviveMode?'请选择重生位置':
+  busy?'结算中…':
+  placing?'请点击空格放置陷阱':
+  gameover?'游戏结束':
+  (curHuman!==null?('等待玩家'+(curHuman+1)+'提交'):'等待命令');
+
+ $('boardHint').textContent =
+  reviveMode?'点击高亮空格完成重生':
+  '点击空格可查看格子信息';
+}
+
+function ptOf(pl){
+ if(pl.anim){
+  const f=pos(pl.anim.from.q,pl.anim.from.r);
+  const t=pl.anim.to?pos(pl.anim.to.q,pl.anim.to.r):pos(pl.q,pl.r);
+  return {x:f.x+(t.x-f.x)*pl.anim.t, y:f.y+(t.y-f.y)*pl.anim.t};
+ }
+ return pos(pl.q,pl.r);
+}
+
+function cardName(c){
+ return ({
+  extra:'疾行（本次+1格）',
+  stop:'静止陷阱',
+  slide:'滑溜溜陷阱',
+  spot:'聚光灯召唤',
+  first:'先声夺人',
+  turn:'华丽转身'
+ })[c]||c;
+}
+
+function giveCard(p){
+ let deck=['extra','stop','slide','spot','first','turn'];
+ let c=deck[Math.floor(Math.random()*deck.length)];
+ p.hand.push(c);
+ if(p.isHuman){
+  addLog(p.name+'获得强力卡：'+cardName(c));
+ }
+}
+
+function pickupSpot(p){
+ if(spotCell && p.alive && p.q===spotCell.q && p.r===spotCell.r){
+  spotCell=null;
+  holder=p.id;
+  addLog(p.name+'在格子 '+key(p.q,p.r)+' 拾取了聚光灯！');
+  ensureLoop();
+ }
+}
+
+function gainSpot(p){
+ if(holder!==p.id){
+  holder=p.id;
+  spotCell=null;
+  addLog(p.name+'获得聚光灯！');
+  ensureLoop();
+ }
+}
+
+async function pushOff(victim,attacker,credited){
+ victim.alive=false;
+ victim.outOrder=outList.length;
+ outList.push(victim);
+ if(!pendingRevive.includes(victim))pendingRevive.push(victim);
+
+ if(holder===victim.id){
+  if(attacker && attacker.id!==victim.id && attacker.alive){
+   holder=attacker.id;
+   addLog('聚光灯从'+victim.name+'转移给'+attacker.name+'！');
+  }else{
+   holder=null;
+   spotCell={q:victim.q,r:victim.r};
+   lastHolderExit={q:victim.q,r:victim.r};
+   addLog('聚光灯留在格子 '+key(victim.q,victim.r)+'。');
+  }
+ }
+
+ const pushedByOther = attacker && attacker.id!==victim.id;
+
+ if(credited && credited.id!==victim.id){
+  credited.score++;
+  addLog(credited.name+'将'+victim.name+'挤下舞台，+1分。');
+  floatScore(credited,'+1');
+ }else if(credited && credited.id===victim.id){
+  addLog(victim.name+'自己走出了舞台，不得分。');
+ }
+
+ if(pushedByOther){
+  giveCard(victim);
+ }
+
+ hitSet.add(victim.id);
+ ensureLoop();
+ await wait(T_HIT);
+ hitSet.delete(victim.id);
+ ensureLoop();
+ await wait(T_PAUSE/2);
+}
+
+function floatScore(pl,text){
+ const wrap=$('boardwrap');
+ const rect=canvas.getBoundingClientRect();
+ const wrapRect=wrap.getBoundingClientRect();
+ const p=ptOf(pl);
+ const scale=rect.width/canvas.width;
+ const el=document.createElement('div');
+ el.className='floatscore';
+ el.textContent=text;
+ el.style.left=(p.x*scale+(rect.left-wrapRect.left))+'px';
+ el.style.top =(p.y*scale+(rect.top-wrapRect.top))+'px';
+ wrap.appendChild(el);
+ setTimeout(()=>el.remove(),950);
+}
+
+function centerRing(){
+ return dirs.map(([dq,dr])=>map.get(key(0+dq,0+dr))).filter(Boolean);
+}
+
+function pickReviveOnBoard(p, options){
+ return new Promise(resolve=>{
+  reviveMode={p, options, resolve};
+  ensureLoop();
+ });
+}
+
+// 只负责“放回场上”，不执行移动；人类点选 await 到选完
+async function processPendingRevive(){
+ if(!pendingRevive.length)return;
+
+ pendingRevive.sort((a,b)=>(a.outOrder??0)-(b.outOrder??0));
+
+ const still=[];
+ while(pendingRevive.length){
+  const p=pendingRevive.shift();
+  if(p.alive)continue;
+
+  const center=map.get('0,0');
+  let spot=null;
+
+  if(center && !playerAt(center.key) && !trapAt(center.key)){
+   spot=center;
+  }else{
+   const ring=centerRing().filter(c=>c&&!playerAt(c.key)&&!trapAt(c.key));
+
+   if(p.isHuman){
+    addLog(p.name+'请选择重生位置（中央周围高亮空格）。');
+    if(ring.length){
+     const pick=await pickReviveOnBoard(p, ring);
+     if(pick) spot=map.get(pick.key);
+    }
+   }
+
+   if(!spot){
+    const candidates=[center,...cells.filter(c=>c.key!=='0,0')].filter(Boolean);
+    candidates.sort((a,b)=>dist(a.q,a.r)-dist(b.q,b.r));
+    spot=candidates.find(c=>!playerAt(c.key)&&!trapAt(c.key))||null;
+   }
+  }
+
+  if(spot){
+   p.q=spot.q;
+   p.r=spot.r;
+   p.alive=true;
+   delete p._revivePending;
+   addLog(p.name+'重新登台于 '+spot.key+'。');
+   activeId=p.id;
+   ensureLoop();
+   await wait(T_PAUSE);
+   activeId=null;
+   pickupSpot(p);
+  }else{
+   p._revivePending=true;
+   still.push(p);
+   addLog(p.name+'暂时找不到重生位置，稍后重试。');
+  }
+ }
+ pendingRevive=still;
+}
+
+async function moveOne(p,d,n,attacker,credited,depth=0,remain){
+ if(depth>12)return;
+ if(remain===undefined) remain=n;
+
+ for(let step=0;step<remain;step++){
+  if(!p.alive)return;
+
+  let dest=neighbors(key(p.q,p.r),d);
+
+  if(!inBoard(dest)){
+   addLog(p.name+'被挤出舞台！');
+   await wait(T_FAST);
+   await pushOff(p,attacker,credited);
+   return;
+  }
+
+  let occ=playerAt(dest);
+
+  // 碰撞：A 走 1 格，B 被推 1 格，两者同步；聚光灯给直接撞击者
+  if(occ){
+   addLog(p.name+'撞到'+occ.name+'，触发连锁挤压（1格）。');
+
+   if(holder===occ.id){
+    holder=p.id;
+    addLog('聚光灯从'+occ.name+'转移给直接挤开他的'+p.name+'！');
+   }
+
+   hitSet.add(p.id);hitSet.add(occ.id);
+   ensureLoop();
+   await wait(T_HIT*0.3);
+
+   const pushB=moveOne(occ,d,1,attacker,credited,depth+1,1);
+
+   const startQ=p.q, startR=p.r;
+   const parts=dest.split(',');
+   const aq=Number(parts[0]), ar=Number(parts[1]);
+   p.q=aq; p.r=ar;
+
+   const moveA=new Promise(res=>{
+    const start=performance.now();
+    const dur=T_TWEEN;
+    const stepFn=()=>{
+     const t=Math.min(1,(performance.now()-start)/dur);
+     const e=-(Math.cos(Math.PI*t)-1)/2;
+     p.anim={from:{q:startQ,r:startR},to:{q:aq,r:ar},t:e};
+     ensureLoop();
+     if(t<1)requestAnimationFrame(stepFn);
+     else res();
+    };
+    requestAnimationFrame(stepFn);
+   });
+
+   await Promise.all([pushB,moveA]);
+
+   p.anim=null;
+   ensureLoop();
+   hitSet.delete(p.id);hitSet.delete(occ.id);
+   ensureLoop();
+
+   if(!p.alive)return;
+
+   pickupSpot(p);
+
+   if(holder===null&&!spotCell&&p.q===0&&p.r===0){
+    gainSpot(p);
+    await wait(T_PAUSE/2);
+   }
+   let tr=trapAt(key(p.q,p.r));
+   if(tr){
+    traps=traps.filter(x=>x!==tr);
+    addLog(p.name+'触发了一个隐藏陷阱！');
+    ensureLoop();
+    await wait(T_PAUSE/2);
+    if(tr.type==='stop'){
+     addLog('静止陷阱：'+p.name+'停止移动。');
+     await wait(T_PAUSE/2);
+     return;
+    }
+    if(tr.type==='slide'){
+     addLog('滑溜溜陷阱：'+p.name+'沿原方向额外移动1格。');
+     await wait(T_PAUSE/2);
+     await moveOne(p,d,1,attacker,credited,depth+1,1);
+     return;
+    }
+   }
+
+   continue;
+  }
+
+  const [dq2,dr2]=dest.split(',').map(Number);
+  await tween(p,dq2,dr2);
+
+  pickupSpot(p);
+
+  if(holder===null&&!spotCell&&p.q===0&&p.r===0){
+   gainSpot(p);
+   await wait(T_PAUSE/2);
+  }
+
+  let tr=trapAt(dest);
+  if(tr){
+   traps=traps.filter(x=>x!==tr);
+   addLog(p.name+'触发了一个隐藏陷阱！');
+   ensureLoop();
+   await wait(T_PAUSE/2);
+   if(tr.type==='stop'){
+    addLog('静止陷阱：'+p.name+'停止移动。');
+    await wait(T_PAUSE/2);
+    return;
+   }
+   if(tr.type==='slide'){
+    addLog('滑溜溜陷阱：'+p.name+'沿原方向额外移动1格。');
+    await wait(T_PAUSE/2);
+    await moveOne(p,d,1,attacker,credited,depth+1,1);
+    return;
+   }
+  }
+ }
+}
+
+async function resolve(){
+ outList=[];
+ pendingRevive=[];
+
+ let cmds=players.map(p=>
+  p.alive?{p,steps:p.command.steps,dir:p.command.dir}:null
+ ).filter(Boolean);
+
+ for(let stage=1;stage<=3;stage++){
+  let group=cmds.filter(c=>c.steps===stage);
+  shuffle(group);
+  group.sort((a,b)=>
+   Number(!!b.p.command.first)-Number(!!a.p.command.first)
+  );
+
+  for(let c of group){
+   // 先把所有待重生的人放回场上（人类会 await 点选完成）
+   await processPendingRevive();
+
+   // 轮到的人若仍不在场且标记待重生，再处理一次
+   if(!c.p.alive && c.p._revivePending){
+    await processPendingRevive();
+   }
+
+   if(!c.p.alive){
+    addLog(c.p.name+'本回合未能重生，跳过其移动命令。');
+    continue;
+   }
+
+   delete c.p._revivePending;
+
+   let n=c.steps+(c.p.command.extra?1:0);
+   let d=c.dir;
+
+   if(c.p.command.turn){
+    d=(d+1)%6;
+    addLog(c.p.name+'使用华丽转身，改变方向。');
+    activeId=c.p.id;
+    ensureLoop();
+    await wait(T_PAUSE/2);
+   }
+
+   if(holder===c.p.id){
+    c.p.score++;
+    addLog(c.p.name+'移动时持有聚光灯，+1分。');
+    activeId=c.p.id;
+    ensureLoop();
+    floatScore(c.p,'+1');
+    await wait(T_PAUSE/2);
+    activeId=null;
+   }
+
+   addLog(c.p.name+'开始向'+dirNames[d]+'移动'+n+'格。');
+   activeId=c.p.id;
+   ensureLoop();
+   await wait(T_PAUSE/2);
+
+   await moveOne(c.p,d,n,c.p,c.p);
+
+   activeId=null;
+   ensureLoop();
+
+   await processPendingRevive();
+   await wait(T_PAUSE/3);
+  }
+ }
+
+ await processPendingRevive();
+
+ let winner=players.find(p=>p.score>=WIN_SCORE);
+ if(winner){
+  gameover=true;
+  addLog('🎉 '+winner.name+'达到'+WIN_SCORE+'分，赢得比赛！');
+  $('status').textContent=winner.name+'获胜！点击重新开始再来一局。';
+ }else{
+  round++;
+  $('status').textContent='本回合结束。选择下一回合的移动命令。';
+ }
+
+ players.forEach(p=>{delete p.command; delete p._revivePending;});
+ ensureLoop();
+}
+
+function dist(q,r){
+ return Math.max(Math.abs(q),Math.abs(r),Math.abs(q+r));
+}
+
+function shuffle(a){
+ for(let i=a.length-1;i>0;i--){
+  let j=Math.floor(Math.random()*(i+1));
+  [a[i],a[j]]=[a[j],a[i]];
+ }
+}
+
+function aiCommand(p){
+ let best=null;
+ let bestv=-1e9;
+
+ for(let d=0;d<6;d++){
+  for(let s=1;s<=3;s++){
+   let q=p.q,r=p.r;
+   let score=Math.random()*2;
+
+   for(let i=0;i<s;i++){
+    q+=dirs[d][0];
+    r+=dirs[d][1];
+
+    if(dist(q,r)>R){
+     score-=7;
+     break;
+    }
+
+    if(holder!==null){
+     let h=players.find(x=>x.id===holder);
+     if(h&&h.id!==p.id&&q===h.q&&r===h.r){
+      score+=4;
+     }
+    }
+
+    if(q===0&&r===0&&holder===null&&!spotCell){
+     score+=5;
+    }
+   }
+
+   score-=dist(q,r)*.35;
+   score+=s*.08;
+
+   if(score>bestv){
+    bestv=score;
+    best={dir:d,steps:s};
+   }
+  }
+ }
+
+ return best;
+}
+
+$('submit').onclick=async ()=>{
+ if(gameover||placing||busy||reviveMode||curHuman===null)return;
+
+ const me=players[curHuman];
+
+ me.command={
+  steps:Number($('steps').value),
+  dir:selectedDir,
+  extra:!!me.nextExtra,
+  turn:!!me.nextTurn,
+  first:!!me.nextFirst
+ };
+
+ delete me.nextExtra;
+ delete me.nextTurn;
+ delete me.nextFirst;
+
+ addLog(me.name+'已锁定命令。');
+
+ humanQueue=humanQueue.filter(id=>id!==curHuman);
+
+ if(humanQueue.length){
+  curHuman=humanQueue[0];
+  addLog('请下一位玩家提交命令。');
+  syncCommandPanel();
+  render(performance.now());
+  return;
+ }
+
+ curHuman=null;
+ for(const p of players){
+  if(p.alive && !p.isHuman){
+   p.command=aiCommand(p);
+  }
+ }
+
+ busy=true;
+ $('status').textContent='所有真人已锁定。AI已完成秘密选择，开始分阶段结算。';
+ $('status').classList.add('busy');
+ syncCommandPanel();
+
+ addLog('所有玩家已秘密选择移动命令。');
+ ensureLoop();
+
+ await resolve();
+
+ busy=false;
+ $('status').classList.remove('busy');
+
+ humanQueue=players.filter(p=>p.isHuman&&p.alive).map(p=>p.id);
+ curHuman=humanQueue.length?humanQueue[0]:null;
+ syncCommandPanel();
+
+ render(performance.now());
+};
+
+document.querySelectorAll('#direction button').forEach(b=>{
+ b.onclick=()=>{
+  if(busy||reviveMode||curHuman===null)return;
+  selectedDir=Number(b.dataset.dir);
+  document.querySelectorAll('#direction button').forEach(x=>
+   x.classList.toggle('sel',x===b)
+  );
+ };
+});
+
+$('playcard').onclick=()=>{
+ if(busy||reviveMode||curHuman===null)return;
+ const vp=players[curHuman];
+ if(!vp)return;
+ let i=Number($('cardselect').value);
+
+ if(!Number.isInteger(i)||!vp.hand[i])return;
+
+ let c=vp.hand.splice(i,1)[0];
+
+ if(c==='stop'||c==='slide'){
+  placing=c;
+  $('status').textContent='点击一个空格放置隐藏陷阱。';
+ }
+ else if(c==='spot'){
+  gainSpot(vp);
+  addLog(vp.name+'使用聚光灯召唤。');
+ }
+ else if(c==='extra'){
+  vp.nextExtra=true;
+  addLog(vp.name+'的疾行已准备：下次移动+1格。');
+ }
+ else if(c==='first'){
+  vp.nextFirst=true;
+  addLog(vp.name+'的先声夺人已准备：下次所属阶段优先结算。');
+ }
+ else if(c==='turn'){
+  vp.nextTurn=true;
+  addLog(vp.name+'的华丽转身已准备：下次移动改变方向。');
+ }
+
+ render(performance.now());
+};
+
+canvas.onclick=e=>{
+ const rect=canvas.getBoundingClientRect();
+ const x=(e.clientX-rect.left)*canvas.width/rect.width;
+ const y=(e.clientY-rect.top)*canvas.height/rect.height;
+
+ let nearest=null;
+ let dd=1e9;
+
+ for(const c of cells){
+  let p=pos(c.q,c.r);
+  let d=Math.hypot(x-p.x,y-p.y);
+  if(d<dd){dd=d;nearest=c;}
+ }
+
+ if(dd>53)return;
+
+ if(reviveMode){
+  const ok=reviveMode.options.find(c=>c.key===nearest.key);
+  if(!ok)return;
+  const r=reviveMode;
+  reviveMode=null;
+  r.resolve(ok);
+  ensureLoop();
+  return;
+ }
+
+ if(busy)return;
+
+ if(placing){
+  if(playerAt(nearest.key)||trapAt(nearest.key)){
+   addLog('该格不可放置陷阱。');
+   return;
+  }
+
+  traps.push({
+   q:nearest.q,
+   r:nearest.r,
+   type:placing,
+   owner:curHuman!==null?curHuman:0
+  });
+
+  addLog('放置了一个隐藏陷阱。');
+
+  placing=null;
+  $('status').textContent='陷阱已放置。';
+  render(performance.now());
+  return;
+ }
+
+ selectedCell=nearest.key;
+ render(performance.now());
+
+ addLog(
+  '查看格子：'+nearest.key+
+  (playerAt(nearest.key)?'，有演员。':
+   trapAt(nearest.key)?'，有陷阱标记。':'，空格。')
+ );
+};
+
+$('newgame').onclick=setup;
+
+setup();
+})();
+</script>
+</body>
+</html>

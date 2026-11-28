@@ -43,6 +43,9 @@
   }
   .game-card:hover { transform: translateY(-4px); border-color: var(--accent); }
   .game-card.football { --accent: #62ca8d; }
+  .game-card.spotlight { --accent: #8ed8cf; }
+  .game-card.glyph { --accent: #c3a0e8; }
+  .game-card.spice { --accent: #e2b476; }
   .game-art {
     height: 150px;
     display: grid;
@@ -52,6 +55,9 @@
     background: linear-gradient(135deg, rgba(223, 173, 92, .2), rgba(45, 33, 22, .4));
   }
   .football .game-art { background: linear-gradient(135deg, rgba(70, 180, 112, .25), rgba(14, 52, 32, .45)); }
+  .spotlight .game-art { background: linear-gradient(135deg, rgba(93, 190, 181, .24), rgba(31, 35, 59, .55)); }
+  .glyph .game-art { background: linear-gradient(135deg, rgba(153, 111, 202, .25), rgba(29, 20, 50, .6)); }
+  .spice .game-art { background: linear-gradient(135deg, rgba(202, 143, 69, .25), rgba(66, 39, 22, .5)); }
   .game-art::before, .game-art::after {
     content: "";
     position: absolute;
@@ -101,7 +107,7 @@
       <h1>游戏大厅</h1>
       <p class="subtitle">选择一款游戏，马上开始游玩。</p>
     </div>
-    <div class="count">2 款游戏</div>
+    <div class="count">5 款游戏</div>
   </header>
 
   <section class="games" aria-label="游戏列表">
@@ -124,9 +130,39 @@
         <a class="play" href="./dice-football.html">进入游戏 <span aria-hidden="true">→</span></a>
       </div>
     </article>
+
+    <article class="game-card spotlight">
+      <div class="game-art" aria-hidden="true"><span class="monogram">聚光灯下</span></div>
+      <div class="content">
+        <h2>聚光灯下</h2>
+        <p class="description">在六边形舞台上秘密编排移动，争夺聚光灯并避开隐藏陷阱。</p>
+        <div class="tags"><span class="tag">人机对战</span><span class="tag">同屏多人</span><span class="tag">策略原型</span></div>
+        <a class="play" href="./spotlight.html">进入游戏 <span aria-hidden="true">→</span></a>
+      </div>
+    </article>
+
+    <article class="game-card glyph">
+      <div class="game-art" aria-hidden="true"><span class="monogram">诡法棋</span></div>
+      <div class="content">
+        <h2>诡法棋</h2>
+        <p class="description">操纵拥有独特能力的符文棋子，在棋盘上运用策略击败对手。</p>
+        <div class="tags"><span class="tag">人机对战</span><span class="tag">双人同屏</span><span class="tag">棋盘策略</span></div>
+        <a class="play" href="./glyph-chess.html">进入游戏 <span aria-hidden="true">→</span></a>
+      </div>
+    </article>
+
+    <article class="game-card spice">
+      <div class="game-art" aria-hidden="true"><span class="monogram">香料之路</span></div>
+      <div class="content">
+        <h2>香料之路</h2>
+        <p class="description">收集并兑换香料，购买商人卡与计分卡，经营你的商队。</p>
+        <div class="tags"><span class="tag">人机对战</span><span class="tag">多人同屏</span><span class="tag">卡牌经营</span></div>
+        <a class="play" href="./century-spice-road.html">进入游戏 <span aria-hidden="true">→</span></a>
+      </div>
+    </article>
   </section>
 
-  <footer>编程机器人的网页双人模式支持房间码联机；骰动绿茵的双人模式需要在同一设备上游玩。</footer>
+  <footer>编程机器人支持房间码网页联机；其余游戏的人机或多人模式均在当前设备上进行。</footer>
 </main>
 </body>
 </html>

@@ -1,0 +1,2649 @@
+<html lang="zh-CN" data-trae-theme="dark"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>香料之路 · Century: Spice Road</title>
+<style>
+  :root{
+    --bg:#efe1c9;
+    --bg2:#e2cfae;
+    --ink:#3a2718;
+    --ink2:#6b5238;
+    --line:rgba(90,60,30,.22);
+    --card:#fbf3e2;
+    --card2:#f3e6cd;
+    --brass:#b8862f;
+    --brass2:#8a5f1c;
+    --red:#8e2f1e;
+    --green:#2f6b46;
+    --shadow:0 6px 18px rgba(70,45,20,.18);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"PingFang SC","Microsoft YaHei","Hiragino Sans GB",system-ui,-apple-system,sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(1200px 600px at 20% -10%, #fbf1de 0%, rgba(251,241,222,0) 60%),
+      radial-gradient(900px 500px at 100% 0%, #f6e7cd 0%, rgba(246,231,205,0) 55%),
+      linear-gradient(160deg,var(--bg),var(--bg2));
+    min-height:100vh;
+  }
+  .hidden{display:none !important}
+  h1,h2,h3,h4{font-family:Georgia,"Songti SC","Noto Serif SC",serif;margin:0;letter-spacing:.02em}
+
+  /* ---------- 顶栏 ---------- */
+  header.topbar{
+    display:flex;align-items:center;gap:18px;flex-wrap:wrap;
+    padding:14px 22px;
+    background:linear-gradient(180deg,#4a3220,#3a2718);
+    color:#f6e8cf;border-bottom:3px solid var(--brass);
+    box-shadow:0 4px 20px rgba(40,25,10,.35);
+    position:sticky;top:0;z-index:30;
+  }
+  header.topbar .brand{font-size:20px;font-weight:700;letter-spacing:.08em}
+  header.topbar .brand small{display:block;font-family:Georgia,serif;font-size:11px;letter-spacing:.22em;color:#c9a86a;font-weight:400}
+  header.topbar .status{flex:1;min-width:220px;font-size:13px;color:#ecd6b4}
+  header.topbar .status b{color:#fff3dc}
+  .scorestrip{display:flex;gap:10px;flex-wrap:wrap}
+  .scorechip{
+    background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);
+    padding:5px 10px;border-radius:999px;font-size:12px;color:#f4e3c7;white-space:nowrap;
+  }
+  .scorechip.active{background:rgba(200,150,60,.32);border-color:#d9b268;color:#fff8e9;box-shadow:0 0 0 1px rgba(217,178,104,.4)}
+  .scorechip b{color:#ffe9b8}
+
+  /* ---------- 布局 ---------- */
+  main{max-width:1500px;margin:0 auto;padding:18px 18px 60px}
+  .board{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:18px;align-items:start}
+  @media (max-width:1050px){.board{grid-template-columns:minmax(0,1fr)}}
+  .table{
+    background:linear-gradient(180deg,rgba(255,250,240,.7),rgba(250,240,222,.5));
+    border:1px solid var(--line);border-radius:16px;padding:14px 16px 18px;
+    box-shadow:var(--shadow);
+  }
+  .rowwrap{margin-top:14px}
+  .rowlabel{
+    display:flex;align-items:baseline;gap:10px;font-size:12px;color:var(--ink2);
+    letter-spacing:.14em;text-transform:uppercase;margin-bottom:8px;
+  }
+  .rowlabel b{font-family:Georgia,serif;font-size:14px;color:var(--ink);letter-spacing:.06em;text-transform:none}
+  .rowlabel .hint{letter-spacing:0;color:#8a7458;font-size:12px;text-transform:none}
+
+  /* ---------- 香料供应 ---------- */
+  .supply{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .bowl{
+    display:flex;align-items:center;gap:8px;padding:7px 12px 7px 8px;border-radius:999px;
+    background:linear-gradient(180deg,#fffaf0,#f0e2c8);border:1px solid var(--line);
+    box-shadow:inset 0 1px 0 #fff;
+  }
+  .bowl .dot{width:16px;height:16px;border-radius:50%;box-shadow:inset 0 -2px 3px rgba(0,0,0,.25),0 1px 2px rgba(0,0,0,.2)}
+  .bowl .nm{font-size:13px;font-weight:600}
+  .bowl .cnt{font-size:12px;color:#8a7458;font-variant-numeric:tabular-nums}
+
+  /* ---------- 卡片通用 ---------- */
+  .cards{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 8px}
+  .card{
+    position:relative;flex:0 0 auto;width:138px;min-height:150px;border-radius:12px;
+    background:linear-gradient(180deg,var(--card),var(--card2));
+    border:1px solid rgba(120,85,45,.28);
+    box-shadow:0 3px 10px rgba(80,50,20,.14), inset 0 1px 0 #fffdf7;
+    padding:10px 10px 9px;display:flex;flex-direction:column;gap:6px;
+    transition:transform .12s ease,box-shadow .12s ease,border-color .12s ease;
+  }
+  .card:before{
+    content:"";position:absolute;inset:5px;border:1px solid rgba(140,100,55,.14);border-radius:8px;pointer-events:none;
+  }
+  .card .cap{font-size:10px;letter-spacing:.14em;color:#9a805c;text-transform:uppercase}
+  .card .big{font-family:Georgia,serif;font-size:26px;line-height:1;color:var(--brass2)}
+  .card .big span{font-size:12px;color:#9a805c;margin-left:2px}
+
+  .point-card .cap{color:#a3712a}
+  .point-card .cost{display:flex;flex-wrap:wrap;gap:4px;margin-top:2px}
+  .point-card.claimable{cursor:pointer;border-color:rgba(47,107,70,.55);box-shadow:0 0 0 2px rgba(74,155,94,.25),0 4px 12px rgba(40,90,50,.18)}
+  .point-card.claimable:hover{transform:translateY(-3px)}
+  .point-card.unaffordable{opacity:.88}
+
+  .coin{
+    position:absolute;top:-9px;left:9px;font-size:10px;font-weight:700;letter-spacing:.04em;
+    padding:2px 7px;border-radius:999px;border:1px solid rgba(120,80,20,.35);
+  }
+  .coin.gold{background:linear-gradient(180deg,#ffe9a3,#e0b13c);color:#5b3d05;box-shadow:0 2px 6px rgba(160,110,20,.35)}
+  .coin.silver{background:linear-gradient(180deg,#f6f6f3,#c9cdd2);color:#40484f;box-shadow:0 2px 6px rgba(80,90,100,.3)}
+
+  /* 香料圆片 */
+  .chip{
+    display:inline-flex;align-items:center;justify-content:center;
+    width:23px;height:23px;border-radius:50%;
+    background:radial-gradient(circle at 32% 28%,#fff9,transparent 55%),var(--cc);
+    border:1px solid rgba(0,0,0,.28);
+    color:#fff;font-size:11px;font-weight:800;text-shadow:0 1px 1px rgba(0,0,0,.45);
+    box-shadow:inset 0 -2px 3px rgba(0,0,0,.25),0 1px 2px rgba(0,0,0,.18);
+    flex:0 0 auto;
+  }
+  .chip.lg{width:30px;height:30px;font-size:14px}
+  .chips{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+  .none{font-size:12px;color:#a08a6c}
+
+  /* 商人卡 */
+  .merchant-card{cursor:default}
+  .merchant-card.acquirable{cursor:pointer;border-color:rgba(184,134,47,.6)}
+  .merchant-card.acquirable:hover{transform:translateY(-3px);box-shadow:0 8px 18px rgba(120,80,25,.24)}
+  .merchant-card .effect{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:2px}
+  .merchant-card .arrow{color:#a3712a;font-size:15px;line-height:1}
+  .merchant-card .sub{font-size:11px;color:#9a805c;margin-top:auto}
+  .merchant-card .place{position:absolute;right:6px;bottom:6px;display:flex;gap:3px}
+  .merchant-card .place .chip{width:18px;height:18px;font-size:9px}
+  .merchant-card .idxbadge{
+    position:absolute;top:-8px;right:8px;font-size:10px;padding:1px 6px;border-radius:999px;
+    background:#efe2c6;border:1px solid rgba(120,85,45,.3);color:#6b5238;
+  }
+  .merchant-card .costhint{font-size:10px;color:#8a7458}
+
+  /* 玩家区 */
+  .me{
+    margin-top:16px;border-top:1px dashed rgba(120,85,45,.35);padding-top:14px;
+  }
+  .me-head{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+  .me-head .who{font-family:Georgia,serif;font-size:16px;display:flex;align-items:center;gap:8px}
+  .me-head .who .pill{font-family:inherit;font-size:11px;padding:2px 8px;border-radius:999px;background:#e8d8b8;color:#6b5238;border:1px solid var(--line)}
+  .wallet{font-size:12px;color:var(--ink2);display:flex;gap:12px;flex-wrap:wrap}
+  .wallet b{color:var(--ink);font-variant-numeric:tabular-nums}
+  .caravan-slot{
+    margin-top:10px;padding:10px 12px;border-radius:12px;
+    background:linear-gradient(180deg,#fffdf6,#f1e3c9);border:1px solid var(--line);
+    display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:58px;
+  }
+  .caravan-slot .limit{font-size:11px;color:#8a7458;margin-left:auto}
+  .handrow{margin-top:10px}
+  .handrow h4,.playedrow h4{font-size:11px;letter-spacing:.14em;color:#8a7458;text-transform:uppercase;margin-bottom:6px;font-family:inherit;font-weight:700}
+  .playedrow{margin-top:6px}
+  .card.mini{width:112px;min-height:96px;padding:8px}
+  .card.mini .cap{font-size:9px}
+  .card.mini .sub{font-size:10px}
+  .card.playable{cursor:pointer;border-color:rgba(142,47,30,.35)}
+  .card.playable:hover{transform:translateY(-4px);box-shadow:0 10px 20px rgba(100,60,25,.22)}
+  .card.played{opacity:.72;background:linear-gradient(180deg,#f6ecd8,#ebdcc0);min-height:auto}
+  .actions{margin-top:12px;display:flex;gap:10px;flex-wrap:wrap}
+  button{
+    font:inherit;cursor:pointer;border-radius:10px;padding:9px 16px;border:1px solid rgba(120,85,45,.35);
+    background:linear-gradient(180deg,#fdf6e8,#eddfc4);color:var(--ink);
+    box-shadow:0 2px 6px rgba(90,60,25,.14), inset 0 1px 0 #fff;
+    transition:transform .1s ease,box-shadow .1s ease,background .15s ease;
+  }
+  button:hover{transform:translateY(-1px);box-shadow:0 4px 10px rgba(90,60,25,.2)}
+  button:active{transform:translateY(0)}
+  button:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+  button.primary{background:linear-gradient(180deg,#a9701f,#8a5f1c);color:#fff6e3;border-color:#6f4a10}
+  button.ghost{background:transparent;box-shadow:none}
+  button.small{padding:6px 10px;font-size:12px}
+
+  /* 侧栏 */
+  .side{display:flex;flex-direction:column;gap:14px;position:sticky;top:88px}
+  @media (max-width:1050px){.side{position:static}}
+  .panel{background:linear-gradient(180deg,rgba(255,250,240,.85),rgba(247,237,220,.7));border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:12px 14px}
+  .panel h3{font-size:13px;letter-spacing:.12em;color:#7a6347;margin-bottom:8px}
+  .opp{padding:9px 0;border-bottom:1px dashed rgba(120,85,45,.25)}
+  .opp:last-child{border-bottom:0}
+  .opp .ohead{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px}
+  .opp .ohead .nm{font-weight:700}
+  .opp .ohead .sc{font-size:12px;color:#8a7458}
+  .opp .oline{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px;font-size:11px;color:#8a7458}
+  .logbox{max-height:340px;overflow:auto;font-size:12px;line-height:1.55}
+  .logbox .lg{padding:4px 0;border-bottom:1px dotted rgba(120,85,45,.2);color:#5f4a32}
+  .logbox .lg b{color:#3a2718}
+  .logbox .lg.final{background:rgba(184,134,47,.14);border-radius:6px;padding:6px}
+  .tip{font-size:11px;color:#8a7458;line-height:1.6}
+
+  /* 模态框 */
+  #modal{
+    position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;
+    background:rgba(40,25,12,.45);backdrop-filter:blur(2px);padding:18px;
+  }
+  .modalbox{
+    width:min(560px,100%);max-height:88vh;overflow:auto;
+    background:linear-gradient(180deg,#fffaf0,#f4e6cc);
+    border:1px solid rgba(120,85,45,.4);border-radius:16px;box-shadow:0 20px 60px rgba(30,18,8,.4);
+    padding:20px 22px;
+  }
+  .modalbox h2{font-size:19px;margin-bottom:4px}
+  .modalbox .desc{font-size:13px;color:#6b5238;margin:6px 0 14px;line-height:1.6}
+  .modalbox .btns{display:flex;gap:10px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+  .payslots{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+  .payslot{
+    width:84px;padding:8px;border-radius:10px;border:1px dashed rgba(120,85,45,.4);
+    background:#fffdf7;text-align:center;font-size:11px;color:#8a7458;
+  }
+  .payslot.filled{border-style:solid;border-color:rgba(120,85,45,.5);color:#3a2718}
+  .pickrow{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+  .pickrow button{display:flex;align-items:center;gap:6px;padding:7px 10px}
+  .stepper{display:flex;align-items:center;gap:12px;margin:12px 0}
+  .stepper .val{font-family:Georgia,serif;font-size:24px;min-width:44px;text-align:center}
+  .exchange{display:flex;align-items:center;gap:8px;padding:10px;border-radius:10px;background:#fffdf7;border:1px solid var(--line);flex-wrap:wrap}
+  .warn{color:var(--red);font-size:12px;margin-top:8px}
+
+  /* 结算 */
+  #over{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;background:rgba(35,20,8,.6);padding:18px;overflow:auto}
+  .overbox{width:min(620px,100%);background:linear-gradient(180deg,#fffaf0,#f2e3c7);border:1px solid rgba(120,85,45,.45);border-radius:18px;padding:26px 26px 20px;box-shadow:0 24px 70px rgba(20,10,4,.5)}
+  .overbox h2{font-size:24px;color:#7c2d1c}
+  .overbox .sub{color:#6b5238;font-size:13px;margin:6px 0 16px}
+  .rankrow{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:10px 12px;border-radius:10px;margin-bottom:8px;background:#fffdf7;border:1px solid var(--line)}
+  .rankrow.win{background:linear-gradient(90deg,#fff3d0,#ffe6a6);border-color:#d9b268;box-shadow:0 3px 10px rgba(160,120,40,.2)}
+  .rankrow .rk{font-family:Georgia,serif;color:#a3712a;font-weight:700;width:24px}
+  .rankrow .nm{font-weight:700;flex:1}
+  .rankrow .brk{font-size:11px;color:#8a7458}
+  .rankrow .tot{font-family:Georgia,serif;font-size:22px;color:#7c2d1c;font-variant-numeric:tabular-nums}
+
+  /* 开局设置 */
+  #setup{max-width:560px;margin:8vh auto;background:linear-gradient(180deg,#fffaf0,#f4e6cc);border:1px solid rgba(120,85,45,.35);border-radius:18px;box-shadow:var(--shadow);padding:28px;text-align:center}
+  #setup h1{font-size:30px;color:#4a3220}
+  #setup .en{font-family:Georgia,serif;letter-spacing:.24em;font-size:11px;color:#a3712a;margin:8px 0 18px}
+  #setup p{font-size:13px;color:#6b5238;line-height:1.7;text-align:left}
+  #setup .row{display:flex;gap:12px;align-items:center;justify-content:center;margin:18px 0 8px;flex-wrap:wrap}
+  select{font:inherit;padding:8px 12px;border-radius:10px;border:1px solid rgba(120,85,45,.4);background:#fffdf7;color:var(--ink)}
+
+  /* 浮层提示 */
+  #toast{
+    position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(10px);
+    background:rgba(58,39,24,.94);color:#fff4de;padding:10px 18px;border-radius:999px;
+    font-size:13px;opacity:0;pointer-events:none;transition:all .22s ease;z-index:90;
+    box-shadow:0 10px 30px rgba(20,10,4,.4);
+  }
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+<style data-trae-edit-ui="true" id="trae-previewer-tools-styles">:root {
+  --trae-layer-image-download: 89990;
+  --trae-layer-browser-inspect-overlay: 90000;
+  --trae-layer-browser-inspect-highlight: 90010;
+  --trae-layer-browser-inspect-action: 90020;
+  --trae-layer-text-selection-action: 90030;
+  --trae-layer-edit-tooltip: 100095;
+}
+:root,
+[data-trae-theme='dark'] {
+  --trae-bg-base-default: #171717;
+  --trae-bg-menu: #222427;
+  --trae-bg-overlay-l1: rgba(255, 255, 255, 0.04);
+  --trae-bg-overlay-l2: rgba(255, 255, 255, 0.08);
+  --trae-bg-overlay-l3: rgba(255, 255, 255, 0.12);
+  --trae-bg-overlay-l4: rgba(255, 255, 255, 0.16);
+  --trae-bg-invert: #f5f9fe;
+  --trae-bg-invert-hover: #e8ecf0;
+  --trae-bg-invert-active: #dce0e4;
+  --trae-bg-invert-disabled: rgba(224, 226, 242, 0.12);
+  --bg-bg-brand-disabled: rgba(75, 63, 227, 0.35);
+  --bg-bg-brand-popup: rgba(106, 111, 255, 0.15);
+  --trae-border-l1: #e0e2f217;
+  --trae-border-l2: rgba(255, 255, 255, 0.12);
+  --trae-border-l3: rgba(255, 255, 255, 0.08);
+  --trae-border-neutral-l3: rgba(229, 229, 229, 0.20);
+  --trae-border-brand: #6a6fff;
+  --trae-text-default: #f5f9fe;
+  --trae-text-default-hover: #f5f9fe;
+  --trae-text-default-active: #f5f9fe;
+  --trae-text-secondary: rgba(245, 249, 254, 0.5);
+  --trae-text-tertiary: rgba(245, 249, 254, 0.4);
+  --trae-text-disabled: #666b75;
+  --trae-text-onaccent: #222427;
+  --trae-icon-default: #f5f9fe;
+  --trae-icon-secondary: rgba(245, 249, 254, 0.5);
+  --trae-icon-brand: #6a6fff;
+  --icon-icon-brand: var(--trae-icon-brand);
+  --trae-icon-onaccent: #222427;
+  --trae-status-success: #22c55e;
+  --trae-status-primary: #3b82f6;
+  --trae-status-primary-default: #387bff;
+  --trae-status-primary-surface-l1: rgba(53, 121, 255, 0.18);
+  --trae-status-success-default: #33c192;
+  --trae-status-success-surface-l1: rgba(0, 165, 110, 0.18);
+  --trae-status-error-default: #f65a5a;
+  --trae-status-error-surface-l1: rgba(246, 70, 70, 0.18);
+  --trae-annotation-marker-bg: #4b3fe3;
+  --trae-annotation-marker-text: #ffffff;
+  --trae-annotation-region-border: var(--trae-status-primary-default);
+  --trae-region-outside-mask-bg: rgba(0, 0, 0, 0.32);
+  --trae-panel-shadow: 0px 6px 24px -1px rgba(0, 0, 0, 0.16);
+  --trae-floating-shadow: 0px 2px 8px 0px rgba(0, 0, 0, 0.2);
+  --trae-shadow-elevation-50: 0 1px 2px -1px rgba(0, 0, 0, 0.45);
+  --text-text-default: var(--trae-text-default);
+  --text-text-onaccent: var(--trae-text-onaccent);
+  --bg-bg-menu: var(--trae-bg-menu);
+  --bg-bg-white: var(--trae-bg-menu);
+  --bg-bg-invert: var(--trae-bg-invert);
+  --bg-bg-invert-disabled: var(--trae-bg-invert-disabled);
+  --bg-bg-overlay-l1: var(--trae-bg-overlay-l1);
+  --bg-bg-overlay-l2: var(--trae-bg-overlay-l2);
+  --bg-bg-overlay-l3: var(--trae-bg-overlay-l3);
+  --border-border-neutral-l1: var(--trae-border-l1);
+  --border-border-brand: var(--trae-border-brand);
+  --border-border-brand-half: rgba(106, 111, 255, 0.4);
+  --status-error-default: var(--trae-status-error-default);
+  --status-error-surface-l1: var(--trae-status-error-surface-l1);
+  --radius-radius-md-12: 12px;
+  --spacers-spacer-0: 0;
+  --spacers-spacer-6: 6px;
+}
+
+[data-trae-theme='light'] {
+  --trae-bg-base-default: #fafafa;
+  --trae-bg-menu: #ffffff;
+  --trae-bg-overlay-l1: rgba(0, 0, 0, 0.04);
+  --trae-bg-overlay-l2: rgba(0, 0, 0, 0.06);
+  --trae-bg-overlay-l3: rgba(0, 0, 0, 0.08);
+  --trae-bg-overlay-l4: rgba(0, 0, 0, 0.12);
+  --trae-bg-invert: #1f2328;
+  --trae-bg-invert-hover: #32383f;
+  --trae-bg-invert-active: #444d56;
+  --trae-bg-invert-disabled: rgba(115, 115, 115, 0.20);
+  --bg-bg-brand-disabled: rgba(75, 63, 227, 0.22);
+  --bg-bg-brand-popup: rgba(170, 183, 255, 0.36);
+  --trae-border-l1: rgba(0, 0, 0, 0.1);
+  --trae-border-l2: rgba(0, 0, 0, 0.12);
+  --trae-border-l3: rgba(0, 0, 0, 0.08);
+  --trae-border-neutral-l3: rgba(115, 115, 115, 0.36);
+  --trae-border-brand: #4b3fe3;
+  --trae-text-default: #1f2328;
+  --trae-text-default-hover: #111214;
+  --trae-text-default-active: #111214;
+  --trae-text-secondary: rgba(31, 35, 40, 0.5);
+  --trae-text-tertiary: rgba(31, 35, 40, 0.4);
+  --trae-text-disabled: #a1a1a1;
+  --trae-text-onaccent: #ffffff;
+  --trae-icon-default: #1f2328;
+  --trae-icon-secondary: rgba(31, 35, 40, 0.5);
+  --trae-icon-brand: #4b3fe3;
+  --icon-icon-brand: var(--trae-icon-brand);
+  --trae-icon-onaccent: #ffffff;
+  --trae-status-success: #22c55e;
+  --trae-status-primary: #3b82f6;
+  --trae-status-primary-default: #2f74ff;
+  --trae-status-primary-surface-l1: rgba(47, 116, 255, 0.12);
+  --trae-status-success-default: #15a877;
+  --trae-status-success-surface-l1: rgba(64, 176, 139, 0.12);
+  --trae-status-error-default: #e8463a;
+  --trae-status-error-surface-l1: rgba(232, 70, 58, 0.12);
+  --trae-annotation-marker-bg: #4b3fe3;
+  --trae-annotation-marker-text: #ffffff;
+  --trae-annotation-region-border: var(--trae-status-primary-default);
+  --trae-region-outside-mask-bg: rgba(0, 0, 0, 0.18);
+  --trae-panel-shadow: 0px 6px 24px -1px rgba(24, 24, 24, 0.06);
+  --trae-floating-shadow: 0px 2px 8px 0px rgba(24, 24, 24, 0.2);
+  --trae-shadow-elevation-50: 0 1px 2px -1px rgba(24, 24, 24, 0.08);
+  --text-text-default: var(--trae-text-default);
+  --text-text-onaccent: var(--trae-text-onaccent);
+  --bg-bg-menu: var(--trae-bg-menu);
+  --bg-bg-white: var(--trae-bg-menu);
+  --bg-bg-invert: var(--trae-bg-invert);
+  --bg-bg-invert-disabled: var(--trae-bg-invert-disabled);
+  --bg-bg-overlay-l1: var(--trae-bg-overlay-l1);
+  --bg-bg-overlay-l2: var(--trae-bg-overlay-l2);
+  --bg-bg-overlay-l3: var(--trae-bg-overlay-l3);
+  --border-border-neutral-l1: var(--trae-border-l1);
+  --border-border-brand: var(--trae-border-brand);
+  --border-border-brand-half: rgba(75, 63, 227, 0.4);
+  --status-error-default: var(--trae-status-error-default);
+  --status-error-surface-l1: var(--trae-status-error-surface-l1);
+  --radius-radius-md-12: 12px;
+  --spacers-spacer-0: 0;
+  --spacers-spacer-6: 6px;
+}
+
+@keyframes trae-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes trae-edit-bar-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes trae-edit-bar-leave {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+
+  to {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+
+@keyframes trae-edit-panel-leave {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+
+  to {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+
+.trae-edit-mode-active:not(.trae-edit-mode-dragging) body *:not([data-trae-edit-ui]):not([data-trae-edit-ui] *) {
+  transition: none !important;
+  animation-play-state: paused !important;
+}
+
+.trae-edit-mode-reorder-hit-test [data-trae-edit-ui]:not(.trae-edit-pointer-shield):not(.trae-edit-panel),
+.trae-edit-mode-reorder-hit-test [data-trae-edit-ui]:not(.trae-edit-pointer-shield):not(.trae-edit-panel) * {
+  pointer-events: none !important;
+}
+
+.trae-browser-inspect-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: var(--trae-layer-browser-inspect-overlay);
+  pointer-events: auto;
+  background: transparent;
+}
+
+.trae-browser-inspect-highlight-box {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: var(--trae-layer-browser-inspect-highlight);
+  display: none;
+}
+
+.trae-browser-inspect-highlight-tag {
+  position: absolute;
+  left: 0px;
+  top: 0px;
+  height: 18px;
+  padding: 0 6px;
+  box-sizing: border-box;
+  border-radius: 4px;
+  background-color: var(--trae-status-success-default);
+  color: var(--trae-text-onaccent);
+  font-size: 12px;
+  font-weight: 400;
+  display: none;
+  align-items: center;
+  z-index: var(--trae-layer-browser-inspect-action);
+}
+
+.trae-browser-inspect-highlight-box-show {
+  display: flex;
+}
+
+.trae-browser-inspect-highlight-tag.trae-browser-inspect-highlight-box-show {
+  display: none;
+}
+
+.trae-browser-inspect-select-button.trae-browser-inspect-highlight-box-show {
+  display: block !important;
+}
+
+.trae-browser-inspect-select-button {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: none;
+  z-index: var(--trae-layer-browser-inspect-action);
+}
+
+.trae-browser-inspect-select-highlight-box {
+  background: transparent !important;
+}
+
+.trae-browser-inspect-select-highlight-box .trae-browser-inspect-highlight-tag {
+  background-color: var(--trae-status-success-default);
+}
+
+.trae-add-to-chat-card,
+.trae-add-to-chat-card *,
+.trae-add-to-chat-card *::before,
+.trae-add-to-chat-card *::after {
+  box-sizing: border-box !important;
+}
+
+.trae-add-to-chat-card {
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  display: block;
+  overflow: hidden !important;
+  background: var(--trae-bg-menu) !important;
+  border: 1px solid var(--trae-border-l1) !important;
+  border-radius: 8px !important;
+  box-shadow: var(--trae-floating-shadow) !important;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+  transition:
+    width 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+    height 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.trae-add-to-chat-content {
+  position: relative;
+  width: max-content !important;
+  min-width: 0 !important;
+  height: auto !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+.trae-fade-exit {
+  opacity: 0;
+  transition: opacity 0.15s ease-out;
+}
+
+.trae-fade-enter {
+  opacity: 1;
+  transition: opacity 0.2s ease-in;
+}
+
+.trae-buttons-view {
+  display: flex !important;
+  align-items: center;
+  width: max-content !important;
+  min-width: 0 !important;
+  height: auto !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  gap: 6px !important;
+  padding: 4px !important;
+  background: transparent !important;
+}
+
+.trae-add-to-chat-card button {
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  margin: 0 !important;
+  box-shadow: none !important;
+  font: inherit !important;
+  letter-spacing: 0 !important;
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  transform: none !important;
+  transition: none !important;
+  animation: none !important;
+}
+
+.trae-add-to-chat-card .trae-action-button {
+  display: inline-flex !important;
+  align-items: center;
+  height: 24px !important;
+  min-height: 24px !important;
+  max-height: 24px !important;
+  gap: 4px !important;
+  padding: 4px 8px !important;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 4px !important;
+  cursor: pointer;
+  transform: none !important;
+  transition: none !important;
+  animation: none !important;
+}
+
+.trae-add-to-chat-card .trae-action-button:hover {
+  background: var(--trae-bg-overlay-l2) !important;
+}
+
+.trae-add-to-chat-card .trae-action-button:active {
+  background: var(--trae-bg-overlay-l3) !important;
+}
+
+.trae-add-to-chat-card .trae-action-button:focus-visible {
+  outline: 2px solid var(--trae-status-primary);
+  outline-offset: 1px;
+}
+
+.trae-action-button-icon {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 16px !important;
+  min-width: 16px !important;
+  max-width: 16px !important;
+  height: 16px !important;
+  min-height: 16px !important;
+  max-height: 16px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  color: var(--trae-icon-default);
+  flex-shrink: 0;
+}
+
+.trae-action-button-icon > svg {
+  display: block !important;
+  width: 16px !important;
+  height: 16px !important;
+  max-width: none !important;
+  max-height: none !important;
+}
+
+.trae-action-button-title {
+  margin: 0 !important;
+  padding: 0 !important;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--trae-text-default);
+  white-space: nowrap;
+}
+
+.trae-edit-toolbar-button-active {
+  background: var(--bg-bg-brand-disabled, rgba(75, 63, 227, 0.22)) !important;
+  color: var(--icon-icon-brand, #4b3fe3) !important;
+  font-weight: bold !important;
+}
+
+.trae-edit-toolbar-button-active:hover {
+  background: var(--bg-bg-brand-popup, rgba(170, 183, 255, 0.36)) !important;
+}
+
+.trae-edit-toolbar button[data-action='alignment-dropdown']:hover,
+.trae-edit-toolbar button[data-action='text-align-dropdown']:hover,
+.trae-edit-toolbar button[data-action='font-decrease']:hover,
+.trae-edit-toolbar button[data-action='font-increase']:hover,
+.trae-edit-toolbar button[data-action^='align-']:hover {
+  border-radius: 8px;
+  background: var(--bg-bg-overlay-l1, rgba(115, 115, 115, 0.08)) !important;
+}
+
+.trae-edit-toolbar button[data-action='alignment-dropdown']:active,
+.trae-edit-toolbar button[data-action='text-align-dropdown']:active,
+.trae-edit-toolbar button[data-action='font-decrease']:active,
+.trae-edit-toolbar button[data-action='font-increase']:active,
+.trae-edit-toolbar button[data-action^='align-']:active {
+  border-radius: 8px;
+  background: var(--bg-bg-overlay-l2, rgba(115, 115, 115, 0.12)) !important;
+}
+
+.trae-comment-input {
+  background: transparent;
+  color: var(--trae-text-default);
+  caret-color: var(--trae-text-default);
+}
+
+.trae-comment-input::placeholder {
+  color: var(--trae-text-tertiary);
+}
+
+.trae-edit-panel,
+.trae-edit-panel *,
+.trae-edit-panel *::before,
+.trae-edit-panel *::after {
+  box-sizing: border-box !important;
+}
+
+.trae-edit-panel {
+  min-width: 0 !important;
+  max-width: none !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: var(--trae-bg-menu) !important;
+  border: 1px solid var(--trae-border-l1) !important;
+  border-radius: 12px !important;
+  box-shadow: var(--trae-panel-shadow) !important;
+}
+
+.trae-point-edit-bar {
+  width: max-content !important;
+  min-width: 0 !important;
+  height: auto !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 8px !important;
+  gap: 6px !important;
+  background: var(--trae-bg-menu) !important;
+}
+
+.trae-point-edit-actions {
+  width: max-content !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+.trae-edit-panel button {
+  margin: 0 !important;
+  box-shadow: none !important;
+  transform: none !important;
+  transition: none !important;
+  animation: none !important;
+  appearance: none !important;
+  -webkit-appearance: none !important;
+}
+
+.trae-point-edit-bar button {
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  height: 28px !important;
+  min-height: 28px !important;
+  max-height: 28px !important;
+  margin: 0 !important;
+  box-shadow: none !important;
+  font: inherit !important;
+  letter-spacing: 0 !important;
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  transform: none !important;
+  transition: none !important;
+  animation: none !important;
+}
+
+.trae-point-edit-bar button:not(.trae-edit-toolbar-button-active) {
+  background: transparent !important;
+  color: var(--trae-icon-default) !important;
+}
+
+.trae-point-edit-bar button:not(.trae-edit-toolbar-button-active):hover {
+  background: var(--trae-bg-overlay-l1) !important;
+}
+
+.trae-point-edit-bar button[data-action='font-decrease'],
+.trae-point-edit-bar button[data-action='font-increase'],
+.trae-point-edit-bar button[data-action='bold'],
+.trae-point-edit-bar .trae-btn-replace-image,
+.trae-point-edit-bar .trae-btn-regenerate-image,
+.trae-point-edit-bar .trae-btn-delete-element {
+  width: 28px !important;
+  min-width: 28px !important;
+  max-width: 28px !important;
+  padding: 0 !important;
+}
+
+.trae-point-edit-bar button[data-action='alignment-dropdown'],
+.trae-point-edit-bar button[data-action='text-align-dropdown'] {
+  padding: 0 6px 0 8px !important;
+}
+
+.trae-point-edit-bar .trae-btn-ai-edit {
+  padding: 0 6px !important;
+}
+
+.trae-font-size-display {
+  width: 32px !important;
+  min-width: 32px !important;
+  max-width: 32px !important;
+  height: 28px !important;
+  min-height: 28px !important;
+  max-height: 28px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+.trae-edit-panel svg[width='16'] {
+  width: 16px !important;
+  height: 16px !important;
+  max-width: none !important;
+  max-height: none !important;
+}
+
+.trae-edit-panel svg[width='12'] {
+  width: 12px !important;
+  height: 12px !important;
+  max-width: none !important;
+  max-height: none !important;
+}
+
+.trae-point-edit-bar,
+.trae-point-comment-input-bar,
+.trae-comment-only-panel {
+  transform-origin: top center;
+  will-change: opacity, transform;
+}
+
+.trae-edit-panel:not(.trae-edit-panel-leave) {
+  pointer-events: auto !important;
+}
+
+.trae-edit-bar-enter {
+  animation: trae-edit-bar-enter var(--transition-normal, 0.18s cubic-bezier(0.2, 0, 0, 1)) both;
+}
+
+.trae-edit-bar-leave {
+  pointer-events: none;
+  animation: trae-edit-bar-leave var(--transition-fast, 0.14s ease) both;
+}
+
+.trae-edit-panel-leave {
+  pointer-events: none;
+  animation: trae-edit-panel-leave var(--transition-fast, 0.14s ease) both;
+}
+
+.trae-edit-panel [data-trae-tooltip] {
+  position: relative;
+}
+
+.trae-edit-panel [data-trae-tooltip]::after {
+  content: attr(data-trae-tooltip);
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  z-index: var(--trae-layer-edit-tooltip);
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: var(--trae-bg-invert, var(--bg-bg-invert));
+  color: var(--trae-text-onaccent, var(--text-text-onaccent));
+  box-shadow: var(--trae-floating-shadow);
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+  letter-spacing: 0.039px;
+  white-space: nowrap;
+  pointer-events: none;
+  box-sizing: border-box;
+  opacity: 0;
+  transform: translateX(-50%);
+  visibility: hidden;
+}
+
+.trae-edit-panel [data-trae-tooltip]::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 5px);
+  z-index: var(--trae-layer-edit-tooltip);
+  width: 8px;
+  height: 4px;
+  background: var(--trae-bg-invert, var(--bg-bg-invert));
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  transform: translateX(-50%);
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+}
+
+.trae-edit-panel [data-trae-tooltip]:hover::after,
+.trae-edit-panel [data-trae-tooltip]:focus-visible::after,
+.trae-edit-panel [data-trae-tooltip]:hover::before,
+.trae-edit-panel [data-trae-tooltip]:focus-visible::before {
+  opacity: 1;
+  visibility: visible;
+}
+
+.trae-edit-panel .trae-comment-btn {
+  justify-content: center;
+  cursor: pointer;
+  font-family: 'SF Pro Text', 'PingFang SC', -apple-system, BlinkMacSystemFont, sans-serif !important;
+  font-size: 14px !important;
+  font-weight: 400 !important;
+  line-height: 20px !important;
+  letter-spacing: -0.02em !important;
+  transition: none !important;
+}
+
+.trae-comment-btn:disabled {
+  cursor: not-allowed;
+}
+
+.trae-comment-btn:focus-visible {
+  outline: 2px solid var(--trae-status-primary);
+  outline-offset: 1px;
+}
+
+.trae-comment-btn-primary {
+  background: var(--trae-bg-invert);
+  color: var(--trae-text-onaccent);
+}
+
+.trae-comment-btn-primary:hover:not(:disabled) {
+  background: var(--trae-bg-invert-hover);
+}
+
+.trae-comment-btn-primary:active:not(:disabled) {
+  background: var(--trae-bg-invert-active);
+}
+
+.trae-comment-btn-primary:disabled {
+  background: var(--trae-bg-invert-disabled);
+  color: var(--trae-text-disabled);
+}
+
+.trae-comment-btn-secondary {
+  background: var(--trae-bg-overlay-l2);
+  color: var(--trae-text-default);
+}
+
+.trae-comment-btn-secondary:hover:not(:disabled) {
+  background: var(--trae-bg-overlay-l3);
+}
+
+.trae-comment-btn-secondary:active:not(:disabled) {
+  background: var(--trae-bg-overlay-l4);
+}
+
+.trae-comment-btn-secondary:disabled {
+  background: var(--trae-bg-overlay-l2);
+  color: var(--trae-text-disabled);
+}
+
+.trae-comment-btn-text {
+  background: transparent;
+  color: var(--trae-text-default);
+}
+
+.trae-comment-btn-text:hover:not(:disabled) {
+  border-radius: 8px;
+  background: var(--bg-bg-overlay-l1, var(--trae-bg-overlay-l1));
+  color: var(--trae-text-default-hover);
+}
+
+.trae-comment-btn-text:active:not(:disabled) {
+  border-radius: 8px;
+  background: var(--trae-bg-overlay-l2);
+  color: var(--trae-text-default-active);
+}
+
+.trae-comment-btn-text:disabled {
+  background: transparent;
+  color: var(--trae-text-disabled);
+}
+
+.trae-marking-btn {
+  justify-content: center;
+}
+
+.trae-marking-btn:hover:not(:disabled) {
+  background: var(--trae-bg-overlay-l1) !important;
+}
+
+.trae-marking-btn-active {
+  background: var(--bg-bg-brand-disabled, rgba(75, 63, 227, 0.22)) !important;
+  color: var(--icon-icon-brand, var(--trae-icon-brand)) !important;
+}
+
+.trae-marking-btn-active:hover {
+  background: var(--bg-bg-brand-popup, rgba(170, 183, 255, 0.36)) !important;
+  color: var(--icon-icon-brand, var(--trae-icon-brand)) !important;
+}
+
+.trae-marking-btn:active:not(:disabled) {
+  background: var(--trae-bg-overlay-l2) !important;
+}
+
+.trae-marking-btn:disabled {
+  color: var(--trae-text-disabled) !important;
+  cursor: not-allowed !important;
+}
+
+.trae-action-button-shortcut {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--trae-icon-secondary);
+  flex-shrink: 0;
+}
+
+.trae-shortcut-container {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.trae-shortcut-container > svg {
+  display: block !important;
+  width: 12px !important;
+  height: 12px !important;
+  max-width: none !important;
+  max-height: none !important;
+}
+
+.trae-shortcut-key {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 12px;
+  color: var(--trae-icon-secondary);
+}
+
+.trae-add-to-chat-divider {
+  width: 2px;
+  height: 12px;
+  padding: 0 6px;
+  box-sizing: content-box;
+  background-clip: content-box;
+  background-color: var(--trae-border-l2);
+  flex-shrink: 0;
+}
+
+.trae-editor-view {
+  display: flex;
+  flex-direction: column;
+  width: 320px;
+  padding: 8px;
+  background: transparent;
+}
+
+.trae-editor-text-container {
+  display: flex;
+  align-items: center;
+  padding: 8px;
+  background: var(--trae-bg-overlay-l1);
+  border: 1px solid var(--trae-border-l3);
+  border-radius: 4px;
+  gap: 8px;
+}
+
+.trae-editor-textarea {
+  flex: 1;
+  padding: 0 2px;
+  border: none;
+  background: transparent;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 20px;
+  color: var(--trae-text-default);
+  resize: none;
+  outline: none;
+  overflow-y: auto;
+  max-height: 140px;
+}
+
+.trae-editor-textarea::placeholder {
+  color: var(--trae-text-tertiary);
+}
+
+.trae-editor-action-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  max-height: 0;
+  opacity: 0;
+  overflow: hidden;
+  transition:
+    max-height 0.2s ease-out,
+    opacity 0.2s ease-out,
+    margin-top 0.2s ease-out;
+}
+
+.trae-editor-action-bar-visible {
+  max-height: 32px !important;
+  opacity: 1 !important;
+  margin-top: 8px !important;
+}
+
+.trae-add-to-chat-card .trae-editor-cancel-button {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  width: auto !important;
+  height: 24px !important;
+  min-height: 24px !important;
+  max-height: 24px !important;
+  padding: 0 4px !important;
+  background: var(--trae-bg-overlay-l2) !important;
+  border: none !important;
+  border-radius: 4px !important;
+  box-shadow: none !important;
+  cursor: pointer;
+  transform: none !important;
+  transition: none !important;
+  animation: none !important;
+}
+
+.trae-add-to-chat-card .trae-editor-cancel-button:hover {
+  background: var(--trae-bg-overlay-l3) !important;
+}
+
+.trae-add-to-chat-card .trae-editor-cancel-button:active {
+  background: var(--trae-bg-overlay-l3) !important;
+}
+
+.trae-add-to-chat-card .trae-editor-cancel-button:focus-visible {
+  outline: 2px solid var(--trae-status-primary);
+  outline-offset: 1px;
+}
+
+.trae-editor-cancel-text {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--trae-text-default);
+  white-space: nowrap;
+  padding: 0 4px;
+}
+
+.trae-add-to-chat-card .trae-editor-submit-button {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  width: auto !important;
+  height: 24px !important;
+  min-height: 24px !important;
+  max-height: 24px !important;
+  padding: 0 8px !important;
+  background: var(--trae-bg-invert) !important;
+  border: none !important;
+  border-radius: 4px !important;
+  box-shadow: none !important;
+  cursor: pointer;
+  transform: none !important;
+  transition: none !important;
+  animation: none !important;
+}
+
+.trae-add-to-chat-card .trae-editor-submit-button:hover {
+  background: var(--trae-bg-invert-hover) !important;
+}
+
+.trae-add-to-chat-card .trae-editor-submit-button:active {
+  background: var(--trae-bg-invert-active) !important;
+}
+
+.trae-add-to-chat-card .trae-editor-submit-button:focus-visible {
+  outline: 2px solid var(--trae-status-primary);
+  outline-offset: 1px;
+}
+
+.trae-editor-submit-text {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--trae-text-onaccent);
+  white-space: nowrap;
+  padding: 0 4px;
+}
+
+.trae-editor-submit-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 12px;
+  height: 12px;
+  color: var(--trae-icon-onaccent);
+  flex-shrink: 0;
+}
+
+.trae-success-view {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 12px;
+  height: 32px;
+  white-space: nowrap;
+}
+
+.trae-success-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  color: var(--trae-status-success);
+  flex-shrink: 0;
+}
+
+.trae-success-text {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
+  color: var(--trae-text-default);
+  user-select: none;
+}
+</style><style data-trae-pptx-captured-css="true">:root { --bg: #efe1c9; --bg2: #e2cfae; --ink: #3a2718; --ink2: #6b5238; --line: rgba(90,60,30,.22); --card: #fbf3e2; --card2: #f3e6cd; --brass: #b8862f; --brass2: #8a5f1c; --red: #8e2f1e; --green: #2f6b46; --shadow: 0 6px 18px rgba(70,45,20,.18); }
+* { box-sizing: border-box; }
+html, body { margin: 0px; padding: 0px; }
+body { font-family: "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", system-ui, -apple-system, sans-serif; color: var(--ink); background: radial-gradient(1200px 600px at 20% -10%, #fbf1de 0%, rgba(251,241,222,0) 60%),
+      radial-gradient(900px 500px at 100% 0%, #f6e7cd 0%, rgba(246,231,205,0) 55%),
+      linear-gradient(160deg,var(--bg),var(--bg2)); min-height: 100vh; }
+.hidden { display: none !important; }
+h1, h2, h3, h4 { font-family: Georgia, "Songti SC", "Noto Serif SC", serif; margin: 0px; letter-spacing: 0.02em; }
+header.topbar { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; padding: 14px 22px; background: linear-gradient(rgb(74, 50, 32), rgb(58, 39, 24)); color: rgb(246, 232, 207); border-bottom: 3px solid var(--brass); box-shadow: rgba(40, 25, 10, 0.35) 0px 4px 20px; position: sticky; top: 0px; z-index: 30; }
+header.topbar .brand { font-size: 20px; font-weight: 700; letter-spacing: 0.08em; }
+header.topbar .brand small { display: block; font-family: Georgia, serif; font-size: 11px; letter-spacing: 0.22em; color: rgb(201, 168, 106); font-weight: 400; }
+header.topbar .status { flex: 1 1 0%; min-width: 220px; font-size: 13px; color: rgb(236, 214, 180); }
+header.topbar .status b { color: rgb(255, 243, 220); }
+.scorestrip { display: flex; gap: 10px; flex-wrap: wrap; }
+.scorechip { background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.16); padding: 5px 10px; border-radius: 999px; font-size: 12px; color: rgb(244, 227, 199); white-space: nowrap; }
+.scorechip.active { background: rgba(200, 150, 60, 0.32); border-color: rgb(217, 178, 104); color: rgb(255, 248, 233); box-shadow: rgba(217, 178, 104, 0.4) 0px 0px 0px 1px; }
+.scorechip b { color: rgb(255, 233, 184); }
+main { max-width: 1500px; margin: 0px auto; padding: 18px 18px 60px; }
+.board { display: grid; grid-template-columns: minmax(0px, 1fr) 330px; gap: 18px; align-items: start; }
+@media (max-width: 1050px) {
+  .board { grid-template-columns: minmax(0px, 1fr); }
+}
+.table { background: linear-gradient(rgba(255, 250, 240, 0.7), rgba(250, 240, 222, 0.5)); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px 18px; box-shadow: var(--shadow); }
+.rowwrap { margin-top: 14px; }
+.rowlabel { display: flex; align-items: baseline; gap: 10px; font-size: 12px; color: var(--ink2); letter-spacing: 0.14em; text-transform: uppercase; margin-bottom: 8px; }
+.rowlabel b { font-family: Georgia, serif; font-size: 14px; color: var(--ink); letter-spacing: 0.06em; text-transform: none; }
+.rowlabel .hint { letter-spacing: 0px; color: rgb(138, 116, 88); font-size: 12px; text-transform: none; }
+.supply { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.bowl { display: flex; align-items: center; gap: 8px; padding: 7px 12px 7px 8px; border-radius: 999px; background: linear-gradient(rgb(255, 250, 240), rgb(240, 226, 200)); border: 1px solid var(--line); box-shadow: rgb(255, 255, 255) 0px 1px 0px inset; }
+.bowl .dot { width: 16px; height: 16px; border-radius: 50%; box-shadow: rgba(0, 0, 0, 0.25) 0px -2px 3px inset, rgba(0, 0, 0, 0.2) 0px 1px 2px; }
+.bowl .nm { font-size: 13px; font-weight: 600; }
+.bowl .cnt { font-size: 12px; color: rgb(138, 116, 88); font-variant-numeric: tabular-nums; }
+.cards { display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 8px; }
+.card { position: relative; flex: 0 0 auto; width: 138px; min-height: 150px; border-radius: 12px; background: linear-gradient(180deg,var(--card),var(--card2)); border: 1px solid rgba(120, 85, 45, 0.28); box-shadow: rgba(80, 50, 20, 0.14) 0px 3px 10px, rgb(255, 253, 247) 0px 1px 0px inset; padding: 10px 10px 9px; display: flex; flex-direction: column; gap: 6px; transition: transform 0.12s, box-shadow 0.12s, border-color 0.12s; }
+.card::before { content: ""; position: absolute; inset: 5px; border: 1px solid rgba(140, 100, 55, 0.14); border-radius: 8px; pointer-events: none; }
+.card .cap { font-size: 10px; letter-spacing: 0.14em; color: rgb(154, 128, 92); text-transform: uppercase; }
+.card .big { font-family: Georgia, serif; font-size: 26px; line-height: 1; color: var(--brass2); }
+.card .big span { font-size: 12px; color: rgb(154, 128, 92); margin-left: 2px; }
+.point-card .cap { color: rgb(163, 113, 42); }
+.point-card .cost { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+.point-card.claimable { cursor: pointer; border-color: rgba(47, 107, 70, 0.55); box-shadow: rgba(74, 155, 94, 0.25) 0px 0px 0px 2px, rgba(40, 90, 50, 0.18) 0px 4px 12px; }
+.point-card.claimable:hover { transform: translateY(-3px); }
+.point-card.unaffordable { opacity: 0.88; }
+.coin { position: absolute; top: -9px; left: 9px; font-size: 10px; font-weight: 700; letter-spacing: 0.04em; padding: 2px 7px; border-radius: 999px; border: 1px solid rgba(120, 80, 20, 0.35); }
+.coin.gold { background: linear-gradient(rgb(255, 233, 163), rgb(224, 177, 60)); color: rgb(91, 61, 5); box-shadow: rgba(160, 110, 20, 0.35) 0px 2px 6px; }
+.coin.silver { background: linear-gradient(rgb(246, 246, 243), rgb(201, 205, 210)); color: rgb(64, 72, 79); box-shadow: rgba(80, 90, 100, 0.3) 0px 2px 6px; }
+.chip { display: inline-flex; align-items: center; justify-content: center; width: 23px; height: 23px; border-radius: 50%; background: radial-gradient(circle at 32% 28%,#fff9,transparent 55%),var(--cc); border: 1px solid rgba(0, 0, 0, 0.28); color: rgb(255, 255, 255); font-size: 11px; font-weight: 800; text-shadow: rgba(0, 0, 0, 0.45) 0px 1px 1px; box-shadow: rgba(0, 0, 0, 0.25) 0px -2px 3px inset, rgba(0, 0, 0, 0.18) 0px 1px 2px; flex: 0 0 auto; }
+.chip.lg { width: 30px; height: 30px; font-size: 14px; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.none { font-size: 12px; color: rgb(160, 138, 108); }
+.merchant-card { cursor: default; }
+.merchant-card.acquirable { cursor: pointer; border-color: rgba(184, 134, 47, 0.6); }
+.merchant-card.acquirable:hover { transform: translateY(-3px); box-shadow: rgba(120, 80, 25, 0.24) 0px 8px 18px; }
+.merchant-card .effect { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; margin-top: 2px; }
+.merchant-card .arrow { color: rgb(163, 113, 42); font-size: 15px; line-height: 1; }
+.merchant-card .sub { font-size: 11px; color: rgb(154, 128, 92); margin-top: auto; }
+.merchant-card .place { position: absolute; right: 6px; bottom: 6px; display: flex; gap: 3px; }
+.merchant-card .place .chip { width: 18px; height: 18px; font-size: 9px; }
+.merchant-card .idxbadge { position: absolute; top: -8px; right: 8px; font-size: 10px; padding: 1px 6px; border-radius: 999px; background: rgb(239, 226, 198); border: 1px solid rgba(120, 85, 45, 0.3); color: rgb(107, 82, 56); }
+.merchant-card .costhint { font-size: 10px; color: rgb(138, 116, 88); }
+.me { margin-top: 16px; border-top: 1px dashed rgba(120, 85, 45, 0.35); padding-top: 14px; }
+.me-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+.me-head .who { font-family: Georgia, serif; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+.me-head .who .pill { font-family: inherit; font-size: 11px; padding: 2px 8px; border-radius: 999px; background: rgb(232, 216, 184); color: rgb(107, 82, 56); border: 1px solid var(--line); }
+.wallet { font-size: 12px; color: var(--ink2); display: flex; gap: 12px; flex-wrap: wrap; }
+.wallet b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.caravan-slot { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: linear-gradient(rgb(255, 253, 246), rgb(241, 227, 201)); border: 1px solid var(--line); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-height: 58px; }
+.caravan-slot .limit { font-size: 11px; color: rgb(138, 116, 88); margin-left: auto; }
+.handrow { margin-top: 10px; }
+.handrow h4, .playedrow h4 { font-size: 11px; letter-spacing: 0.14em; color: rgb(138, 116, 88); text-transform: uppercase; margin-bottom: 6px; font-family: inherit; font-weight: 700; }
+.playedrow { margin-top: 6px; }
+.card.mini { width: 112px; min-height: 96px; padding: 8px; }
+.card.mini .cap { font-size: 9px; }
+.card.mini .sub { font-size: 10px; }
+.card.playable { cursor: pointer; border-color: rgba(142, 47, 30, 0.35); }
+.card.playable:hover { transform: translateY(-4px); box-shadow: rgba(100, 60, 25, 0.22) 0px 10px 20px; }
+.card.played { opacity: 0.72; background: linear-gradient(rgb(246, 236, 216), rgb(235, 220, 192)); min-height: auto; }
+.actions { margin-top: 12px; display: flex; gap: 10px; flex-wrap: wrap; }
+button { font: inherit; cursor: pointer; border-radius: 10px; padding: 9px 16px; border: 1px solid rgba(120, 85, 45, 0.35); background: linear-gradient(rgb(253, 246, 232), rgb(237, 223, 196)); color: var(--ink); box-shadow: rgba(90, 60, 25, 0.14) 0px 2px 6px, rgb(255, 255, 255) 0px 1px 0px inset; transition: transform 0.1s, box-shadow 0.1s, background 0.15s; }
+button:hover { transform: translateY(-1px); box-shadow: rgba(90, 60, 25, 0.2) 0px 4px 10px; }
+button:active { transform: translateY(0px); }
+button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; box-shadow: none; }
+button.primary { background: linear-gradient(rgb(169, 112, 31), rgb(138, 95, 28)); color: rgb(255, 246, 227); border-color: rgb(111, 74, 16); }
+button.ghost { background: transparent; box-shadow: none; }
+button.small { padding: 6px 10px; font-size: 12px; }
+.side { display: flex; flex-direction: column; gap: 14px; position: sticky; top: 88px; }
+@media (max-width: 1050px) {
+  .side { position: static; }
+}
+.panel { background: linear-gradient(rgba(255, 250, 240, 0.85), rgba(247, 237, 220, 0.7)); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); padding: 12px 14px; }
+.panel h3 { font-size: 13px; letter-spacing: 0.12em; color: rgb(122, 99, 71); margin-bottom: 8px; }
+.opp { padding: 9px 0px; border-bottom: 1px dashed rgba(120, 85, 45, 0.25); }
+.opp:last-child { border-bottom: 0px; }
+.opp .ohead { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; }
+.opp .ohead .nm { font-weight: 700; }
+.opp .ohead .sc { font-size: 12px; color: rgb(138, 116, 88); }
+.opp .oline { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; font-size: 11px; color: rgb(138, 116, 88); }
+.logbox { max-height: 340px; overflow: auto; font-size: 12px; line-height: 1.55; }
+.logbox .lg { padding: 4px 0px; border-bottom: 1px dotted rgba(120, 85, 45, 0.2); color: rgb(95, 74, 50); }
+.logbox .lg b { color: rgb(58, 39, 24); }
+.logbox .lg.final { background: rgba(184, 134, 47, 0.14); border-radius: 6px; padding: 6px; }
+.tip { font-size: 11px; color: rgb(138, 116, 88); line-height: 1.6; }
+#modal { position: fixed; inset: 0px; z-index: 60; display: flex; align-items: center; justify-content: center; background: rgba(40, 25, 12, 0.45); backdrop-filter: blur(2px); padding: 18px; }
+.modalbox { width: min(560px, 100%); max-height: 88vh; overflow: auto; background: linear-gradient(rgb(255, 250, 240), rgb(244, 230, 204)); border: 1px solid rgba(120, 85, 45, 0.4); border-radius: 16px; box-shadow: rgba(30, 18, 8, 0.4) 0px 20px 60px; padding: 20px 22px; }
+.modalbox h2 { font-size: 19px; margin-bottom: 4px; }
+.modalbox .desc { font-size: 13px; color: rgb(107, 82, 56); margin: 6px 0px 14px; line-height: 1.6; }
+.modalbox .btns { display: flex; gap: 10px; justify-content: flex-end; margin-top: 18px; flex-wrap: wrap; }
+.payslots { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0px; }
+.payslot { width: 84px; padding: 8px; border-radius: 10px; border: 1px dashed rgba(120, 85, 45, 0.4); background: rgb(255, 253, 247); text-align: center; font-size: 11px; color: rgb(138, 116, 88); }
+.payslot.filled { border-style: solid; border-color: rgba(120, 85, 45, 0.5); color: rgb(58, 39, 24); }
+.pickrow { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0px; }
+.pickrow button { display: flex; align-items: center; gap: 6px; padding: 7px 10px; }
+.stepper { display: flex; align-items: center; gap: 12px; margin: 12px 0px; }
+.stepper .val { font-family: Georgia, serif; font-size: 24px; min-width: 44px; text-align: center; }
+.exchange { display: flex; align-items: center; gap: 8px; padding: 10px; border-radius: 10px; background: rgb(255, 253, 247); border: 1px solid var(--line); flex-wrap: wrap; }
+.warn { color: var(--red); font-size: 12px; margin-top: 8px; }
+#over { position: fixed; inset: 0px; z-index: 70; display: flex; align-items: center; justify-content: center; background: rgba(35, 20, 8, 0.6); padding: 18px; overflow: auto; }
+.overbox { width: min(620px, 100%); background: linear-gradient(rgb(255, 250, 240), rgb(242, 227, 199)); border: 1px solid rgba(120, 85, 45, 0.45); border-radius: 18px; padding: 26px 26px 20px; box-shadow: rgba(20, 10, 4, 0.5) 0px 24px 70px; }
+.overbox h2 { font-size: 24px; color: rgb(124, 45, 28); }
+.overbox .sub { color: rgb(107, 82, 56); font-size: 13px; margin: 6px 0px 16px; }
+.rankrow { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; padding: 10px 12px; border-radius: 10px; margin-bottom: 8px; background: rgb(255, 253, 247); border: 1px solid var(--line); }
+.rankrow.win { background: linear-gradient(90deg, rgb(255, 243, 208), rgb(255, 230, 166)); border-color: rgb(217, 178, 104); box-shadow: rgba(160, 120, 40, 0.2) 0px 3px 10px; }
+.rankrow .rk { font-family: Georgia, serif; color: rgb(163, 113, 42); font-weight: 700; width: 24px; }
+.rankrow .nm { font-weight: 700; flex: 1 1 0%; }
+.rankrow .brk { font-size: 11px; color: rgb(138, 116, 88); }
+.rankrow .tot { font-family: Georgia, serif; font-size: 22px; color: rgb(124, 45, 28); font-variant-numeric: tabular-nums; }
+#setup { max-width: 560px; margin: 8vh auto; background: linear-gradient(rgb(255, 250, 240), rgb(244, 230, 204)); border: 1px solid rgba(120, 85, 45, 0.35); border-radius: 18px; box-shadow: var(--shadow); padding: 28px; text-align: center; }
+#setup h1 { font-size: 30px; color: rgb(74, 50, 32); }
+#setup .en { font-family: Georgia, serif; letter-spacing: 0.24em; font-size: 11px; color: rgb(163, 113, 42); margin: 8px 0px 18px; }
+#setup p { font-size: 13px; color: rgb(107, 82, 56); line-height: 1.7; text-align: left; }
+#setup .row { display: flex; gap: 12px; align-items: center; justify-content: center; margin: 18px 0px 8px; flex-wrap: wrap; }
+select { font: inherit; padding: 8px 12px; border-radius: 10px; border: 1px solid rgba(120, 85, 45, 0.4); background: rgb(255, 253, 247); color: var(--ink); }
+#toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%) translateY(10px); background: rgba(58, 39, 24, 0.94); color: rgb(255, 244, 222); padding: 10px 18px; border-radius: 999px; font-size: 13px; opacity: 0; pointer-events: none; transition: 0.22s; z-index: 90; box-shadow: rgba(20, 10, 4, 0.4) 0px 10px 30px; }
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0px); }
+:root { --trae-layer-image-download: 89990; --trae-layer-browser-inspect-overlay: 90000; --trae-layer-browser-inspect-highlight: 90010; --trae-layer-browser-inspect-action: 90020; --trae-layer-text-selection-action: 90030; --trae-layer-edit-tooltip: 100095; }
+:root, [data-trae-theme="dark"] { --trae-bg-base-default: #171717; --trae-bg-menu: #222427; --trae-bg-overlay-l1: rgba(255, 255, 255, 0.04); --trae-bg-overlay-l2: rgba(255, 255, 255, 0.08); --trae-bg-overlay-l3: rgba(255, 255, 255, 0.12); --trae-bg-overlay-l4: rgba(255, 255, 255, 0.16); --trae-bg-invert: #f5f9fe; --trae-bg-invert-hover: #e8ecf0; --trae-bg-invert-active: #dce0e4; --trae-bg-invert-disabled: rgba(224, 226, 242, 0.12); --bg-bg-brand-disabled: rgba(75, 63, 227, 0.35); --bg-bg-brand-popup: rgba(106, 111, 255, 0.15); --trae-border-l1: #e0e2f217; --trae-border-l2: rgba(255, 255, 255, 0.12); --trae-border-l3: rgba(255, 255, 255, 0.08); --trae-border-neutral-l3: rgba(229, 229, 229, 0.20); --trae-border-brand: #6a6fff; --trae-text-default: #f5f9fe; --trae-text-default-hover: #f5f9fe; --trae-text-default-active: #f5f9fe; --trae-text-secondary: rgba(245, 249, 254, 0.5); --trae-text-tertiary: rgba(245, 249, 254, 0.4); --trae-text-disabled: #666b75; --trae-text-onaccent: #222427; --trae-icon-default: #f5f9fe; --trae-icon-secondary: rgba(245, 249, 254, 0.5); --trae-icon-brand: #6a6fff; --icon-icon-brand: var(--trae-icon-brand); --trae-icon-onaccent: #222427; --trae-status-success: #22c55e; --trae-status-primary: #3b82f6; --trae-status-primary-default: #387bff; --trae-status-primary-surface-l1: rgba(53, 121, 255, 0.18); --trae-status-success-default: #33c192; --trae-status-success-surface-l1: rgba(0, 165, 110, 0.18); --trae-status-error-default: #f65a5a; --trae-status-error-surface-l1: rgba(246, 70, 70, 0.18); --trae-annotation-marker-bg: #4b3fe3; --trae-annotation-marker-text: #ffffff; --trae-annotation-region-border: var(--trae-status-primary-default); --trae-region-outside-mask-bg: rgba(0, 0, 0, 0.32); --trae-panel-shadow: 0px 6px 24px -1px rgba(0, 0, 0, 0.16); --trae-floating-shadow: 0px 2px 8px 0px rgba(0, 0, 0, 0.2); --trae-shadow-elevation-50: 0 1px 2px -1px rgba(0, 0, 0, 0.45); --text-text-default: var(--trae-text-default); --text-text-onaccent: var(--trae-text-onaccent); --bg-bg-menu: var(--trae-bg-menu); --bg-bg-white: var(--trae-bg-menu); --bg-bg-invert: var(--trae-bg-invert); --bg-bg-invert-disabled: var(--trae-bg-invert-disabled); --bg-bg-overlay-l1: var(--trae-bg-overlay-l1); --bg-bg-overlay-l2: var(--trae-bg-overlay-l2); --bg-bg-overlay-l3: var(--trae-bg-overlay-l3); --border-border-neutral-l1: var(--trae-border-l1); --border-border-brand: var(--trae-border-brand); --border-border-brand-half: rgba(106, 111, 255, 0.4); --status-error-default: var(--trae-status-error-default); --status-error-surface-l1: var(--trae-status-error-surface-l1); --radius-radius-md-12: 12px; --spacers-spacer-0: 0; --spacers-spacer-6: 6px; }
+[data-trae-theme="light"] { --trae-bg-base-default: #fafafa; --trae-bg-menu: #ffffff; --trae-bg-overlay-l1: rgba(0, 0, 0, 0.04); --trae-bg-overlay-l2: rgba(0, 0, 0, 0.06); --trae-bg-overlay-l3: rgba(0, 0, 0, 0.08); --trae-bg-overlay-l4: rgba(0, 0, 0, 0.12); --trae-bg-invert: #1f2328; --trae-bg-invert-hover: #32383f; --trae-bg-invert-active: #444d56; --trae-bg-invert-disabled: rgba(115, 115, 115, 0.20); --bg-bg-brand-disabled: rgba(75, 63, 227, 0.22); --bg-bg-brand-popup: rgba(170, 183, 255, 0.36); --trae-border-l1: rgba(0, 0, 0, 0.1); --trae-border-l2: rgba(0, 0, 0, 0.12); --trae-border-l3: rgba(0, 0, 0, 0.08); --trae-border-neutral-l3: rgba(115, 115, 115, 0.36); --trae-border-brand: #4b3fe3; --trae-text-default: #1f2328; --trae-text-default-hover: #111214; --trae-text-default-active: #111214; --trae-text-secondary: rgba(31, 35, 40, 0.5); --trae-text-tertiary: rgba(31, 35, 40, 0.4); --trae-text-disabled: #a1a1a1; --trae-text-onaccent: #ffffff; --trae-icon-default: #1f2328; --trae-icon-secondary: rgba(31, 35, 40, 0.5); --trae-icon-brand: #4b3fe3; --icon-icon-brand: var(--trae-icon-brand); --trae-icon-onaccent: #ffffff; --trae-status-success: #22c55e; --trae-status-primary: #3b82f6; --trae-status-primary-default: #2f74ff; --trae-status-primary-surface-l1: rgba(47, 116, 255, 0.12); --trae-status-success-default: #15a877; --trae-status-success-surface-l1: rgba(64, 176, 139, 0.12); --trae-status-error-default: #e8463a; --trae-status-error-surface-l1: rgba(232, 70, 58, 0.12); --trae-annotation-marker-bg: #4b3fe3; --trae-annotation-marker-text: #ffffff; --trae-annotation-region-border: var(--trae-status-primary-default); --trae-region-outside-mask-bg: rgba(0, 0, 0, 0.18); --trae-panel-shadow: 0px 6px 24px -1px rgba(24, 24, 24, 0.06); --trae-floating-shadow: 0px 2px 8px 0px rgba(24, 24, 24, 0.2); --trae-shadow-elevation-50: 0 1px 2px -1px rgba(24, 24, 24, 0.08); --text-text-default: var(--trae-text-default); --text-text-onaccent: var(--trae-text-onaccent); --bg-bg-menu: var(--trae-bg-menu); --bg-bg-white: var(--trae-bg-menu); --bg-bg-invert: var(--trae-bg-invert); --bg-bg-invert-disabled: var(--trae-bg-invert-disabled); --bg-bg-overlay-l1: var(--trae-bg-overlay-l1); --bg-bg-overlay-l2: var(--trae-bg-overlay-l2); --bg-bg-overlay-l3: var(--trae-bg-overlay-l3); --border-border-neutral-l1: var(--trae-border-l1); --border-border-brand: var(--trae-border-brand); --border-border-brand-half: rgba(75, 63, 227, 0.4); --status-error-default: var(--trae-status-error-default); --status-error-surface-l1: var(--trae-status-error-surface-l1); --radius-radius-md-12: 12px; --spacers-spacer-0: 0; --spacers-spacer-6: 6px; }
+@keyframes trae-spin { 
+  100% { transform: rotate(360deg); }
+}
+@keyframes trae-edit-bar-enter { 
+  0% { opacity: 0; transform: translateY(-4px) scale(0.98); }
+  100% { opacity: 1; transform: translateY(0px) scale(1); }
+}
+@keyframes trae-edit-bar-leave { 
+  0% { opacity: 1; transform: translateY(0px) scale(1); }
+  100% { opacity: 0; transform: translateY(-4px) scale(0.98); }
+}
+@keyframes trae-edit-panel-leave { 
+  0% { opacity: 1; transform: translateY(0px) scale(1); }
+  100% { opacity: 0; transform: translateY(-4px) scale(0.98); }
+}
+.trae-edit-mode-active:not(.trae-edit-mode-dragging) body :not([data-trae-edit-ui]):not([data-trae-edit-ui] *) { transition: none !important; animation-play-state: paused !important; }
+.trae-edit-mode-reorder-hit-test [data-trae-edit-ui]:not(.trae-edit-pointer-shield):not(.trae-edit-panel), .trae-edit-mode-reorder-hit-test [data-trae-edit-ui]:not(.trae-edit-pointer-shield):not(.trae-edit-panel) * { pointer-events: none !important; }
+.trae-browser-inspect-overlay { position: fixed; top: 0px; left: 0px; width: 100%; height: 100%; z-index: var(--trae-layer-browser-inspect-overlay); pointer-events: auto; background: transparent; }
+.trae-browser-inspect-highlight-box { position: absolute; top: 0px; left: 0px; z-index: var(--trae-layer-browser-inspect-highlight); display: none; }
+.trae-browser-inspect-highlight-tag { position: absolute; left: 0px; top: 0px; height: 18px; padding: 0px 6px; box-sizing: border-box; border-radius: 4px; background-color: var(--trae-status-success-default); color: var(--trae-text-onaccent); font-size: 12px; font-weight: 400; display: none; align-items: center; z-index: var(--trae-layer-browser-inspect-action); }
+.trae-browser-inspect-highlight-box-show { display: flex; }
+.trae-browser-inspect-highlight-tag.trae-browser-inspect-highlight-box-show { display: none; }
+.trae-browser-inspect-select-button.trae-browser-inspect-highlight-box-show { display: block !important; }
+.trae-browser-inspect-select-button { position: absolute; top: 0px; left: 0px; display: none; z-index: var(--trae-layer-browser-inspect-action); }
+.trae-browser-inspect-select-highlight-box { background: transparent !important; }
+.trae-browser-inspect-select-highlight-box .trae-browser-inspect-highlight-tag { background-color: var(--trae-status-success-default); }
+.trae-add-to-chat-card, .trae-add-to-chat-card *, .trae-add-to-chat-card ::before, .trae-add-to-chat-card ::after { box-sizing: border-box !important; }
+.trae-add-to-chat-card { display: block; transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1), height 0.25s cubic-bezier(0.4, 0, 0.2, 1); width: auto !important; min-width: 0px !important; max-width: none !important; height: auto !important; min-height: 0px !important; max-height: none !important; margin: 0px !important; padding: 0px !important; overflow: hidden !important; background: var(--trae-bg-menu) !important; border: 1px solid var(--trae-border-l1) !important; border-radius: 8px !important; box-shadow: var(--trae-floating-shadow) !important; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important; }
+.trae-add-to-chat-content { position: relative; width: max-content !important; min-width: 0px !important; height: auto !important; min-height: 0px !important; margin: 0px !important; padding: 0px !important; }
+.trae-fade-exit { opacity: 0; transition: opacity 0.15s ease-out; }
+.trae-fade-enter { opacity: 1; transition: opacity 0.2s ease-in; }
+.trae-buttons-view { align-items: center; display: flex !important; width: max-content !important; min-width: 0px !important; height: auto !important; min-height: 0px !important; margin: 0px !important; gap: 6px !important; padding: 4px !important; background: transparent !important; }
+.trae-add-to-chat-card button { width: auto !important; min-width: 0px !important; max-width: none !important; height: auto !important; min-height: 0px !important; max-height: none !important; margin: 0px !important; box-shadow: none !important; font: inherit !important; letter-spacing: 0px !important; appearance: none !important; transform: none !important; transition: none !important; animation: auto ease 0s 1 normal none running none !important; }
+.trae-add-to-chat-card .trae-action-button { align-items: center; cursor: pointer; display: inline-flex !important; height: 24px !important; min-height: 24px !important; max-height: 24px !important; gap: 4px !important; padding: 4px 8px !important; background: transparent !important; border: none !important; border-radius: 4px !important; transform: none !important; transition: none !important; animation: auto ease 0s 1 normal none running none !important; }
+.trae-add-to-chat-card .trae-action-button:hover { background: var(--trae-bg-overlay-l2) !important; }
+.trae-add-to-chat-card .trae-action-button:active { background: var(--trae-bg-overlay-l3) !important; }
+.trae-add-to-chat-card .trae-action-button:focus-visible { outline: 2px solid var(--trae-status-primary); outline-offset: 1px; }
+.trae-action-button-icon { align-items: center; justify-content: center; color: var(--trae-icon-default); flex-shrink: 0; display: flex !important; width: 16px !important; min-width: 16px !important; max-width: 16px !important; height: 16px !important; min-height: 16px !important; max-height: 16px !important; margin: 0px !important; padding: 0px !important; }
+.trae-action-button-icon > svg { display: block !important; width: 16px !important; height: 16px !important; max-width: none !important; max-height: none !important; }
+.trae-action-button-title { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 11px; font-weight: 500; line-height: 16px; color: var(--trae-text-default); white-space: nowrap; margin: 0px !important; padding: 0px !important; }
+.trae-edit-toolbar-button-active { background: var(--bg-bg-brand-disabled, rgba(75, 63, 227, 0.22)) !important; color: var(--icon-icon-brand, #4b3fe3) !important; font-weight: bold !important; }
+.trae-edit-toolbar-button-active:hover { background: var(--bg-bg-brand-popup, rgba(170, 183, 255, 0.36)) !important; }
+.trae-edit-toolbar button[data-action="alignment-dropdown"]:hover, .trae-edit-toolbar button[data-action="text-align-dropdown"]:hover, .trae-edit-toolbar button[data-action="font-decrease"]:hover, .trae-edit-toolbar button[data-action="font-increase"]:hover, .trae-edit-toolbar button[data-action^="align-"]:hover { border-radius: 8px; background: var(--bg-bg-overlay-l1, rgba(115, 115, 115, 0.08)) !important; }
+.trae-edit-toolbar button[data-action="alignment-dropdown"]:active, .trae-edit-toolbar button[data-action="text-align-dropdown"]:active, .trae-edit-toolbar button[data-action="font-decrease"]:active, .trae-edit-toolbar button[data-action="font-increase"]:active, .trae-edit-toolbar button[data-action^="align-"]:active { border-radius: 8px; background: var(--bg-bg-overlay-l2, rgba(115, 115, 115, 0.12)) !important; }
+.trae-comment-input { background: transparent; color: var(--trae-text-default); caret-color: var(--trae-text-default); }
+.trae-comment-input::placeholder { color: var(--trae-text-tertiary); }
+.trae-edit-panel, .trae-edit-panel *, .trae-edit-panel ::before, .trae-edit-panel ::after { box-sizing: border-box !important; }
+.trae-edit-panel { min-width: 0px !important; max-width: none !important; min-height: 0px !important; max-height: none !important; margin: 0px !important; padding: 0px !important; background: var(--trae-bg-menu) !important; border: 1px solid var(--trae-border-l1) !important; border-radius: 12px !important; box-shadow: var(--trae-panel-shadow) !important; }
+.trae-point-edit-bar { width: max-content !important; min-width: 0px !important; height: auto !important; min-height: 0px !important; margin: 0px !important; padding: 8px !important; gap: 6px !important; background: var(--trae-bg-menu) !important; }
+.trae-point-edit-actions { width: max-content !important; min-width: 0px !important; min-height: 0px !important; margin: 0px !important; padding: 0px !important; }
+.trae-edit-panel button { margin: 0px !important; box-shadow: none !important; transform: none !important; transition: none !important; animation: auto ease 0s 1 normal none running none !important; appearance: none !important; }
+.trae-point-edit-bar button { width: auto !important; min-width: 0px !important; max-width: none !important; height: 28px !important; min-height: 28px !important; max-height: 28px !important; margin: 0px !important; box-shadow: none !important; font: inherit !important; letter-spacing: 0px !important; appearance: none !important; transform: none !important; transition: none !important; animation: auto ease 0s 1 normal none running none !important; }
+.trae-point-edit-bar button:not(.trae-edit-toolbar-button-active) { background: transparent !important; color: var(--trae-icon-default) !important; }
+.trae-point-edit-bar button:not(.trae-edit-toolbar-button-active):hover { background: var(--trae-bg-overlay-l1) !important; }
+.trae-point-edit-bar button[data-action="font-decrease"], .trae-point-edit-bar button[data-action="font-increase"], .trae-point-edit-bar button[data-action="bold"], .trae-point-edit-bar .trae-btn-replace-image, .trae-point-edit-bar .trae-btn-regenerate-image, .trae-point-edit-bar .trae-btn-delete-element { width: 28px !important; min-width: 28px !important; max-width: 28px !important; padding: 0px !important; }
+.trae-point-edit-bar button[data-action="alignment-dropdown"], .trae-point-edit-bar button[data-action="text-align-dropdown"] { padding: 0px 6px 0px 8px !important; }
+.trae-point-edit-bar .trae-btn-ai-edit { padding: 0px 6px !important; }
+.trae-font-size-display { width: 32px !important; min-width: 32px !important; max-width: 32px !important; height: 28px !important; min-height: 28px !important; max-height: 28px !important; margin: 0px !important; padding: 0px !important; }
+.trae-edit-panel svg[width="16"] { width: 16px !important; height: 16px !important; max-width: none !important; max-height: none !important; }
+.trae-edit-panel svg[width="12"] { width: 12px !important; height: 12px !important; max-width: none !important; max-height: none !important; }
+.trae-point-edit-bar, .trae-point-comment-input-bar, .trae-comment-only-panel { transform-origin: center top; will-change: opacity, transform; }
+.trae-edit-panel:not(.trae-edit-panel-leave) { pointer-events: auto !important; }
+.trae-edit-bar-enter { animation: trae-edit-bar-enter var(--transition-normal, 0.18s cubic-bezier(0.2, 0, 0, 1)) both; }
+.trae-edit-bar-leave { pointer-events: none; animation: trae-edit-bar-leave var(--transition-fast, 0.14s ease) both; }
+.trae-edit-panel-leave { pointer-events: none; animation: trae-edit-panel-leave var(--transition-fast, 0.14s ease) both; }
+.trae-edit-panel [data-trae-tooltip] { position: relative; }
+.trae-edit-panel [data-trae-tooltip]::after { content: attr(data-trae-tooltip); position: absolute; left: 50%; bottom: calc(100% + 8px); z-index: var(--trae-layer-edit-tooltip); padding: 6px 10px; border-radius: 6px; background: var(--trae-bg-invert, var(--bg-bg-invert)); color: var(--trae-text-onaccent, var(--text-text-onaccent)); box-shadow: var(--trae-floating-shadow); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif; font-size: 11px; font-weight: 500; line-height: 16px; letter-spacing: 0.039px; white-space: nowrap; pointer-events: none; box-sizing: border-box; opacity: 0; transform: translateX(-50%); visibility: hidden; }
+.trae-edit-panel [data-trae-tooltip]::before { content: ""; position: absolute; left: 50%; bottom: calc(100% + 5px); z-index: var(--trae-layer-edit-tooltip); width: 8px; height: 4px; background: var(--trae-bg-invert, var(--bg-bg-invert)); clip-path: polygon(0px 0px, 100% 0px, 50% 100%); transform: translateX(-50%); pointer-events: none; opacity: 0; visibility: hidden; }
+.trae-edit-panel [data-trae-tooltip]:hover::after, .trae-edit-panel [data-trae-tooltip]:focus-visible::after, .trae-edit-panel [data-trae-tooltip]:hover::before, .trae-edit-panel [data-trae-tooltip]:focus-visible::before { opacity: 1; visibility: visible; }
+.trae-edit-panel .trae-comment-btn { justify-content: center; cursor: pointer; font-family: "SF Pro Text", "PingFang SC", -apple-system, BlinkMacSystemFont, sans-serif !important; font-size: 14px !important; font-weight: 400 !important; line-height: 20px !important; letter-spacing: -0.02em !important; transition: none !important; }
+.trae-comment-btn:disabled { cursor: not-allowed; }
+.trae-comment-btn:focus-visible { outline: 2px solid var(--trae-status-primary); outline-offset: 1px; }
+.trae-comment-btn-primary { background: var(--trae-bg-invert); color: var(--trae-text-onaccent); }
+.trae-comment-btn-primary:hover:not(:disabled) { background: var(--trae-bg-invert-hover); }
+.trae-comment-btn-primary:active:not(:disabled) { background: var(--trae-bg-invert-active); }
+.trae-comment-btn-primary:disabled { background: var(--trae-bg-invert-disabled); color: var(--trae-text-disabled); }
+.trae-comment-btn-secondary { background: var(--trae-bg-overlay-l2); color: var(--trae-text-default); }
+.trae-comment-btn-secondary:hover:not(:disabled) { background: var(--trae-bg-overlay-l3); }
+.trae-comment-btn-secondary:active:not(:disabled) { background: var(--trae-bg-overlay-l4); }
+.trae-comment-btn-secondary:disabled { background: var(--trae-bg-overlay-l2); color: var(--trae-text-disabled); }
+.trae-comment-btn-text { background: transparent; color: var(--trae-text-default); }
+.trae-comment-btn-text:hover:not(:disabled) { border-radius: 8px; background: var(--bg-bg-overlay-l1, var(--trae-bg-overlay-l1)); color: var(--trae-text-default-hover); }
+.trae-comment-btn-text:active:not(:disabled) { border-radius: 8px; background: var(--trae-bg-overlay-l2); color: var(--trae-text-default-active); }
+.trae-comment-btn-text:disabled { background: transparent; color: var(--trae-text-disabled); }
+.trae-marking-btn { justify-content: center; }
+.trae-marking-btn:hover:not(:disabled) { background: var(--trae-bg-overlay-l1) !important; }
+.trae-marking-btn-active { background: var(--bg-bg-brand-disabled, rgba(75, 63, 227, 0.22)) !important; color: var(--icon-icon-brand, var(--trae-icon-brand)) !important; }
+.trae-marking-btn-active:hover { background: var(--bg-bg-brand-popup, rgba(170, 183, 255, 0.36)) !important; color: var(--icon-icon-brand, var(--trae-icon-brand)) !important; }
+.trae-marking-btn:active:not(:disabled) { background: var(--trae-bg-overlay-l2) !important; }
+.trae-marking-btn:disabled { color: var(--trae-text-disabled) !important; cursor: not-allowed !important; }
+.trae-action-button-shortcut { display: flex; align-items: center; gap: 2px; color: var(--trae-icon-secondary); flex-shrink: 0; }
+.trae-shortcut-container { display: flex; align-items: center; gap: 2px; }
+.trae-shortcut-container > svg { display: block !important; width: 12px !important; height: 12px !important; max-width: none !important; max-height: none !important; }
+.trae-shortcut-key { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 11px; font-weight: 500; line-height: 12px; color: var(--trae-icon-secondary); }
+.trae-add-to-chat-divider { width: 2px; height: 12px; padding: 0px 6px; box-sizing: content-box; background-clip: content-box; background-color: var(--trae-border-l2); flex-shrink: 0; }
+.trae-editor-view { display: flex; flex-direction: column; width: 320px; padding: 8px; background: transparent; }
+.trae-editor-text-container { display: flex; align-items: center; padding: 8px; background: var(--trae-bg-overlay-l1); border: 1px solid var(--trae-border-l3); border-radius: 4px; gap: 8px; }
+.trae-editor-textarea { flex: 1 1 0%; padding: 0px 2px; border: none; background: transparent; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 13px; font-weight: 400; line-height: 20px; color: var(--trae-text-default); resize: none; outline: none; overflow-y: auto; max-height: 140px; }
+.trae-editor-textarea::placeholder { color: var(--trae-text-tertiary); }
+.trae-editor-action-bar { display: flex; align-items: center; justify-content: flex-end; gap: 4px; max-height: 0px; opacity: 0; overflow: hidden; transition: max-height 0.2s ease-out, opacity 0.2s ease-out, margin-top 0.2s ease-out; }
+.trae-editor-action-bar-visible { max-height: 32px !important; opacity: 1 !important; margin-top: 8px !important; }
+.trae-add-to-chat-card .trae-editor-cancel-button { align-items: center; justify-content: center; cursor: pointer; display: flex !important; width: auto !important; height: 24px !important; min-height: 24px !important; max-height: 24px !important; padding: 0px 4px !important; background: var(--trae-bg-overlay-l2) !important; border: none !important; border-radius: 4px !important; box-shadow: none !important; transform: none !important; transition: none !important; animation: auto ease 0s 1 normal none running none !important; }
+.trae-add-to-chat-card .trae-editor-cancel-button:hover { background: var(--trae-bg-overlay-l3) !important; }
+.trae-add-to-chat-card .trae-editor-cancel-button:active { background: var(--trae-bg-overlay-l3) !important; }
+.trae-add-to-chat-card .trae-editor-cancel-button:focus-visible { outline: 2px solid var(--trae-status-primary); outline-offset: 1px; }
+.trae-editor-cancel-text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 11px; font-weight: 500; line-height: 16px; color: var(--trae-text-default); white-space: nowrap; padding: 0px 4px; }
+.trae-add-to-chat-card .trae-editor-submit-button { align-items: center; justify-content: center; cursor: pointer; display: flex !important; width: auto !important; height: 24px !important; min-height: 24px !important; max-height: 24px !important; padding: 0px 8px !important; background: var(--trae-bg-invert) !important; border: none !important; border-radius: 4px !important; box-shadow: none !important; transform: none !important; transition: none !important; animation: auto ease 0s 1 normal none running none !important; }
+.trae-add-to-chat-card .trae-editor-submit-button:hover { background: var(--trae-bg-invert-hover) !important; }
+.trae-add-to-chat-card .trae-editor-submit-button:active { background: var(--trae-bg-invert-active) !important; }
+.trae-add-to-chat-card .trae-editor-submit-button:focus-visible { outline: 2px solid var(--trae-status-primary); outline-offset: 1px; }
+.trae-editor-submit-text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 11px; font-weight: 500; line-height: 16px; color: var(--trae-text-onaccent); white-space: nowrap; padding: 0px 4px; }
+.trae-editor-submit-icon { display: flex; align-items: center; justify-content: center; width: 12px; height: 12px; color: var(--trae-icon-onaccent); flex-shrink: 0; }
+.trae-success-view { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0px 12px; height: 32px; white-space: nowrap; }
+.trae-success-icon { display: flex; align-items: center; justify-content: center; width: 16px; height: 16px; color: var(--trae-status-success); flex-shrink: 0; }
+.trae-success-text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 12px; font-weight: 400; line-height: 18px; color: var(--trae-text-default); user-select: none; }</style></head>
+<body>
+
+<header class="topbar">
+  <div class="brand">香料之路<small>CENTURY · SPICE ROAD</small></div>
+  <a class="scorechip" href="./lobby.html" style="text-decoration:none">返回大厅</a>
+  <div class="status" id="status">商队整装待发</div>
+  <div class="scorestrip" id="scorestrip"></div>
+</header>
+
+<main>
+  <section id="setup">
+    <h1>香料之路</h1>
+    <div class="en">CENTURY · SPICE ROAD</div>
+    <p>
+      你是商队首领，从东方收购香料，一路升级、兑换，运往地中海换取声望。
+      每回合从四种行动中选一个：<b>打出商人卡</b>、<b>购买商人卡</b>、<b>领取计分卡</b>、<b>休息</b>。
+      先拿到目标数量的计分卡会触发最后一轮，分数最高者获胜。
+    </p>
+    <div class="row">
+      <label for="pcount">总玩家数</label>
+      <select id="pcount">
+        <option value="2" selected="">2 人</option>
+        <option value="3">3 人</option>
+        <option value="4">4 人</option>
+        <option value="5">5 人</option>
+      </select>
+      <label for="acount">其中 AI</label>
+      <select id="acount"><option value="0">0 个 AI（多人同屏轮流）</option><option value="1" selected="">1 个 AI</option></select>
+      <button class="primary" data-act="start">开始游戏</button>
+    </div>
+    <p class="tip">AI 数量为 0 时由多位玩家同屏轮流操作（热座模式）。提示：2–3 人局需要 6 张计分卡触发终局，4–5 人局需要 5 张。</p>
+  </section>
+
+  <section id="game" class="hidden">
+    <div class="board">
+      <div class="table">
+        <div class="rowwrap">
+          <div class="rowlabel"><b>香料供应</b><span class="hint">供应无限，取用不受限制</span></div>
+          <div class="supply" id="supply"></div>
+        </div>
+
+        <div class="rowwrap">
+          <div class="rowlabel"><b>计分卡</b><span class="hint">支付所示香料即可领取，最左两张附带金/银币</span></div>
+          <div class="cards" id="pointRow"></div>
+        </div>
+
+        <div class="rowwrap">
+          <div class="rowlabel"><b>商人卡</b><span class="hint">购买需在左侧每张卡上放 1 个香料；最左一张免费</span></div>
+          <div class="cards" id="merchantRow"></div>
+        </div>
+
+        <div class="me" id="myArea"></div>
+      </div>
+
+      <aside class="side">
+        <div class="panel">
+          <h3>对手</h3>
+          <div id="opponents"></div>
+        </div>
+        <div class="panel">
+          <h3>行动日志</h3>
+          <div class="logbox" id="log"></div>
+        </div>
+      </aside>
+    </div>
+  </section>
+</main>
+
+<div id="modal" class="hidden"></div>
+<div id="over" class="hidden"></div>
+<div id="toast"></div>
+
+<script>
+(function(){
+'use strict';
+
+/* =========================================================================
+   一、卡牌数据区（如需替换真实卡表，只改这一段即可）
+   ========================================================================= */
+
+var SPICES=[
+  {k:'Y', name:'姜黄',   color:'#e3b02b', deep:'#8f6a0d'},
+  {k:'R', name:'藏红花', color:'#cd4a30', deep:'#7e2614'},
+  {k:'G', name:'豆蔻',   color:'#4c9a5e', deep:'#255c33'},
+  {k:'B', name:'肉桂',   color:'#8a5a33', deep:'#4a2f18'}
+];
+var TIER=[1,2,3,4];           // 香料价值：黄1 红2 绿3 棕4
+var CARAVAN_MAX=10;           // 商队上限
+
+/* 计分卡：[姜黄, 藏红花, 豆蔻, 肉桂, 分数]
+   分值分布：6×1 7×1 8×3 9×2 10×3 11×2 12×6 13×2 14×4 15×2 16×3 17×2 18×2 19×1 20×2 */
+var POINT_DEFS=[
+  [2,2,0,0,6],  [3,2,0,0,7],  [2,3,0,0,8],  [2,0,2,0,8],  [0,4,0,0,8],
+  [3,0,2,0,9],  [2,1,0,1,9],
+  [2,0,0,2,10], [0,2,2,0,10], [0,5,0,0,10],
+  [2,0,3,0,11], [3,0,0,2,11],
+  [0,3,2,0,12], [0,2,0,2,12], [0,0,4,0,12], [1,1,1,1,12], [1,0,2,1,12], [0,2,1,1,12],
+  [0,2,3,0,13], [2,2,2,0,13],
+  [0,0,2,2,14], [0,3,0,2,14], [2,0,0,3,14], [3,1,1,1,14],
+  [0,0,5,0,15], [2,2,0,2,15],
+  [0,2,0,3,16], [0,0,0,4,16], [1,3,1,1,16],
+  [0,0,3,2,17], [2,0,2,2,17],
+  [0,0,2,3,18], [1,1,3,1,18],
+  [0,2,2,2,19],
+  [0,0,0,5,20], [1,1,1,3,20]
+];
+
+/* 商人卡规格（copies = 该卡张数，合计 43 张）
+   来源：BGG 完整商人卡表（34 张兑换 + 8 张产出 + 1 张升级 ×3）
+   produce: gain 香料组合
+   trade:   inp 支付 → out 获得，可连续执行多次
+   upgrade: n 次升级 */
+var MERCHANT_DEFS=[
+  // —— 兑换 ——
+  {type:'trade', inp:[1,1,0,0], out:[0,0,0,1], copies:1},
+  {type:'trade', inp:[2,0,1,0], out:[0,0,0,2], copies:1},
+  {type:'trade', inp:[2,0,0,0], out:[0,2,0,0], copies:1},
+  {type:'trade', inp:[2,0,0,0], out:[0,0,1,0], copies:1},
+  {type:'trade', inp:[3,0,0,0], out:[0,1,1,0], copies:1},
+  {type:'trade', inp:[3,0,0,0], out:[0,3,0,0], copies:1},
+  {type:'trade', inp:[3,0,0,0], out:[0,0,0,1], copies:1},
+  {type:'trade', inp:[4,0,0,0], out:[0,0,1,1], copies:1},
+  {type:'trade', inp:[4,0,0,0], out:[0,0,2,0], copies:1},
+  {type:'trade', inp:[5,0,0,0], out:[0,0,3,0], copies:1},
+  {type:'trade', inp:[5,0,0,0], out:[0,0,0,2], copies:1},
+  {type:'trade', inp:[0,1,0,0], out:[3,0,0,0], copies:1},
+  {type:'trade', inp:[0,2,0,0], out:[2,0,0,1], copies:1},
+  {type:'trade', inp:[0,2,0,0], out:[3,0,1,0], copies:1},
+  {type:'trade', inp:[0,2,0,0], out:[0,0,2,0], copies:1},
+  {type:'trade', inp:[0,3,0,0], out:[1,0,1,1], copies:1},
+  {type:'trade', inp:[0,3,0,0], out:[2,0,2,0], copies:1},
+  {type:'trade', inp:[0,3,0,0], out:[0,0,3,0], copies:1},
+  {type:'trade', inp:[0,3,0,0], out:[0,0,0,2], copies:1},
+  {type:'trade', inp:[0,0,1,0], out:[1,2,0,0], copies:1},
+  {type:'trade', inp:[0,0,1,0], out:[4,1,0,0], copies:1},
+  {type:'trade', inp:[0,0,1,0], out:[0,2,0,0], copies:1},
+  {type:'trade', inp:[0,0,2,0], out:[2,1,0,1], copies:1},
+  {type:'trade', inp:[0,0,2,0], out:[2,3,0,0], copies:1},
+  {type:'trade', inp:[0,0,2,0], out:[0,2,0,1], copies:1},
+  {type:'trade', inp:[0,0,2,0], out:[0,0,0,2], copies:1},
+  {type:'trade', inp:[0,0,3,0], out:[0,0,0,3], copies:1},
+  {type:'trade', inp:[0,0,0,1], out:[1,1,1,0], copies:1},
+  {type:'trade', inp:[0,0,0,1], out:[2,2,0,0], copies:1},
+  {type:'trade', inp:[0,0,0,1], out:[3,0,1,0], copies:1},
+  {type:'trade', inp:[0,0,0,1], out:[0,3,0,0], copies:1},
+  {type:'trade', inp:[0,0,0,1], out:[0,0,2,0], copies:1},
+  {type:'trade', inp:[0,0,0,2], out:[1,1,3,0], copies:1},
+  {type:'trade', inp:[0,0,0,2], out:[0,3,2,0], copies:1},
+  // —— 产出 ——
+  {type:'produce', gain:[1,1,0,0], copies:1},
+  {type:'produce', gain:[1,0,1,0], copies:1},
+  {type:'produce', gain:[2,1,0,0], copies:1},
+  {type:'produce', gain:[3,0,0,0], copies:1},
+  {type:'produce', gain:[4,0,0,0], copies:1},
+  {type:'produce', gain:[0,2,0,0], copies:1},
+  {type:'produce', gain:[0,0,1,0], copies:1},
+  {type:'produce', gain:[0,0,0,1], copies:1},
+  // —— 升级 ——
+  {type:'upgrade', n:3, copies:1}
+];
+
+/* 起始手牌与起始香料（按座位顺序，先手拿 3 黄） */
+var START_HAND=[{type:'produce', gain:[2,0,0,0]}, {type:'upgrade', n:2}];
+var START_CUBES=[[3,0,0,0],[4,0,0,0],[4,0,0,0],[3,1,0,0],[3,1,0,0]];
+
+/* =========================================================================
+   二、工具函数
+   ========================================================================= */
+var $=function(s){return document.querySelector(s);};
+
+function total(c){return c[0]+c[1]+c[2]+c[3];}
+function cubeVal(c){return c[0]*1+c[1]*2+c[2]*3+c[3]*4;}
+function nonYellow(c){return c[1]+c[2]+c[3];}
+function canPay(have,cost){
+  return have[0]>=cost[0]&&have[1]>=cost[1]&&have[2]>=cost[2]&&have[3]>=cost[3];
+}
+function addArr(a,b){var r=a.slice();for(var i=0;i<4;i++)r[i]+=b[i];return r;}
+function subArr(a,b){var r=a.slice();for(var i=0;i<4;i++)r[i]-=b[i];return r;}
+function mulArr(a,n){return a.map(function(x){return x*n;});}
+function clone(o){return JSON.parse(JSON.stringify(o));}
+function shuffle(a){
+  for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}
+  return a;
+}
+function cubesText(c){
+  var p=[];
+  for(var i=0;i<4;i++) if(c[i]>0) p.push(c[i]+' '+SPICES[i].name);
+  return p.length?p.join('、'):'无';
+}
+function tradeMax(caravan,card){
+  var m=99;
+  for(var i=0;i<4;i++) if(card.inp[i]>0) m=Math.min(m,Math.floor(caravan[i]/card.inp[i]));
+  return m;
+}
+function trimTo10(c){
+  var over=total(c)-CARAVAN_MAX;
+  for(var i=0;i<4&&over>0;i++){
+    var d=Math.min(c[i],over); c[i]-=d; over-=d;
+  }
+}
+function cheapestPay(caravan,n){
+  var cc=caravan.slice(), pay=[];
+  for(var k=0;k<n;k++){
+    for(var i=0;i<4;i++) if(cc[i]>0){cc[i]--;pay.push(i);break;}
+  }
+  return pay;
+}
+/* 生成升级序列（用于 AI） */
+function upgradeSeqs(caravan,n){
+  var out=[];
+  function rec(c,left,seq){
+    if(seq.length) out.push(seq.slice());
+    if(!left) return;
+    for(var i=0;i<3;i++){
+      if(c[i]>0){ c[i]--; c[i+1]++; seq.push(i); rec(c,left-1,seq); seq.pop(); c[i]++; c[i+1]--; }
+    }
+  }
+  rec(caravan.slice(),n,[]);
+  return out;
+}
+
+/* =========================================================================
+   三、游戏状态与规则引擎
+   ========================================================================= */
+var G=null;
+var lastHumanSeat=0;
+var modal=null;
+var aiTimer=null;
+var overRows=null;
+
+/* 当前应当显示操作界面的座位：轮到人类就显示当前玩家，轮到 AI 则显示最近行动的人类 */
+function viewSeat(){
+  if(!G) return 0;
+  if(G.players[G.cur] && !G.players[G.cur].ai){
+    lastHumanSeat=G.cur;
+    return G.cur;
+  }
+  return lastHumanSeat;
+}
+function isHumanTurn(){
+  return !!(G && !G.over && G.phase==='play' && G.players[G.cur] && !G.players[G.cur].ai);
+}
+function humanCount(){
+  return G ? G.players.filter(function(p){return !p.ai;}).length : 0;
+}
+
+function newGame(n,aiCount){
+  if(aiCount===undefined) aiCount=n-1;
+  aiCount=Math.max(0,Math.min(n-1,aiCount|0));
+  var humans=n-aiCount;
+  var players=[];
+  for(var i=0;i<n;i++){
+    var isAI=i>=humans;
+    players.push({
+      name: isAI ? ('AI '+(i-humans+1)) : (humans===1?'你':('玩家 '+(i+1))),
+      ai: isAI,
+      hand: [], played: [], caravan: START_CUBES[i].slice(),
+      points: [], gold:0, silver:0, lastAct:0
+    });
+  }
+  var mdeck=buildMerchantDeck();
+  var pdeck=buildPointDeck();
+  G={
+    players:players,
+    mdeck:mdeck, market:[], pdeck:pdeck, pmarket:[],
+    gold:n*2, silver:n*2,
+    cur:0, phase:'play', endTriggered:false, over:false, winner:-1,
+    target: n<=3?6:5,
+    round:1, turn:0, seq:0,
+    log:[]
+  };
+  for(var m=0;m<6;m++) G.market.push({card:G.mdeck.pop(), cubes:[0,0,0,0]});
+  for(var p=0;p<5;p++) G.pmarket.push(G.pdeck.pop());
+  players.forEach(function(pl,idx){
+    START_HAND.forEach(function(def,k){
+      var card=makeCard(def);
+      card.id='s'+idx+'-'+k;
+      card.starter=true;
+      pl.hand.push(card);
+    });
+  });
+  addLog(G,'<b>新游戏开始</b>：'+n+' 人局（'+humans+' 位玩家、'+aiCount+' 个 AI），先拿到 '+G.target+' 张计分卡触发最后一轮。');
+  addLog(G,'<b>'+players[0].name+'</b> 获得先手，商队上有 3 个姜黄，手牌是「产出 2 姜黄」和「升级 ×2」。');
+  return G;
+}
+
+var cardSeq=0;
+function makeCard(def){
+  cardSeq++;
+  var c={id:'c'+cardSeq, type:def.type};
+  if(def.type==='produce') c.gain=def.gain.slice();
+  if(def.type==='trade'){ c.inp=def.inp.slice(); c.out=def.out.slice(); }
+  if(def.type==='upgrade') c.n=def.n;
+  return c;
+}
+function buildMerchantDeck(){
+  var deck=[];
+  MERCHANT_DEFS.forEach(function(def){
+    for(var i=0;i<def.copies;i++) deck.push(makeCard(def));
+  });
+  return shuffle(deck);
+}
+function buildPointDeck(){
+  var deck=POINT_DEFS.map(function(d,i){
+    return {id:'p'+i, cost:d.slice(0,4), pts:d[4]};
+  });
+  return shuffle(deck);
+}
+
+function addLog(g,html){
+  g.log.unshift(html);
+  if(g.log.length>90) g.log.length=90;
+}
+
+function cardLabel(card){
+  if(card.type==='produce') return '产出 · '+cubesText(card.gain);
+  if(card.type==='trade') return '兑换 · '+cubesText(card.inp)+' → '+cubesText(card.out);
+  return '升级 ×'+card.n;
+}
+
+function pname(seat){ return G.players[seat].name; }
+
+/* 领取位置上的硬币类型 */
+function coinForSlot(g,idx){
+  if(g.gold>0){
+    if(idx===0) return 'gold';
+    if(idx===1 && g.silver>0) return 'silver';
+    return null;
+  }
+  if(idx===0 && g.silver>0) return 'silver';
+  return null;
+}
+
+/* 执行一个行动（会修改状态并写日志），返回错误字符串或 null */
+function performAction(g,seat,a){
+  if(!g || g.over) return '游戏已结束';
+  if(g.cur!==seat) return '还没有轮到你';
+  if(g.phase!=='play') return '请先处理商队上限';
+  var p=g.players[seat];
+  var card=null;
+  if(a.id){
+    card=p.hand.find(function(c){return c.id===a.id;});
+  }
+
+  if(a.k==='produce'){
+    if(!card||card.type!=='produce') return '手牌中没有这张产出卡';
+    for(var i=0;i<4;i++) p.caravan[i]+=card.gain[i];
+    moveToPlayed(p,card);
+    addLog(g,'<b>'+p.name+'</b> 打出产出卡，获得 '+cubesText(card.gain)+'。');
+  }
+  else if(a.k==='trade'){
+    if(!card||card.type!=='trade') return '手牌中没有这张兑换卡';
+    var t=a.times|0;
+    var mx=tradeMax(p.caravan,card);
+    if(t<1||t>mx) return '香料不足，无法执行 '+t+' 次兑换';
+    p.caravan=subArr(p.caravan,mulArr(card.inp,t));
+    p.caravan=addArr(p.caravan,mulArr(card.out,t));
+    moveToPlayed(p,card);
+    addLog(g,'<b>'+p.name+'</b> 兑换 '+t+' 次：'+cubesText(mulArr(card.inp,t))+' → '+cubesText(mulArr(card.out,t))+'。');
+  }
+  else if(a.k==='upgrade'){
+    if(!card||card.type!=='upgrade') return '手牌中没有这张升级卡';
+    var ups=Array.isArray(a.ups)?a.ups.map(Number):[];
+    if(ups.length>card.n) return '升级次数超过卡片上限';
+    var work=p.caravan.slice();
+    for(var u=0;u<ups.length;u++){
+      var idx=ups[u];
+      if(idx<0||idx>2||work[idx]<1) return '无法执行这次升级';
+      work[idx]--; work[idx+1]++;
+    }
+    p.caravan=work;
+    moveToPlayed(p,card);
+    addLog(g,'<b>'+p.name+'</b> 打出升级卡，升级 '+ups.length+' 次'+(ups.length?'（'+ups.map(function(i){return SPICES[i].name+'→'+SPICES[i+1].name;}).join('，')+'）':'')+'。');
+  }
+  else if(a.k==='acquire'){
+    var ai2=a.idx|0;
+    if(ai2<0||ai2>=g.market.length) return '没有这张商人卡';
+    if(ai2>total(p.caravan)) return '商队里的香料不足以支付';
+    var pay=Array.isArray(a.pay)?a.pay.map(Number):[];
+    if(pay.length!==ai2) return '需要为左侧每张卡各支付 1 个香料';
+    var w=p.caravan.slice();
+    for(var k=0;k<pay.length;k++){
+      var cidx=pay[k];
+      if(cidx<0||cidx>3||w[cidx]<1) return '支付的香料不足';
+      w[cidx]--;
+    }
+    p.caravan=w;
+    for(var j=0;j<ai2;j++){
+      g.market[j].cubes[pay[j]]++;
+    }
+    var slot=g.market[ai2];
+    p.caravan=addArr(p.caravan,slot.cubes);
+    p.hand.push(slot.card);
+    g.market.splice(ai2,1);
+    if(g.mdeck.length) g.market.push({card:g.mdeck.pop(), cubes:[0,0,0,0]});
+    addLog(g,'<b>'+p.name+'</b> 购买了「'+cardLabel(slot.card)+'」'+
+      (ai2>0?'（支付 '+ai2+' 个香料）':'（免费）')+
+      (total(slot.cubes)?'，并收下卡上的 '+cubesText(slot.cubes):'')+'。');
+  }
+  else if(a.k==='claim'){
+    var pi=a.idx|0;
+    if(pi<0||pi>=g.pmarket.length) return '没有这张计分卡';
+    var pc=g.pmarket[pi];
+    if(!canPay(p.caravan,pc.cost)) return '香料不够，无法领取';
+    p.caravan=subArr(p.caravan,pc.cost);
+    p.points.push(pc);
+    var coin=coinForSlot(g,pi);
+    var coinTxt='';
+    if(coin==='gold'){ g.gold--; p.gold++; coinTxt='，并获得 1 枚金币'; }
+    if(coin==='silver'){ g.silver--; p.silver++; coinTxt='，并获得 1 枚银币'; }
+    g.pmarket.splice(pi,1);
+    if(g.pdeck.length) g.pmarket.push(g.pdeck.pop());
+    addLog(g,'<b>'+p.name+'</b> 领取了 <b>'+pc.pts+' 分</b>的计分卡'+coinTxt+'。（'+p.points.length+'/'+g.target+'）');
+    if(p.points.length>=g.target && !g.endTriggered){
+      g.endTriggered=true;
+      addLog(g,'<b>最后一轮！</b>'+p.name+' 已拿到 '+p.points.length+' 张计分卡，本轮结束后结算。');
+    }
+  }
+  else if(a.k==='rest'){
+    var back=p.played.length;
+    p.hand=p.hand.concat(p.played);
+    p.played=[];
+    addLog(g,'<b>'+p.name+'</b> 休息，取回 '+back+' 张打出的卡。');
+  }
+  else{
+    return '未知行动';
+  }
+
+  p.lastAct=++g.seq;
+  return null;
+}
+
+function moveToPlayed(p,card){
+  p.hand=p.hand.filter(function(c){return c!==card;});
+  p.played.push(card);
+}
+
+/* 行动结束后的收尾：商队上限检查 → 下一位 → 终局判断 */
+function afterAction(){
+  if(!G||G.over) return;
+  var p=G.players[G.cur];
+  if(total(p.caravan)>CARAVAN_MAX){
+    if(p.ai){
+      trimTo10(p.caravan);
+      addLog(G,'<b>'+p.name+'</b> 商队超过上限，弃回多余香料。');
+      proceedTurn();
+    }else{
+      G.phase='discard';
+      renderAll();
+      openModal('discard',{});
+      return;
+    }
+  }
+  proceedTurn();
+}
+
+function proceedTurn(){
+  if(!G||G.over) return;
+  var n=G.players.length;
+  var next=(G.cur+1)%n;
+  if(next===0){
+    if(G.endTriggered){ endGame(); return; }
+    G.round++;
+  }
+  G.cur=next;
+  G.phase='play';
+  G.turn++;
+  renderAll();
+  scheduleAI();
+}
+
+function scheduleAI(){
+  if(!G||G.over) return;
+  clearTimeout(aiTimer);
+  if(G.players[G.cur].ai){
+    renderAll();
+    aiTimer=setTimeout(aiTurn,650);
+  }
+}
+
+function endGame(){
+  G.over=true; G.phase='over';
+  var rows=G.players.map(function(p,i){
+    return {i:i,p:p,score:finalScore(p)};
+  });
+  rows.sort(function(x,y){
+    return (y.score-x.score) || (y.p.lastAct-x.p.lastAct);
+  });
+  G.winner=rows[0].i;
+  addLog(G,'<b>游戏结束</b>：'+rows[0].p.name+' 以 '+rows[0].score+' 分获胜。');
+  renderAll();
+  showOver(rows);
+}
+
+function pointSum(p){
+  return p.points.reduce(function(a,c){return a+c.pts;},0);
+}
+function finalScore(p){
+  return pointSum(p)+p.gold*3+p.silver+nonYellow(p.caravan);
+}
+
+/* =========================================================================
+   四、AI
+   ========================================================================= */
+function aiTurn(){
+  if(!G||G.over||G.phase!=='play') return;
+  var seat=G.cur;
+  if(!G.players[seat].ai) return;
+  var a=aiChoose(seat);
+  var err=performAction(G,seat,a);
+  if(err){
+    performAction(G,seat,{k:'rest'});
+  }
+  renderAll();
+  afterAction();
+}
+
+function aiChoose(seat){
+  var acts=legalActions(G,seat);
+  if(!acts.length) return {k:'rest'};
+  var p=G.players[seat];
+
+  // 能领取计分卡时优先领取（挑分数与硬币最高的）
+  var claims=acts.filter(function(a){return a.k==='claim';});
+  if(claims.length){
+    claims.sort(function(x,y){
+      return claimValue(y)-claimValue(x);
+    });
+    return claims[0];
+  }
+
+  // 手牌过多时不再购买商人卡，避免牌库被抽空、手牌臃肿
+  if(p.hand.length+p.played.length>=9){
+    acts=acts.filter(function(a){return a.k!=='acquire';});
+  }
+  if(!acts.length) return {k:'rest'};
+
+  var best=acts[0], bestScore=-1e9;
+  for(var i=0;i<acts.length;i++){
+    var sc=scoreAction(G,seat,acts[i]);
+    sc+=Math.random()*0.35;
+    if(sc>bestScore){bestScore=sc;best=acts[i];}
+  }
+  return best;
+}
+
+function claimValue(a){
+  var pc=G.pmarket[a.idx];
+  if(!pc) return 0;
+  var v=pc.pts;
+  var coin=coinForSlot(G,a.idx);
+  if(coin==='gold') v+=3;
+  if(coin==='silver') v+=1;
+  return v;
+}
+
+function legalActions(g,seat){
+  var p=g.players[seat], out=[];
+  if(g.phase==='discard'){
+    for(var i=0;i<4;i++) if(p.caravan[i]>0) out.push({k:'discard',i:i});
+    return out;
+  }
+  g.pmarket.forEach(function(pc,idx){
+    if(canPay(p.caravan,pc.cost)) out.push({k:'claim',idx:idx});
+  });
+  p.hand.forEach(function(card){
+    if(card.type==='produce'){
+      out.push({k:'produce',id:card.id});
+    }else if(card.type==='trade'){
+      var mx=tradeMax(p.caravan,card);
+      for(var t=1;t<=mx;t++) out.push({k:'trade',id:card.id,times:t});
+    }else{
+      var seqs=upgradeSeqs(p.caravan,card.n);
+      seqs.forEach(function(seq){ out.push({k:'upgrade',id:card.id,ups:seq}); });
+    }
+  });
+  var cubesN=total(p.caravan);
+  g.market.forEach(function(slot,idx){
+    if(idx<=cubesN) out.push({k:'acquire',idx:idx,pay:cheapestPay(p.caravan,idx)});
+  });
+  if(p.played.length) out.push({k:'rest'});
+  return out;
+}
+
+function scoreAction(g,seat,a){
+  var hist=clone(g);
+  hist.log=[];
+  var err=performAction(hist,seat,a);
+  if(err) return -1e9;
+  var hp=hist.players[seat];
+  if(total(hp.caravan)>CARAVAN_MAX) trimTo10(hp.caravan);
+  var s=evalState(hist,seat);
+  if(a.k==='claim') s+=6;
+  if(a.k==='rest') s-=0.8;
+  return s;
+}
+
+function evalState(g,seat){
+  var p=g.players[seat], c=p.caravan;
+  var s=pointSum(p)+p.gold*3+p.silver+nonYellow(c);
+
+  // 与计分卡的匹配度：接近某一目标卡的香料组合，比单纯堆高价值香料更重要
+  var afford=0, close=0;
+  g.pmarket.forEach(function(pc){
+    var costV=cubeVal(pc.cost)||1;
+    if(canPay(c,pc.cost)){
+      afford=Math.max(afford,pc.pts*2.2);
+    }else{
+      var matched=0;
+      for(var i=0;i<4;i++) matched+=Math.min(c[i],pc.cost[i])*TIER[i];
+      var ratio=matched/costV;
+      close=Math.max(close,pc.pts*ratio*ratio*0.9);
+    }
+  });
+  s+=afford+close;
+  s+=cubeVal(c)*0.15;
+
+  var eng=0;
+  p.hand.concat(p.played).forEach(function(card){
+    if(card.type==='produce') eng+=cubeVal(card.gain)*0.8;
+    else if(card.type==='trade') eng+=1.2+Math.max(0,cubeVal(card.out)-cubeVal(card.inp))*0.4;
+    else eng+=card.n*1.2;
+  });
+  s+=Math.min(eng,24)*0.25;
+
+  var bloat=p.hand.length+p.played.length;
+  if(bloat>7) s-=(bloat-7)*2.0;
+  return s;
+}
+
+/* =========================================================================
+   五、界面渲染
+   ========================================================================= */
+function renderAll(){
+  if(!G) return;
+  renderStatus();
+  renderSupply();
+  renderPoints();
+  renderMerchants();
+  renderMe();
+  renderOpponents();
+  renderLog();
+}
+
+function renderStatus(){
+  var parts=[];
+  var p=G.players[G.cur];
+  if(G.over){
+    parts.push('游戏结束');
+  }else if(p.ai){
+    parts.push('<b>'+p.name+'</b> 思考中…');
+  }else{
+    parts.push('<b>'+(humanCount()===1?'轮到你行动':p.name+' 行动')+'</b>');
+  }
+  if(G.endTriggered && !G.over) parts.push('最后一轮进行中');
+  parts.push('第 '+G.round+' 轮');
+  $('#status').innerHTML=parts.join(' · ');
+
+  var strip='';
+  G.players.forEach(function(pl,i){
+    strip+='<div class="scorechip'+(i===G.cur&&!G.over?' active':'')+'">'+
+      pl.name+'：<b>'+finalScore(pl)+'</b> 分 · 卡 '+pl.points.length+'/'+G.target+'</div>';
+  });
+  $('#scorestrip').innerHTML=strip;
+}
+
+function chipsHTML(c,cls){
+  var html='';
+  for(var i=0;i<4;i++){
+    if(c[i]>0){
+      html+='<span class="chip '+(cls||'')+'" style="--cc:'+SPICES[i].color+'">'+c[i]+'</span>';
+    }
+  }
+  return html||'<span class="none">无</span>';
+}
+
+function renderSupply(){
+  var html='';
+  SPICES.forEach(function(s){
+    html+='<div class="bowl"><span class="dot" style="background:'+s.color+'"></span>'+
+      '<span class="nm">'+s.name+'</span><span class="cnt">无限</span></div>';
+  });
+  $('#supply').innerHTML=html;
+}
+
+function renderPoints(){
+  var html='';
+  G.pmarket.forEach(function(pc,idx){
+    var afford=canPay(G.players[viewSeat()].caravan,pc.cost);
+    var clickable=afford && isHumanTurn();
+    var coin='';
+    if(idx===0 && G.gold>0) coin='<div class="coin gold">金 '+G.gold+'</div>';
+    else if(idx===0 && G.gold===0 && G.silver>0) coin='<div class="coin silver">银 '+G.silver+'</div>';
+    else if(idx===1 && G.gold>0 && G.silver>0) coin='<div class="coin silver">银 '+G.silver+'</div>';
+
+    html+='<div class="card point-card '+(clickable?'claimable':'unaffordable')+'" '+
+      (clickable?'data-act="claim" data-idx="'+idx+'"':'')+'>'+
+      coin+
+      '<div class="cap">计分卡</div>'+
+      '<div class="big">'+pc.pts+'<span>分</span></div>'+
+      '<div class="cost">'+chipsHTML(pc.cost)+'</div>'+
+      '<div class="sub">'+(idx===0?'最左 · 金币位':idx===1?'第二张 · 银币位':'支付后领取')+'</div>'+
+      '</div>';
+  });
+  $('#pointRow').innerHTML=html;
+}
+
+function renderMerchants(){
+  var html='';
+  G.market.forEach(function(slot,idx){
+    var card=slot.card;
+    var canReach=idx<=total(G.players[viewSeat()].caravan);
+    var clickable=canReach && isHumanTurn();
+    var body='';
+    if(card.type==='produce'){
+      body='<div class="effect">'+chipsHTML(card.gain)+'</div><div class="sub">获得这些香料</div>';
+    }else if(card.type==='trade'){
+      body='<div class="effect">'+chipsHTML(card.inp)+'<span class="arrow">→</span>'+chipsHTML(card.out)+'</div>'+
+           '<div class="sub">可连续兑换多次</div>';
+    }else{
+      body='<div class="effect"><span class="arrow">↗</span><span class="big" style="font-size:20px">×'+card.n+'</span></div>'+
+           '<div class="sub">任意升级 '+card.n+' 次</div>';
+    }
+    var placed='';
+    if(total(slot.cubes)>0){
+      placed='<div class="place">'+chipsHTML(slot.cubes)+'</div>';
+    }
+    html+='<div class="card merchant-card '+(clickable?'acquirable':'')+'" '+
+      (clickable?'data-act="acquire" data-idx="'+idx+'"':'')+'>'+
+      '<div class="idxbadge">'+(idx===0?'免费':'付 '+idx+' 个')+'</div>'+
+      '<div class="cap">'+(card.type==='produce'?'产出':card.type==='trade'?'兑换':'升级')+'</div>'+
+      body+placed+
+      '</div>';
+  });
+  $('#merchantRow').innerHTML=html;
+}
+
+function renderMe(){
+  var seat=viewSeat();
+  var p=G.players[seat];
+  var myTurn=isHumanTurn() && G.cur===seat;
+  var html='';
+
+  html+='<div class="me-head">'+
+    '<div class="who">'+(humanCount()===1?'你的商队':(p.name+' 的商队'))+' <span class="pill">'+total(p.caravan)+'/'+CARAVAN_MAX+' 香料</span></div>'+
+    '<div class="wallet">'+
+      '<span>金币 <b>'+p.gold+'</b>（'+(p.gold*3)+' 分）</span>'+
+      '<span>银币 <b>'+p.silver+'</b></span>'+
+      '<span>计分卡 <b>'+p.points.length+'</b> 张 · <b>'+pointSum(p)+'</b> 分</span>'+
+    '</div>'+
+  '</div>';
+
+  html+='<div class="caravan-slot">'+chipsHTML(p.caravan,'lg')+
+    '<span class="limit">上限 '+CARAVAN_MAX+' 个</span></div>';
+
+  html+='<div class="handrow"><h4>手牌（点击打出）</h4><div class="cards">';
+  if(!p.hand.length) html+='<span class="none">手牌为空，请休息取回已打出的卡</span>';
+  p.hand.forEach(function(card){
+    var cls=myTurn?'playable':'';
+    var act=myTurn?'data-act="play" data-id="'+card.id+'"':'';
+    var cap=card.type==='produce'?'产出':card.type==='trade'?'兑换':'升级';
+    var body='';
+    if(card.type==='produce'){
+      body='<div class="effect">'+chipsHTML(card.gain)+'</div>';
+    }else if(card.type==='trade'){
+      body='<div class="effect">'+chipsHTML(card.inp)+'<span class="arrow">→</span>'+chipsHTML(card.out)+'</div>';
+    }else{
+      body='<div class="effect"><span class="big" style="font-size:20px">×'+card.n+'</span><span class="none">次升级</span></div>';
+    }
+    html+='<div class="card mini '+cls+'" '+act+'>'+
+      '<div class="cap">'+cap+'</div>'+body+
+      '<div class="sub">'+cardLabel(card)+'</div></div>';
+  });
+  html+='</div></div>';
+
+  html+='<div class="playedrow"><h4>已打出</h4><div class="cards">';
+  if(!p.played.length) html+='<span class="none">暂无</span>';
+  p.played.forEach(function(card){
+    var cap=card.type==='produce'?'产出':card.type==='trade'?'兑换':'升级';
+    html+='<div class="card mini played"><div class="cap">'+cap+'</div>'+
+      '<div class="sub">'+cardLabel(card)+'</div></div>';
+  });
+  html+='</div></div>';
+
+  html+='<div class="actions">'+
+    '<button data-act="rest" '+(myTurn?'':'disabled')+'>休息（取回打出的卡）</button>'+
+    '<button class="ghost small" data-act="rules">规则说明</button>'+
+    '<button class="ghost small" data-act="newgame">重新开始</button>'+
+  '</div>';
+
+  $('#myArea').innerHTML=html;
+}
+
+function renderOpponents(){
+  var html='';
+  var me=viewSeat();
+  G.players.forEach(function(p,i){
+    if(i===me) return;
+    html+='<div class="opp">'+
+      '<div class="ohead"><span class="nm">'+p.name+'</span>'+
+        '<span class="sc">'+finalScore(p)+' 分 · 卡 '+p.points.length+'/'+G.target+'</span></div>'+
+      '<div class="oline">商队 '+chipsHTML(p.caravan)+
+        ' <span>手牌 '+p.hand.length+' · 已打出 '+p.played.length+
+        ' · 金 '+p.gold+' 银 '+p.silver+'</span></div>'+
+    '</div>';
+  });
+  $('#opponents').innerHTML=html;
+}
+
+function renderLog(){
+  var html='';
+  G.log.forEach(function(t){
+    var cls=/最后一轮|游戏结束/.test(t)?' final':'';
+    html+='<div class="lg'+cls+'">'+t+'</div>';
+  });
+  $('#log').innerHTML=html;
+}
+
+/* =========================================================================
+   六、交互
+   ========================================================================= */
+document.addEventListener('click',function(e){
+  var m=e.target.closest('[data-m]');
+  if(m){ handleModal(m.getAttribute('data-m'),m); return; }
+  var a=e.target.closest('[data-act]');
+  if(a){ handleAct(a.getAttribute('data-act'),a); }
+});
+
+function handleAct(act,el){
+  if(act==='start'){
+    var n=parseInt($('#pcount').value,10);
+    var ai=parseInt($('#acount').value,10);
+    if(isNaN(ai)) ai=n-1;
+    startGame(n,ai);
+    return;
+  }
+  if(act==='again'){
+    $('#over').classList.add('hidden');
+    $('#game').classList.add('hidden');
+    $('#setup').classList.remove('hidden');
+    $('#scorestrip').innerHTML='';
+    $('#status').textContent='商队整装待发';
+    G=null; modal=null;
+    return;
+  }
+  if(act==='rules'){ openModal('rules',{}); return; }
+  if(act==='newgame'){
+    if(modal) return;
+    $('#game').classList.add('hidden');
+    $('#setup').classList.remove('hidden');
+    return;
+  }
+  if(!G||G.over||modal) return;
+  if(!isHumanTurn()) return;
+
+  if(act==='rest'){
+    doHuman({k:'rest'});
+  }
+  else if(act==='play'){
+    var seat=G.cur;
+    var id=el.getAttribute('data-id');
+    var card=G.players[seat].hand.find(function(c){return c.id===id;});
+    if(!card) return;
+    if(card.type==='produce'){
+      doHuman({k:'produce',id:id});
+    }else if(card.type==='trade'){
+      var mx=tradeMax(G.players[seat].caravan,card);
+      if(mx<1){ toast('香料不足，无法兑换'); return; }
+      openModal('trade',{id:id,times:1,max:mx});
+    }else{
+      openModal('upgrade',{id:id,work:G.players[seat].caravan.slice(),steps:0,plan:[]});
+    }
+  }
+  else if(act==='claim'){
+    var idx=parseInt(el.getAttribute('data-idx'),10);
+    openModal('claim',{idx:idx});
+  }
+  else if(act==='acquire'){
+    var mi=parseInt(el.getAttribute('data-idx'),10);
+    if(mi>total(G.players[G.cur].caravan)){ toast('香料不足以支付'); return; }
+    openModal('acquire',{idx:mi,pay:[]});
+  }
+}
+
+function doHuman(a){
+  var err=performAction(G,G.cur,a);
+  if(err){ toast(err); return false; }
+  renderAll();
+  afterAction();
+  return true;
+}
+
+/* 模态框确认：先执行行动，若没有切换到新模态框（例如弃牌框）才关闭当前框 */
+function confirmModal(a){
+  var m0=modal;
+  var ok=doHuman(a);
+  if(ok && modal===m0) closeModal();
+}
+
+function startGame(n,aiCount){
+  clearTimeout(aiTimer);
+  cardSeq=0;
+  lastHumanSeat=0;
+  G=newGame(n,aiCount);
+  $('#setup').classList.add('hidden');
+  $('#game').classList.remove('hidden');
+  $('#over').classList.add('hidden');
+  renderAll();
+  scheduleAI();
+}
+
+/* ---------- 模态框 ---------- */
+function openModal(type,data){
+  modal={type:type,data:data};
+  renderModal();
+}
+function closeModal(){
+  modal=null;
+  $('#modal').classList.add('hidden');
+  $('#modal').innerHTML='';
+}
+
+function renderModal(){
+  if(!modal){ closeModal(); return; }
+  var box=$('#modal');
+  var html='';
+  var t=modal.type, d=modal.data;
+
+  if(t==='trade'){
+    var card=G.players[G.cur].hand.find(function(c){return c.id===d.id;});
+    if(!card){ closeModal(); return; }
+    var times=d.times;
+    var inC=mulArr(card.inp,times), outC=mulArr(card.out,times);
+    html='<div class="modalbox">'+
+      '<h2>兑换香料</h2>'+
+      '<div class="desc">这张卡可以连续兑换多次。选择次数后确认。</div>'+
+      '<div class="exchange">'+chipsHTML(inC,'lg')+'<span class="arrow" style="font-size:20px">→</span>'+chipsHTML(outC,'lg')+'</div>'+
+      '<div class="stepper">'+
+        '<button data-m="trade-dec" '+(times<=1?'disabled':'')+'>−</button>'+
+        '<span class="val">'+times+'</span>'+
+        '<button data-m="trade-inc" '+(times>=d.max?'disabled':'')+'>+</button>'+
+        '<span class="none">最多 '+d.max+' 次</span>'+
+      '</div>'+
+      '<div class="btns"><button class="ghost" data-m="cancel">取消</button>'+
+      '<button class="primary" data-m="trade-ok">确认兑换</button></div>'+
+    '</div>';
+  }
+  else if(t==='upgrade'){
+    var up=G.players[G.cur].hand.find(function(c){return c.id===d.id;});
+    if(!up){ closeModal(); return; }
+    var remain=up.n-d.steps;
+    var pick='';
+    for(var i=0;i<3;i++){
+      var cnt=d.work[i];
+      pick+='<button data-m="up" data-i="'+i+'" '+(cnt<1||remain<1?'disabled':'')+'>'+
+        '<span class="chip" style="--cc:'+SPICES[i].color+'">'+cnt+'</span>'+
+        '<span>'+SPICES[i].name+' → '+SPICES[i+1].name+'</span></button>';
+    }
+    html='<div class="modalbox">'+
+      '<h2>升级香料</h2>'+
+      '<div class="desc">最多升级 '+up.n+' 次，可以少升。每次把 1 个香料提升一级。</div>'+
+      '<div class="payslots"><div class="payslot filled">已升级<br><b style="font-size:18px">'+d.steps+' / '+up.n+'</b></div>'+
+      '<div class="payslot filled">商队<br>'+chipsHTML(d.work)+'</div></div>'+
+      '<div class="pickrow">'+pick+'</div>'+
+      '<div class="btns"><button class="ghost" data-m="up-reset">重置</button>'+
+      '<button class="ghost" data-m="cancel">取消</button>'+
+      '<button class="primary" data-m="up-ok">确认升级</button></div>'+
+    '</div>';
+  }
+  else if(t==='claim'){
+    var pc=G.pmarket[d.idx];
+    if(!pc){ closeModal(); return; }
+    var coin=coinForSlot(G,d.idx);
+    var coinTxt=coin==='gold'?'并拿走 1 枚金币（3 分）':coin==='silver'?'并拿走 1 枚银币（1 分）':'这张卡上方没有硬币';
+    html='<div class="modalbox">'+
+      '<h2>领取计分卡</h2>'+
+      '<div class="desc">支付下列香料，获得 '+pc.pts+' 分。'+coinTxt+'。</div>'+
+      '<div class="exchange">'+chipsHTML(pc.cost,'lg')+'<span class="arrow" style="font-size:20px">→</span>'+
+        '<span class="big" style="font-size:34px">'+pc.pts+'<span>分</span></span></div>'+
+      '<div class="desc" style="margin-top:12px">领取后该位置会滑入新的计分卡。</div>'+
+      '<div class="btns"><button class="ghost" data-m="cancel">取消</button>'+
+      '<button class="primary" data-m="claim-ok">确认领取</button></div>'+
+    '</div>';
+  }
+  else if(t==='acquire'){
+    var idx=d.idx;
+    var slots='';
+    for(var k=0;k<idx;k++){
+      if(d.pay[k]!==undefined){
+        slots+='<div class="payslot filled">第 '+(k+1)+' 张<br>'+
+          '<span class="chip" style="--cc:'+SPICES[d.pay[k]].color+'">1</span></div>';
+      }else{
+        slots+='<div class="payslot">第 '+(k+1)+' 张<br>待支付</div>';
+      }
+    }
+    if(idx===0) slots='<div class="payslot filled">最左一张<br><b>免费</b></div>';
+    var wallet=G.players[G.cur].caravan;
+    var picks='';
+    for(var q=0;q<4;q++){
+      picks+='<button data-m="pay" data-i="'+q+'" '+(d.pay.length>=idx||wallet[q]<1?'disabled':'')+'>'+
+        '<span class="chip" style="--cc:'+SPICES[q].color+'">'+wallet[q]+'</span>'+
+        '<span>'+SPICES[q].name+'</span></button>';
+    }
+    html='<div class="modalbox">'+
+      '<h2>购买商人卡</h2>'+
+      '<div class="desc">需为这张卡左侧的每张卡各支付 1 个香料（从你的商队取），最左一张免费。'+
+        '被购买的卡上如果有香料，会一并收入商队。</div>'+
+      '<div class="payslots" style="align-items:center">'+slots+'</div>'+
+      '<div class="desc" style="margin:8px 0 4px">点击香料，依次支付到左侧的卡上：</div>'+
+      '<div class="pickrow">'+picks+'</div>'+
+      '<div class="btns"><button class="ghost" data-m="pay-undo" '+(d.pay.length===0?'disabled':'')+'>撤销</button>'+
+      '<button class="ghost" data-m="cancel">取消</button>'+
+      '<button class="primary" data-m="pay-ok" '+(d.pay.length===idx?'':'disabled')+'>确认购买</button></div>'+
+    '</div>';
+  }
+  else if(t==='discard'){
+    var p=G.players[G.cur];
+    var picks2='';
+    for(var r=0;r<4;r++){
+      picks2+='<button data-m="discard" data-i="'+r+'" '+(p.caravan[r]<1?'disabled':'')+'>'+
+        '<span class="chip" style="--cc:'+SPICES[r].color+'">'+p.caravan[r]+'</span>'+
+        '<span>'+SPICES[r].name+'</span></button>';
+    }
+    html='<div class="modalbox">'+
+      '<h2>商队超载</h2>'+
+      '<div class="desc">商队最多容纳 '+CARAVAN_MAX+' 个香料。请弃回 '+(total(p.caravan)-CARAVAN_MAX)+' 个。</div>'+
+      '<div class="exchange">'+chipsHTML(p.caravan,'lg')+'</div>'+
+      '<div class="pickrow">'+picks2+'</div>'+
+      '<div class="tip">点击要弃回的香料，弃到 '+CARAVAN_MAX+' 个为止。</div>'+
+    '</div>';
+  }
+  else if(t==='rules'){
+    html='<div class="modalbox">'+
+      '<h2>规则说明</h2>'+
+      '<div class="desc" style="line-height:1.8">'+
+        '<b>目标：</b>2–3 人局先拿到 6 张计分卡、4–5 人局先拿到 5 张，触发最后一轮，分数最高者胜。<br><br>'+
+        '<b>每回合四选一：</b><br>'+
+        '1. <b>打出商人卡</b>：产出香料、按卡面兑换（可连续多次）、或升级香料（可少升）。<br>'+
+        '2. <b>购买商人卡</b>：在该卡左侧每张卡上放 1 个香料，最左一张免费；卡上原有的香料归你。<br>'+
+        '3. <b>领取计分卡</b>：支付卡面香料；最左一张给金币（3 分），第二张给银币（1 分）。<br>'+
+        '4. <b>休息</b>：取回所有已打出的卡。<br><br>'+
+        '<b>结算：</b>计分卡分数 + 金币 ×3 + 银币 ×1 + 商队中非姜黄香料各 1 分。平局时，最后行动者获胜。<br><br>'+
+        '<b>注意：</b>回合结束时商队最多 10 个香料，超出需弃回。'+
+      '</div>'+
+      '<div class="btns"><button class="primary" data-m="cancel">知道了</button></div>'+
+    '</div>';
+  }
+
+  box.innerHTML=html;
+  box.classList.remove('hidden');
+}
+
+function handleModal(action,el){
+  if(!modal) return;
+  var d=modal.data;
+
+  if(action==='cancel'){ closeModal(); return; }
+
+  if(modal.type==='trade'){
+    if(action==='trade-dec'&&d.times>1){ d.times--; renderModal(); }
+    if(action==='trade-inc'&&d.times<d.max){ d.times++; renderModal(); }
+    if(action==='trade-ok'){
+      confirmModal({k:'trade',id:d.id,times:d.times});
+    }
+    return;
+  }
+
+  if(modal.type==='upgrade'){
+    if(action==='up'&&d.steps<currentUpgradeMax()){
+      var i=parseInt(el.getAttribute('data-i'),10);
+      if(d.work[i]>0){
+        d.work[i]--; d.work[i+1]++; d.steps++; d.plan.push(i);
+        renderModal();
+      }
+    }
+    if(action==='up-reset'){
+      d.work=G.players[G.cur].caravan.slice();
+      d.steps=0; d.plan=[];
+      renderModal();
+    }
+    if(action==='up-ok'){
+      confirmModal({k:'upgrade',id:d.id,ups:d.plan});
+    }
+    return;
+  }
+
+  if(modal.type==='claim'){
+    if(action==='claim-ok'){
+      confirmModal({k:'claim',idx:d.idx});
+    }
+    return;
+  }
+
+  if(modal.type==='acquire'){
+    if(action==='pay'){
+      var pi=parseInt(el.getAttribute('data-i'),10);
+      if(d.pay.length<d.idx){ d.pay.push(pi); renderModal(); }
+    }
+    if(action==='pay-undo'){ d.pay.pop(); renderModal(); }
+    if(action==='pay-ok'&&d.pay.length===d.idx){
+      confirmModal({k:'acquire',idx:d.idx,pay:d.pay});
+    }
+    return;
+  }
+
+  if(modal.type==='discard'){
+    if(action==='discard'){
+      var di=parseInt(el.getAttribute('data-i'),10);
+      var p=G.players[G.cur];
+      if(p.caravan[di]>0){
+        p.caravan[di]--;
+        addLog(G,'<b>'+p.name+'</b> 弃回 1 个'+SPICES[di].name+'。');
+        if(total(p.caravan)<=CARAVAN_MAX){
+          closeModal();
+          G.phase='play';
+          proceedTurn();
+        }else{
+          renderAll();
+          renderModal();
+        }
+      }
+    }
+    return;
+  }
+}
+
+function currentUpgradeMax(){
+  var card=null;
+  if(modal&&modal.type==='upgrade'){
+    card=G.players[G.cur].hand.find(function(c){return c.id===modal.data.id;});
+  }
+  return card?card.n:0;
+}
+
+/* 结算浮层 */
+function showOver(rows){
+  var html='<div class="overbox">'+
+    '<h2>'+rows[0].p.name+' 获胜</h2>'+
+    '<div class="sub">共 '+rows[0].score+' 分。计分卡 + 金币 ×3 + 银币 + 商队剩余非姜黄香料。</div>';
+  rows.forEach(function(r,rank){
+    var p=r.p;
+    html+='<div class="rankrow '+(rank===0?'win':'')+'">'+
+      '<div class="rk">'+(rank+1)+'</div>'+
+      '<div class="nm">'+p.name+
+        '<div class="brk">卡 '+pointSum(p)+' 分 · 金 '+p.gold+'×3 · 银 '+p.silver+' · 香料 '+nonYellow(p.caravan)+'</div>'+
+      '</div>'+
+      '<div class="tot">'+r.score+'</div>'+
+    '</div>';
+  });
+  html+='<div class="btns" style="display:flex;justify-content:flex-end;margin-top:16px">'+
+    '<button class="primary" data-act="again">再来一局</button></div>';
+  html+='</div>';
+  var el=$('#over');
+  el.innerHTML=html;
+  el.classList.remove('hidden');
+}
+
+/* 小提示 */
+var toastTimer=null;
+function toast(msg){
+  var t=$('#toast');
+  t.textContent=msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){ t.classList.remove('show'); },1600);
+}
+
+/* ---------- 开局设置：AI 数量随总人数联动 ---------- */
+function syncAIOptions(){
+  var n=parseInt($('#pcount').value,10)||2;
+  var html='';
+  for(var i=0;i<n;i++){
+    html+='<option value="'+i+'"'+(i===n-1?' selected':'')+'>'+i+' 个 AI'+(i===0?'（多人同屏轮流）':'')+'</option>';
+  }
+  $('#acount').innerHTML=html;
+}
+$('#pcount').addEventListener('change',syncAIOptions);
+syncAIOptions();
+
+})();
+</script>
+
+
+<div data-trae-edit-ui="true" class="trae-image-download-btn" title="Download image" style="position: fixed; display: none; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 6px; background: var(--trae-bg-menu, #222427); border: 1px solid var(--trae-border-l2, rgba(255,255,255,0.12)); box-shadow: var(--trae-floating-shadow, 0px 2px 8px 0px rgba(0,0,0,0.2)); color: var(--trae-icon-default, #f5f9fe); cursor: pointer; z-index: 89990; transition: background 0.15s; pointer-events: auto;"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M8 2v8m0 0L5 7m3 3l3-3M3 12h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
+    </svg></div></body></html>
