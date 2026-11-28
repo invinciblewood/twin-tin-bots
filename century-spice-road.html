@@ -1492,6 +1492,10 @@ select { font: inherit; padding: 8px 12px; border-radius: 10px; border: 1px soli
       <button class="primary" data-act="start">开始游戏</button>
     </div>
     <p class="tip">AI 数量为 0 时由多位玩家同屏轮流操作（热座模式）。提示：2–3 人局需要 6 张计分卡触发终局，4–5 人局需要 5 张。</p>
+    <div class="row" style="margin-top:14px;border-top:1px solid #ddd;padding-top:12px;flex-wrap:wrap">
+      <button class="primary" id="btn-online">联网对战</button>
+      <span class="tip">与朋友各开一个浏览器，建房 / 加房即可联机对战（固定 2 人、无 AI）。</span>
+    </div>
   </section>
 
   <section id="game" class="hidden">
@@ -1533,6 +1537,7 @@ select { font: inherit; padding: 8px 12px; border-radius: 10px; border: 1px soli
 <div id="over" class="hidden"></div>
 <div id="toast"></div>
 
+<script src="relay-client.js"></script>
 <script>
 (function(){
 'use strict';
@@ -1910,7 +1915,7 @@ function afterAction(){
     }else{
       G.phase='discard';
       renderAll();
-      openModal('discard',{});
+      if (typeof onlineMode==='undefined' || !onlineMode || !onlineMode() || G.cur===localSeat()) openModal('discard',{});
       return;
     }
   }
@@ -2290,6 +2295,7 @@ document.addEventListener('click',function(e){
 });
 
 function handleAct(act,el){
+  if (typeof onlineMode!=='undefined' && onlineMode && onlineMode() && (act==='again'||act==='newgame')){ onlineRestart(); return; }
   if(act==='start'){
     var n=parseInt($('#pcount').value,10);
     var ai=parseInt($('#acount').value,10);
@@ -2569,19 +2575,11 @@ function handleModal(action,el){
   if(modal.type==='discard'){
     if(action==='discard'){
       var di=parseInt(el.getAttribute('data-i'),10);
-      var p=G.players[G.cur];
-      if(p.caravan[di]>0){
-        p.caravan[di]--;
-        addLog(G,'<b>'+p.name+'</b> 弃回 1 个'+SPICES[di].name+'。');
-        if(total(p.caravan)<=CARAVAN_MAX){
-          closeModal();
-          G.phase='play';
-          proceedTurn();
-        }else{
-          renderAll();
-          renderModal();
-        }
+      if (typeof onlineMode!=='undefined' && onlineMode && onlineMode() && !isHost()){
+        if (relay) relay.sendAction({k:'discard', i:di});
+        return;
       }
+      doDiscard(di);
     }
     return;
   }
@@ -2639,6 +2637,155 @@ function syncAIOptions(){
 }
 $('#pcount').addEventListener('change',syncAIOptions);
 syncAIOptions();
+
+/* =========================================================================
+   联机（房主权威中继）
+   ========================================================================= */
+var relay=null, relayUI=null, relaySide=null, relayConnected=false, relayWaiting=true;
+function onlineMode(){ return !!(relay && relaySide); }
+function isHost(){ return relaySide==='blue'; }
+function localSeat(){ return isHost()?0:1; }
+function relayReady(){ return !!(relayConnected && !relayWaiting); }
+function relayTurnOf(){ return (G && G.cur===0)?'blue':'red'; }
+
+function doDiscard(di){
+  var p=G.players[G.cur];
+  if(p.caravan[di]>0){
+    p.caravan[di]--;
+    addLog(G,'<b>'+p.name+'</b> 弃回 1 个'+SPICES[di].name+'。');
+    if(total(p.caravan)<=CARAVAN_MAX){
+      closeModal();
+      G.phase='play';
+      proceedTurn();
+    }else{
+      renderAll();
+      renderModal();
+    }
+  }
+}
+
+/* 在线时只看自己的手牌 */
+var _origViewSeat=viewSeat;
+viewSeat=function(){
+  if(onlineMode()) return localSeat();
+  return _origViewSeat();
+};
+
+var _origIHT=isHumanTurn;
+isHumanTurn=function(){
+  if(onlineMode()){
+    if(!G || G.over || G.phase==='over') return false;
+    if(G.cur!==localSeat()) return false;        // 非己方回合
+    if(!isHost() && !relayReady()) return false; // 客人需房主在线；房主可先走
+    return true;
+  }
+  return _origIHT();
+};
+
+/* 操作统一收口：客人转发，房主/单机执行 */
+var _origDoHuman=doHuman;
+doHuman=function(a){
+  if(onlineMode() && !isHost()){
+    if(relay) relay.sendAction(a);
+    return true;
+  }
+  return _origDoHuman(a);
+};
+
+/* 房主每次渲染后广播；并维护本地自动弹窗（超载/终局） */
+var _origRenderAll=renderAll;
+renderAll=function(){
+  _origRenderAll();
+  if(onlineMode()){
+    if(isHost() && relay && relay.socket && relay.socket.readyState===1 && G){
+      relay.sendSnapshot(clone(G), relayTurnOf());
+    }
+    checkAutoModal();
+  }
+};
+
+function checkAutoModal(){
+  if(!G) return;
+  if(G.phase==='discard' && G.cur===localSeat() && !modal){ openModal('discard',{}); }
+  var ov=$('#over');
+  if(G.over){
+    if(ov.classList.contains('hidden')) showOverFromG();
+  }else if(!ov.classList.contains('hidden')){
+    ov.classList.add('hidden');
+  }
+}
+function showOverFromG(){
+  var rows=G.players.map(function(p,i){ return {i:i,p:p,score:finalScore(p)}; });
+  rows.sort(function(x,y){ return (y.score-x.score)||(y.p.lastAct-x.p.lastAct); });
+  showOver(rows);
+}
+
+function applySnapshot(s){
+  G=clone(s.state);
+  $('#setup').classList.add('hidden');
+  $('#game').classList.remove('hidden');
+  renderAll();
+}
+
+/* ---- 生命周期 ---- */
+function onlineOnWelcome(w){
+  relaySide=w.side; relayConnected=true; relayWaiting=!!w.waiting;
+  if(isHost()){
+    var needsNew = !G || G.players.length!==2 || G.players.some(function(p){return p.ai;});
+    if(needsNew){ startGame(2,0); }
+    else { relay.sendSnapshot(clone(G), relayTurnOf()); }
+  } else if(w.snapshot){
+    applySnapshot({state:w.snapshot});
+  } else {
+    $('#setup').classList.add('hidden');
+    $('#game').classList.remove('hidden');
+    renderAll();
+  }
+}
+function onlineOnSnapshot(s){ applySnapshot(s); }
+function onlineOnAction(msg){
+  if(!isHost()) return;
+  var a=msg.action;
+  if(a && a.k==='discard'){ doDiscard(a.i); }
+  else { doHuman(a); }
+}
+function onlineOnReset(){ if(isHost()) startGame(2,0); }
+function onlineOnPeer(p){ relayWaiting=!!p.waiting; if(G) renderAll(); }
+function onlineOnClose(){ relayConnected=false; relayWaiting=true; if(G) renderAll(); toast('连接已断开，可凭房码重连'); }
+function onlineRestart(){
+  if(isHost()) startGame(2,0);
+  else if(relay) relay.requestReset();
+}
+function leaveOnline(){
+  if(relayUI){ try{ relayUI.destroy(); }catch(e){} }
+  if(relay){ try{ relay.close(); }catch(e){} }
+  clearTimeout(aiTimer);
+  relay=null; relayUI=null; relaySide=null;
+  relayConnected=false; relayWaiting=true;
+  G=null; modal=null;
+  $('#game').classList.add('hidden');
+  $('#over').classList.add('hidden');
+  $('#setup').classList.remove('hidden');
+  $('#status').textContent='商队整装待发';
+  $('#scorestrip').innerHTML='';
+}
+function startSingle(){ leaveOnline(); }
+function startOnlineUI(){
+  if(typeof RelayClient==='undefined'){ toast('联机需要通过部署网址打开（当前为本地文件模式）。'); return; }
+  if(relayUI){ relayUI.show(); return; }
+  relay=new RelayClient({game:'century-spice-road'});
+  relay.onSnapshot=onlineOnSnapshot;
+  relay.onAction=onlineOnAction;
+  relay.onReset=onlineOnReset;
+  relayUI=new RelayUI(relay,{title:'香料之路 · 联机对战',onSingle:startSingle});
+  relayUI.onWelcome=onlineOnWelcome;
+  relayUI.onPeer=onlineOnPeer;
+  relayUI.show();
+  relayUI.onError=function(m){ toast(m); };
+  relayUI.onClose=onlineOnClose;
+  relay.tryRestore();
+}
+$('#btn-online').onclick=startOnlineUI;
 
 })();
 </script>

@@ -103,6 +103,15 @@ select{min-width:120px}
  main{grid-template-columns:1fr}
  .boardwrap{min-height:360px}
 }
+.ol{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:99999;font-family:inherit}
+.ol.hidden{display:none}
+.olbox{background:linear-gradient(145deg,#202536,#191d2a);border:1px solid #4a536d;border-radius:16px;padding:22px 26px;min-width:300px;max-width:92vw;box-shadow:0 12px 36px #0006;color:var(--ink)}
+.olbox h2{margin:0 0 4px;font-size:20px;letter-spacing:2px}
+.olsub{color:var(--muted);font-size:13px;margin-bottom:14px}
+.olrow{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:10px 0}
+.olrow label{font-size:14px;color:var(--muted)}
+.olrow input,.olrow select{font:inherit;color:var(--ink);background:var(--panel2);border:1px solid #4a536d;border-radius:8px;padding:6px 9px}
+.olbtns{display:flex;gap:10px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -219,6 +228,33 @@ select{min-width:120px}
 </aside>
 </main>
 
+<!-- 开始遮罩：单机 / 联机 -->
+<div id="startOverlay" class="ol">
+ <div class="olbox">
+  <h2>聚光灯下</h2>
+  <div class="olsub">SPOTLIGHT · 选择对战方式</div>
+  <div class="olrow"><label>获胜分数</label><input id="winScore" type="number" min="1" max="20" value="6" style="width:70px"></div>
+  <div class="olbtns">
+   <button class="primary" id="btn-single">单机开始</button>
+   <button id="btn-online">联网对战</button>
+  </div>
+  <div class="olsub" style="margin-top:12px">联机为 2 人对战，无 AI；房主设定获胜分数。</div>
+ </div>
+</div>
+
+<!-- 单机设置弹窗（替代 window.prompt） -->
+<div id="setupModal" class="ol hidden">
+ <div class="olbox">
+  <h2>单机设置</h2>
+  <div class="olrow"><label>对战人数</label>
+   <select id="set-total"><option>2</option><option>3</option><option selected>4</option></select></div>
+  <div class="olrow"><label>真人玩家数</label>
+   <select id="set-human"><option selected>1</option><option>2</option><option>3</option><option>4</option></select></div>
+  <div class="olbtns"><button class="primary" id="set-start">开始</button><button id="set-cancel">取消</button></div>
+ </div>
+</div>
+
+<script src="relay-client.js"></script>
 <script>
 (()=>{
 const canvas=document.getElementById('board');
@@ -335,12 +371,20 @@ function ensureLoop(){
  rafId=requestAnimationFrame(loop);
 }
 
-function setup(){
- let total=Number(window.prompt('选择对战人数（包含你）：2、3或4','4'))||4;
- total=Math.max(2,Math.min(4,total));
-
- let hc=Number(window.prompt('其中有几个是真人玩家？（1~'+total+'）','1'))||1;
- hc=Math.max(1,Math.min(total,hc));
+function setup(opts){
+ opts=opts||{};
+ let total,hc,ws;
+ if(opts.online){
+  total=2; hc=2; ws=opts.win;
+ }else{
+  total=Number(opts.total); if(!Number.isFinite(total))total=4;
+  total=Math.max(2,Math.min(4,total));
+  hc=Number(opts.human); if(!Number.isFinite(hc))hc=1;
+  hc=Math.max(1,Math.min(total,hc));
+  ws=opts.win;
+ }
+ if(!Number.isFinite(ws)||ws<1)ws=6;
+ WIN_SCORE=Math.floor(ws);
  humanCount=hc;
 
  const startPos=[
@@ -362,10 +406,6 @@ function setup(){
   });
  }
 
- let ws=Number(window.prompt('多少分获胜？（建议 4~10）',String(WIN_SCORE)));
- if(!Number.isFinite(ws)||ws<1)ws=6;
- WIN_SCORE=Math.floor(ws);
-
  traps=[];
  holder=null;
  spotCell=null;
@@ -383,21 +423,44 @@ function setup(){
  humanQueue=[];
  curHuman=null;
  pendingRevive=[];
- players.forEach(p=>{p.anim=null; delete p._revivePending;});
+ players.forEach(p=>{p.anim=null; delete p._revivePending; delete p.command; delete p.nextExtra; delete p.nextTurn; delete p.nextFirst; delete p.outOrder;});
 
- $('modetag').textContent=hc+' 真人 vs '+(total-hc)+' AI';
+ $('modetag').textContent= onlineMode() ? '联机 2 人对战' : (hc+' 真人 vs '+(total-hc)+' AI');
 
  addLog('游戏开始！聚光灯位于舞台中央。获胜分数：'+WIN_SCORE+' 分。');
  addLog('真人：'+players.filter(p=>p.isHuman).map(p=>p.name).join('、')+
         '；AI：'+players.filter(p=>!p.isHuman).map(p=>p.name).join('、'));
 
- humanQueue=players.filter(p=>p.isHuman&&p.alive).map(p=>p.id);
- curHuman=humanQueue.length?humanQueue[0]:null;
+ if(onlineMode()){
+  curHuman=localSeat(); humanQueue=[];
+ }else{
+  humanQueue=players.filter(p=>p.isHuman&&p.alive).map(p=>p.id);
+  curHuman=humanQueue.length?humanQueue[0]:null;
+ }
  syncCommandPanel();
  render(performance.now());
+ if(onlineMode() && isHost()) broadcast();
 }
 
 function syncCommandPanel(){
+ if(onlineMode()){
+  const me=players[localSeat()];
+  const submitted=!!(me&&me.command);
+  const opp=players[1-localSeat()];
+  const oppSubmitted=!!(opp&&opp.command);
+  const canAct=!busy && !gameover && !placing && !reviveMode && !submitted;
+  $('cmdTitle').textContent = submitted ? '已锁定命令' : '你的移动命令';
+  $('cmdHint').textContent = submitted
+    ? (oppSubmitted ? '双方已锁定，结算中…' : '已锁定，等待对方提交命令。')
+    : '选择移动距离与方向后锁定。联机双方同时秘密选择，收齐后统一结算。';
+  $('submit').textContent = submitted ? '已锁定' : '锁定命令并提交';
+  const dis=!canAct;
+  $('steps').disabled=dis;
+  $('playcard').disabled=dis || !me || !me.hand.length;
+  document.querySelectorAll('#direction button').forEach(b=>{ b.disabled=dis; });
+  $('submit').disabled=dis;
+  return;
+ }
  const myTurn=curHuman!==null && !busy && !reviveMode;
 
  $('cmdTitle').textContent =
@@ -723,6 +786,10 @@ function centerRing(){
 function pickReviveOnBoard(p, options){
  return new Promise(resolve=>{
   reviveMode={p, options, resolve};
+  if(onlineMode() && p.id!==localSeat()){
+   // 远程重生：广播高亮，等待客人发来 {k:'revive'}（见 onlineOnAction）
+   broadcast();
+  }
   ensureLoop();
  });
 }
@@ -1041,6 +1108,14 @@ function aiCommand(p){
 $('submit').onclick=async ()=>{
  if(gameover||placing||busy||reviveMode||curHuman===null)return;
 
+ if(onlineMode()){
+  const me=players[localSeat()];
+  if(!me||me.command)return;
+  const cmd={steps:Number($('steps').value),dir:selectedDir,extra:!!me.nextExtra,turn:!!me.nextTurn,first:!!me.nextFirst};
+  if(!isHost()){ relay.sendAction({k:'cmd',...cmd}); return; }
+  recordAndResolve(localSeat(),cmd); return;
+ }
+
  const me=players[curHuman];
 
  me.command={
@@ -1106,6 +1181,15 @@ document.querySelectorAll('#direction button').forEach(b=>{
 
 $('playcard').onclick=()=>{
  if(busy||reviveMode||curHuman===null)return;
+ if(onlineMode()){
+  const vp=players[localSeat()];
+  if(!vp)return;
+  let i=Number($('cardselect').value);
+  if(!Number.isInteger(i)||!vp.hand[i])return;
+  const card=vp.hand[i];
+  if(!isHost()){ relay.sendAction({k:'card',card}); return; }
+  applyCard(localSeat(),card); return;
+ }
  const vp=players[curHuman];
  if(!vp)return;
  let i=Number($('cardselect').value);
@@ -1157,6 +1241,10 @@ canvas.onclick=e=>{
  if(reviveMode){
   const ok=reviveMode.options.find(c=>c.key===nearest.key);
   if(!ok)return;
+  if(onlineMode()){
+   if(reviveMode.p.id!==localSeat())return;
+   if(!isHost()){ relay.sendAction({k:'revive',q:nearest.q,r:nearest.r}); return; }
+  }
   const r=reviveMode;
   reviveMode=null;
   r.resolve(ok);
@@ -1167,23 +1255,23 @@ canvas.onclick=e=>{
  if(busy)return;
 
  if(placing){
+  if(onlineMode() && placingFor!==localSeat())return;
   if(playerAt(nearest.key)||trapAt(nearest.key)){
    addLog('该格不可放置陷阱。');
    return;
   }
-
+  if(onlineMode() && !isHost()){ relay.sendAction({k:'place',q:nearest.q,r:nearest.r}); return; }
   traps.push({
    q:nearest.q,
    r:nearest.r,
    type:placing,
-   owner:curHuman!==null?curHuman:0
+   owner:onlineMode()?localSeat():(curHuman!==null?curHuman:0)
   });
-
   addLog('放置了一个隐藏陷阱。');
-
-  placing=null;
+  placing=null; placingFor=null;
   $('status').textContent='陷阱已放置。';
   render(performance.now());
+  if(onlineMode()&&isHost())broadcast();
   return;
  }
 
@@ -1197,9 +1285,227 @@ canvas.onclick=e=>{
  );
 };
 
-$('newgame').onclick=setup;
+/* ===== 联机中继（房主权威；turn=null 允许双方各自提交命令） ===== */
+var relay=null, relayUI=null, relaySide=null, relayConnected=false, relayWaiting=false;
+var placingFor=null;
+var onlineWin=6;
 
-setup();
+function onlineMode(){ return !!(relay && relaySide); }
+function isHost(){ return relaySide==='blue'; }
+function localSeat(){ return isHost()?0:1; }
+function relayReady(){ return relayConnected && !relayWaiting; }
+function sideIdOf(s){ return s==='blue'?0:1; }
+
+function snapshot(){
+ return {
+  players: players.map(p=>({
+   id:p.id, q:p.q, r:p.r, alive:p.alive, score:p.score,
+   hand:(p.hand||[]).slice(), isHuman:p.isHuman, name:p.name,
+   command: p.command?{steps:p.command.steps,dir:p.command.dir,extra:!!p.command.extra,turn:!!p.command.turn,first:!!p.command.first}:null,
+   nextExtra:!!p.nextExtra, nextTurn:!!p.nextTurn, nextFirst:!!p.nextFirst,
+   outOrder:p.outOrder
+  })),
+  traps: traps.map(t=>({q:t.q,r:t.r,type:t.type,owner:t.owner})),
+  holder, spotCell: spotCell?{q:spotCell.q,r:spotCell.r}:null,
+  lastHolderExit: lastHolderExit?{q:lastHolderExit.q,r:lastHolderExit.r}:null,
+  round, gameover, WIN_SCORE,
+  logLines: logLines.slice(),
+  busy, activeId, hitSet:[...hitSet],
+  curHuman, placing, placingFor,
+  reviveMode: reviveMode?{forId:reviveMode.p.id, options:reviveMode.options.map(c=>c.key)}:null,
+  pendingReviveIds: pendingRevive.map(p=>p.id)
+ };
+}
+
+function applySnapshot(s){
+ const st=s.state||s;
+ players=(st.players||[]).map(p=>({
+   id:p.id, q:p.q, r:p.r, alive:p.alive, score:p.score,
+   hand:(p.hand||[]).slice(), isHuman:p.isHuman, name:p.name,
+   command: p.command?{...p.command}:null,
+   nextExtra:!!p.nextExtra, nextTurn:!!p.nextTurn, nextFirst:!!p.nextFirst,
+   outOrder:p.outOrder, anim:null
+ }));
+ traps=(st.traps||[]).map(t=>({q:t.q,r:t.r,type:t.type,owner:t.owner}));
+ holder=st.holder;
+ spotCell=st.spotCell?{q:st.spotCell.q,r:st.spotCell.r}:null;
+ lastHolderExit=st.lastHolderExit?{q:st.lastHolderExit.q,r:st.lastHolderExit.r}:null;
+ round=st.round; gameover=st.gameover; WIN_SCORE=st.WIN_SCORE;
+ logLines=(st.logLines||[]).slice();
+ busy=!!st.busy; activeId=st.activeId;
+ hitSet=new Set(st.hitSet||[]);
+ curHuman=st.curHuman;
+ placing=st.placing||null; placingFor=st.placingFor;
+ reviveMode = st.reviveMode ? { p: players.find(x=>x.id===st.reviveMode.forId), options: (st.reviveMode.options||[]).map(k=>map.get(k)).filter(Boolean) } : null;
+ pendingRevive=(st.pendingReviveIds||[]).map(id=>players.find(x=>x.id===id)).filter(Boolean);
+ $('log').innerHTML=logLines.map((x,i)=>'<p'+(i===0?' class="anim"':'')+'>'+x+'</p>').join('');
+ $('status').classList.toggle('busy', busy);
+ if(gameover){ const w=players.find(p=>p.score>=WIN_SCORE); if(w) $('status').textContent=w.name+' 获胜！'; }
+ else if(busy) $('status').textContent='结算中…';
+ else if(placing && placingFor===localSeat()) $('status').textContent='点击一个空格放置隐藏陷阱。';
+ else if(reviveMode && reviveMode.p && reviveMode.p.id===localSeat()) $('status').textContent='请选择一个高亮格子作为重生位置。';
+ syncCommandPanel();
+ render(performance.now());
+}
+
+function broadcast(){
+ if(!onlineMode()||!isHost()||!relay) return;
+ try{ relay.sendSnapshot(snapshot(), null); }catch(e){}
+}
+
+function recordAndResolve(sideId, cmd){
+ const p=players[sideId];
+ if(!p||p.command||busy||gameover) return;
+ p.command={steps:cmd.steps,dir:cmd.dir,extra:!!cmd.extra,turn:!!cmd.turn,first:!!cmd.first};
+ delete p.nextExtra; delete p.nextTurn; delete p.nextFirst;
+ addLog(p.name+' 已锁定命令。');
+ curHuman=localSeat();
+ syncCommandPanel(); render(performance.now());
+ broadcast();
+ if(players[0].command && players[1].command) runOnlineResolve();
+}
+
+async function runOnlineResolve(){
+ busy=true;
+ $('status').textContent='双方已锁定，开始分阶段结算…';
+ $('status').classList.add('busy');
+ syncCommandPanel();
+ broadcast();
+ addLog('所有玩家已秘密选择移动命令，开始结算。');
+ ensureLoop();
+ try{
+  await resolve();
+ }catch(e){
+  console.error('[spotlight] resolve error:', e);
+  addLog('结算出错：'+(e&&e.message?e.message:String(e)));
+  busy=false;
+  $('status').classList.remove('busy');
+  broadcast();
+  return;
+ }
+ busy=false;
+ $('status').classList.remove('busy');
+ placing=null; placingFor=null;
+ curHuman=localSeat();
+ syncCommandPanel(); render(performance.now());
+ broadcast();
+}
+
+function applyCard(sideId, card){
+ const p=players[sideId];
+ if(!p||busy||p.command||!p.hand.includes(card)) return;
+ const i=p.hand.indexOf(card);
+ p.hand.splice(i,1);
+ if(card==='stop'||card==='slide'){ placing=card; placingFor=sideId; $('status').textContent=p.name+' 选择放置陷阱…'; }
+ else if(card==='spot'){ gainSpot(p); addLog(p.name+' 使用聚光灯召唤。'); }
+ else if(card==='extra'){ p.nextExtra=true; addLog(p.name+' 的疾行已准备：下次移动 +1 格。'); }
+ else if(card==='first'){ p.nextFirst=true; addLog(p.name+' 的先声夺人已准备。'); }
+ else if(card==='turn'){ p.nextTurn=true; addLog(p.name+' 的华丽转身已准备。'); }
+ render(performance.now());
+ broadcast();
+}
+
+function applyPlace(sideId, q, r){
+ if(!placing||placingFor!==sideId) return;
+ const k=key(q,r);
+ if(playerAt(k)||trapAt(k)){ addLog('该格不可放置陷阱。'); broadcast(); return; }
+ traps.push({q,r,type:placing,owner:sideId});
+ addLog('放置了一个隐藏陷阱。');
+ placing=null; placingFor=null;
+ $('status').textContent='陷阱已放置。';
+ render(performance.now());
+ broadcast();
+}
+
+function applyRevive(sideId, q, r){
+ if(!reviveMode||reviveMode.p.id!==sideId) return;
+ const ok=reviveMode.options.find(c=>c.key===key(q,r));
+ if(!ok) return;
+ const res=reviveMode.resolve;
+ reviveMode=null;
+ res(ok);
+ ensureLoop();
+}
+
+function onlineOnAction(msg){
+ if(!isHost()) return;
+ const sideId=sideIdOf(msg.from);
+ const a=msg.action||{};
+ if(a.k==='cmd') recordAndResolve(sideId, a);
+ else if(a.k==='card') applyCard(sideId, a.card);
+ else if(a.k==='place') applyPlace(sideId, a.q, a.r);
+ else if(a.k==='revive') applyRevive(sideId, a.q, a.r);
+}
+
+function onlineOnWelcome(w){
+ relaySide=w.side; relayConnected=true; relayWaiting=!!w.waiting;
+ $('startOverlay').classList.add('hidden');
+ $('setupModal').classList.add('hidden');
+ if(isHost()){
+  if(!players.length) setup({online:true, win:onlineWin}); else broadcast();
+ }else{
+  if(w.snapshot) applySnapshot(w.snapshot);
+ }
+}
+function onlineOnSnapshot(s){ if(!isHost()) applySnapshot(s); }
+function onlineOnReset(){ if(isHost()) setup({online:true, win:onlineWin}); }
+function onlineRestart(){
+ if(!onlineMode()) return;
+ if(isHost()) setup({online:true, win:onlineWin}); else relay.requestReset();
+}
+function leaveOnline(){
+ if(relayUI){ try{ relayUI.destroy(); }catch(e){} }
+ if(relay){ try{ relay.close(); }catch(e){} }
+ relay=null; relayUI=null; relaySide=null; relayConnected=false; relayWaiting=false;
+ placingFor=null;
+ $('startOverlay').classList.remove('hidden');
+ $('setupModal').classList.add('hidden');
+ players=[]; render(performance.now());
+}
+function onlineOnPeer(p){ relayWaiting=!!p.waiting; relayConnected=!!p.connected; }
+function toast(msg){
+ var el=document.getElementById('toast');
+ if(!el){
+  el=document.createElement('div'); el.id='toast';
+  el.style.cssText='position:fixed;bottom:50px;left:50%;transform:translateX(-50%);background:#333;color:#fff;padding:10px 20px;border-radius:8px;z-index:200;box-shadow:0 4px 12px rgba(0,0,0,.5);opacity:0;transition:opacity .3s;font:14px/1.5 system-ui,"Microsoft YaHei",sans-serif;';
+  document.body.appendChild(el);
+ }
+ el.textContent=msg; el.style.opacity='1';
+ clearTimeout(el._t); el._t=setTimeout(function(){ el.style.opacity='0'; },2000);
+}
+function startOnlineUI(mode){
+ if(location.protocol==='file:'){ toast('联机模式需要通过服务器访问（http://localhost:3000）。'); return; }
+ if(relayUI){ relayUI.show(); return; }
+ relay=new RelayClient({game:'spotlight'});
+ relay.onSnapshot=onlineOnSnapshot;
+ relay.onAction=onlineOnAction;
+ relay.onReset=onlineOnReset;
+ relayUI=new RelayUI(relay,{title:'聚光灯下 · 联机对战',onSingle:()=>leaveOnline()});
+ relayUI.onWelcome=onlineOnWelcome;
+ relayUI.onPeer=onlineOnPeer;
+ relayUI.onError=function(m){ toast('联机错误：'+m); };
+ relayUI.onClose=function(){ relayConnected=false; leaveOnline(); };
+ $('startOverlay').classList.add('hidden');
+ relayUI.show();
+ if(mode==='create') relay.create();
+}
+
+/* ===== 开始遮罩 / 设置弹窗接线 ===== */
+$('btn-single').onclick=()=>{ $('startOverlay').classList.add('hidden'); $('setupModal').classList.remove('hidden'); };
+$('set-cancel').onclick=()=>{ $('setupModal').classList.add('hidden'); $('startOverlay').classList.remove('hidden'); };
+$('set-start').onclick=()=>{
+ const total=Number($('set-total').value), human=Number($('set-human').value), win=Number($('winScore').value);
+ $('setupModal').classList.add('hidden');
+ setup({total, human, win});
+};
+$('btn-online').onclick=()=>{ onlineWin=Number($('winScore').value)||6; startOnlineUI(); };
+
+$('newgame').onclick=()=>{
+ if(onlineMode()) onlineRestart();
+ else $('setupModal').classList.remove('hidden');
+};
+
+render(performance.now());
 })();
 </script>
 </body>

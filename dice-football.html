@@ -1974,6 +1974,7 @@ button.purple { background: rgb(155, 89, 182); }
   <div class="modal" id="modal-content"></div>
 </div>
 
+<script src="relay-client.js"></script>
 <script>
 /* =======================================================
    骰动绿茵 · 完整游戏逻辑
@@ -2044,6 +2045,7 @@ game.openSetup = function() {
   html += `<button class="green" onclick="game.chooseHumanSide(null)" style="padding:14px;font-size:15px;">👥 双人对战（人类 VS 人类）</button>`;
   html += `<button class="purple" onclick="game.chooseHumanSide('A')" style="padding:14px;font-size:15px;">🤖 人机对战 · 我是 🔴 玩家A</button>`;
   html += `<button class="purple" onclick="game.chooseHumanSide('B')" style="padding:14px;font-size:15px;">🤖 人机对战 · 我是 🔵 玩家B</button>`;
+  html += `<button class="green" onclick="startOnlineUI()" style="padding:14px;font-size:15px;">🌐 联机对战（创建/加入房间，与好友远距对战）</button>`;
   html += `</div>`;
   html += `<p class="hint">每次对决：进攻方先投（含最多2次免费重投），花VP可额外重投；全部完成后再换防守方。</p>`;
   html += `<p class="hint">战术跑位：双方每回合各有 1 次免费移动，可花 1VP/次额外追跑（只能朝对方球门方向）。</p>`;
@@ -2100,7 +2102,8 @@ game.newGame = function() {
 
   // 随机起始持球方
   this.ballOwner = Math.random() < 0.5 ? PLAYER_A : PLAYER_B;
-  const modeLabel = this.gameMode === 'pvp' ? '👥 双人对战' : `🤖 人机 (人类=${this.humanPlayer}, AI=${this.aiPlayer})`;
+  const modeLabel = this.gameMode === 'online' ? '🌐 联机对战'
+    : (this.gameMode === 'pvp' ? '👥 双人对战' : `🤖 人机 (人类=${this.humanPlayer}, AI=${this.aiPlayer})`);
   this.addLog(`📢 ${modeLabel} | 初始持球方：${this.ballOwner}`, 'info');
   this.addLog(`⚽ 足球在中场，双方布阵准备！`, 'info');
 
@@ -2196,39 +2199,34 @@ game.renderFormation = function() {
     else z.classList.add('formation-disabled');
   });
 
-  // 选中骰子 → 高亮可去的区域
-  const selectDie = (did, curZone) => {
-    if (this._selectedDieId === did) { // 再点一次取消
-      this._selectedDieId = null;
-      this.renderAll();
-      return;
-    }
-    this._selectedDieId = did;
-    document.querySelectorAll('.die.selected').forEach(e => e.classList.remove('selected'));
-    const el = document.querySelector(`.die[data-id="${did}"]`);
-    if (el) el.classList.add('selected');
-
+  // 根据选中状态重建高亮（状态驱动，便于联机快照同步）
+  const sid = this._selectedDieId;
+  document.querySelectorAll('.die.selected').forEach(e => e.classList.remove('selected'));
+  if (sid) {
+    const selEl = document.querySelector(`.die[data-id="${sid}"]`);
+    if (selEl) selEl.classList.add('selected');
+    let curZone = -1;
+    for (let zi = 0; zi < 5; zi++) { if (player.zones[zi].includes(sid)) { curZone = zi; break; } }
     document.querySelectorAll('.pitch .zone').forEach(z => {
       const zi = parseInt(z.dataset.zone);
       z.classList.toggle('formation-target', allowedZones.includes(zi) && zi !== curZone);
       z.classList.toggle('formation-origin', zi === curZone);
     });
-    // pool 也可作为目标（从区域放回待分配）
     if (pool && curZone >= 0) pool.style.borderColor = '#ffd700';
     this.showToast('已选中，点击目标区域完成移动');
-  };
+  }
 
   // 球场上的骰子（仅当前布阵玩家）
   document.querySelectorAll('.pitch .die').forEach(el => {
     if (el.dataset.owner !== p) return;
     const did = el.dataset.id;
     const curZone = parseInt(el.dataset.zone);
-    el.onclick = (e) => { e.stopPropagation(); selectDie(did, curZone); };
+    el.onclick = (e) => { e.stopPropagation(); game._formSelectDie(did, curZone); };
   });
   // 待分配区骰子
   document.querySelectorAll('#pool-area .die').forEach(el => {
     const did = el.dataset.id;
-    el.onclick = (e) => { e.stopPropagation(); selectDie(did, -1); };
+    el.onclick = (e) => { e.stopPropagation(); game._formSelectDie(did, -1); };
   });
 
   // 点击合法区域 → 放入选中骰子
@@ -2386,6 +2384,7 @@ game.promptRoll = function() {
         setTimeout(() => this._resolveLongShot(), 700);
         return;
       }
+      this._zonePanelFor = this.attacker;
       this._zonePanelHtml = this._longShotPanelHtml();
       this.renderAll();
       return;
@@ -2565,6 +2564,7 @@ game._openBlueAdjustIfNeeded = function(p) {
   }
   this._blueAdjustDie = blue;
   this._rollPanelVisible = false;
+  this._zonePanelFor = p;
   this._zonePanelHtml = this._blueAdjustPanelHtml(blue);
   this.renderAll();
   return true;
@@ -2650,6 +2650,7 @@ game._tryOpenTackle = function(attackerP) {
   }
   this._tackleCands = cands;
   this._rollPanelVisible = false;
+  this._zonePanelFor = this.defender;
   this._zonePanelHtml = this._tacklePanelHtml(cands);
   this.renderAll();
   return true;
@@ -2853,6 +2854,7 @@ game._continueAfterGreenCancel = function() {
     this._applyGreenCancel(q.cands.indexOf(target));
     return;
   }
+  this._zonePanelFor = q.p;
   this._zonePanelHtml = this._greenCancelPanelHtml(q);
   this.renderAll();
 };
@@ -2936,6 +2938,7 @@ game._continueAfterRedCancel = function() {
     this._applyRedCancel(q.cands.indexOf(target));
     return;
   }
+  this._zonePanelFor = q.p;
   this._zonePanelHtml = this._redCancelPanelHtml(q);
   this.renderAll();
 };
@@ -3473,6 +3476,7 @@ game.comboDesc = function(c) {
 };
 
 game.continueRound = function() {
+  if (!this._modalHtml) return;
   this.hideModal();
   this.currentPhase = 'ball_advance';
   // 阶段2：球权转移（已处理）与推进
@@ -3576,8 +3580,8 @@ game.finishUpgrade = function() {
 game.buySkill = function(p, type, idx) {
   const player = this.players[p];
   const sk = TECH_SKILLS[type][idx];
-  if (player.vp < sk.cost) { alert('VP不足！'); return; }
-  if (player.tech[type][idx]) { alert('已经解锁！'); return; }
+  if (player.vp < sk.cost) { this.showToast('VP不足！'); return; }
+  if (player.tech[type][idx]) { this.showToast('已经解锁！'); return; }
   player.vp -= sk.cost;
   player.tech[type][idx] = true;
   this.addLog(`✨ ${p} 解锁了【${sk.name}】！`, 'win');
@@ -3752,14 +3756,7 @@ game.renderMovementPanel = function() {
         this.showToast('💤 该骰子处于疲劳状态，本回合不可移动');
         return;
       }
-      if (this._moveSelectedDie && this._moveSelectedDie.id === did) {
-        this._moveSelectedDie = null;
-        this.renderAll();
-        return;
-      }
-      this._moveSelectedDie = { id: did, fromZone };
-      this.renderAll();
-      this.showToast('已选中，点击相邻金色区域移动');
+      game._moveSelectDie(did, fromZone);
     };
   });
 
@@ -4233,7 +4230,7 @@ game.promptShootDeploy = function() {
   pool.forEach(d => {
     if (!usedIds.has(d.id)) {
       const pcolor = p === PLAYER_A ? 'a' : 'b';
-      html += `<div class="die ${d.type === 'normal' ? 'normal-' + pcolor : d.type}" data-did="${d.id}" data-owner="${p}">?</div>`;
+      html += `<div class="die ${d.type === 'normal' ? 'normal-' + pcolor : d.type}${this._shootSelectedDid === d.id ? ' selected' : ''}" data-did="${d.id}" data-owner="${p}" onclick="game._shootSelectDie('${d.id}')" style="cursor:pointer;">?</div>`;
     }
   });
   html += `</div>`;
@@ -4245,7 +4242,7 @@ game.promptShootDeploy = function() {
   // 5个射门/防守区域
   html += `<div class="shooting-grid">`;
   sp.slots.forEach((slot, idx) => {
-    html += `<div class="shoot-slot" data-slot="${idx}">`;
+    html += `<div class="shoot-slot" data-slot="${idx}" onclick="game._shootClickSlot(${idx})" style="cursor:pointer;">`;
     html += `<div style="font-size:11px;font-weight:bold;margin-bottom:3px;">${slot.name}</div>`;
     html += `<div class="section-title" style="font-size:10px;margin:2px 0;color:#e74c3c;">进攻方:</div>`;
     slot.off.forEach(d => {
@@ -4270,38 +4267,6 @@ game.promptShootDeploy = function() {
   html += `</div>`;
 
   this.showModal(html);
-
-  // 绑定事件
-  let selectedDid = null;
-  document.querySelectorAll('#shoot-pool .die').forEach(el => {
-    el.onclick = () => {
-      document.querySelectorAll('#shoot-pool .die').forEach(e => e.classList.remove('selected'));
-      el.classList.add('selected');
-      selectedDid = el.dataset.did;
-    };
-  });
-
-  document.querySelectorAll('[data-slot]').forEach(slotEl => {
-    slotEl.onclick = () => {
-      const idx = parseInt(slotEl.dataset.slot);
-      if (selectedDid) {
-        // 放置骰子
-        const did = selectedDid;
-        const die = pool.find(d => d.id === did);
-        if (die) {
-          if (p === sp.offense) sp.slots[idx].off.push(die);
-          else sp.slots[idx].def.push(die);
-          selectedDid = null;
-          this.promptShootDeploy();
-        }
-      } else if (needKeeper && !keeperPlaced) {
-        sp.keeperSlot = idx;
-        this.promptShootDeploy();
-      }
-    };
-  });
-
-  this._shootSelectedDid = () => selectedDid;
 };
 
 game.clearShootDeploy = function() {
@@ -4325,8 +4290,8 @@ game.confirmShootDeploy = function() {
   const allPlaced = pool.every(d => usedIds.has(d.id));
   const keeperOk = (p !== sp.defense) || sp.keeperSlot >= 0;
 
-  if (!allPlaced) { alert('请将所有骰子都分配到区域！'); return; }
-  if (!keeperOk) { alert('防守方必须放置守门员！'); return; }
+  if (!allPlaced) { this.showToast('请将所有骰子都分配到区域！'); return; }
+  if (!keeperOk) { this.showToast('防守方必须放置守门员！'); return; }
 
   this.shootDeployIdx++;
   if (this.shootDeployIdx < this.shootDeployOrder.length) {
@@ -4557,6 +4522,7 @@ game._doKeeperKick = function(defense, returnToZone, diceToPlace) {
 };
 
 game.finishShootout = function(goalSuccess) {
+  if (!this._modalHtml) return;
   this.hideModal();
   const sp = this.shootPhase;
 
@@ -4642,6 +4608,7 @@ game._endByTime = function() {
 };
 
 game._startGoldenGoal = function() {
+  if (!this._modalHtml) return;
   this.hideModal();
   this.beginRound();
 };
@@ -4706,10 +4673,9 @@ game.renderAll = function() {
     body.classList.add('playing');
     mainBtn.textContent = '🔄 重新开始';
     mainBtn.onclick = () => {
-      if (confirm('确定要放弃当前对局，重新开始吗？')) {
-        this.hideModal();
-        this.openSetup();
-      }
+      this.hideModal();
+      this.openSetup();
+      this.showToast('已重新开始');
     };
     phaseBar.classList.remove('ready');
     phaseBar.onclick = null;
@@ -4887,8 +4853,7 @@ game.makeDieElement = function(die, showValue, zoneIdx) {
     el.classList.add('clickable');
     el.onclick = () => {
       if (die.lockedByTackle) { this.showToast('🔒 该骰子被【一盯一】锁定，本回合不可重投'); return; }
-      die.locked = !die.locked;
-      this.renderAll();
+      game._toggleDieLock(die.id);
     };
   }
   el.dataset.id = die.id;
@@ -4970,6 +4935,317 @@ game.addLog = function(msg, type = '') {
     if (e.target.closest && e.target.closest('.tech-skill[data-tip-name]')) tip.style.display = 'none';
   });
 })();
+
+/* =========================================================================
+   联机（房主权威中继）—— 骰动绿茵
+   房主跑规则；客人只转发手势并 apply 快照。turn 由服务端校验兜底。
+   ========================================================================= */
+var relay = null, relayUI = null, relaySide = null, relayConnected = false, relayWaiting = true;
+var _logRendered = 0;
+
+var ONLINE_ENTRY = new Set([
+  '_formSelectDie','placeSelectedDie','confirmFormation','randomFormation','resetFormation',
+  '_toggleDieLock','_doFreeReRoll','_doPaidReRoll','_finishPlayerRoll',
+  '_chooseLongShot','_applyBlueAdjust','_applyTackle','_applyGreenCancel','_applyRedCancel',
+  'buySkill','finishUpgrade',
+  '_moveSelectDie','tryMoveDie','endPlayerMovement','undoMovement','forceBuyMove','_skipEngineFollow','_applyEngineFollow',
+  '_shootSelectDie','_shootClickSlot','confirmShootDeploy','clearShootDeploy',
+  'continueRound','finishShootout','_startGoldenGoal','newGame'
+]);
+
+function onlineMode(){ return !!(relay && relaySide); }
+function isHost(){ return relaySide === 'blue'; }
+function localPlayer(){ return isHost() ? PLAYER_A : PLAYER_B; }
+function relayReady(){ return !!(relayConnected && !relayWaiting); }
+
+function localActor(){
+  if (game.state === 'formation') return game.formingPlayer;
+  if (game._zonePanelHtml) return game._zonePanelFor;
+  if (game._rollPanelVisible) return game.rollState && game.rollState.currentPlayer;
+  if (game.currentPhase === 'upgrade') return game._upgradePlayer;
+  if (game.state === 'shootout') return game.shootDeployOrder[game.shootDeployIdx];
+  return null; // 信息弹窗：双方皆可
+}
+function relayTurnOf(){
+  var a = localActor();
+  if (a === PLAYER_A) return 'blue';
+  if (a === PLAYER_B) return 'red';
+  return null;
+}
+function isLocalTurn(){
+  var a = localActor();
+  if (a === null) return true;
+  if (a !== localPlayer()) return false;
+  if (isHost()) return true;       // 房主等待中也可走（客人加入即拿最新快照）
+  return relayReady();             // 客人需连接就绪
+}
+
+/* ---------- 序列化 / 反序列化 ---------- */
+function _cloneVal(v){
+  if (v instanceof Set) return { __set__: true, v: Array.from(v) };
+  if (Array.isArray(v)) return v.map(_cloneVal);
+  if (v && typeof v === 'object'){
+    var o = {};
+    for (var k in v){
+      if (Object.prototype.hasOwnProperty.call(v, k)){
+        var val = v[k];
+        if (typeof val !== 'function') o[k] = _cloneVal(val);
+      }
+    }
+    return o;
+  }
+  return v;
+}
+function _restoreVal(v){
+  if (v && v.__set__) return new Set(v.v);
+  if (Array.isArray(v)) return v.map(_restoreVal);
+  if (v && typeof v === 'object'){ var o = {}; for (var k in v) o[k] = _restoreVal(v[k]); return o; }
+  return v;
+}
+function serializeGame(){
+  var s = {};
+  for (var k in game){
+    if (Object.prototype.hasOwnProperty.call(game, k)){
+      var v = game[k];
+      if (typeof v !== 'function' && k !== 'humanPlayer' && k !== 'aiPlayer') s[k] = _cloneVal(v);
+    }
+  }
+  // 限制快照中的日志条数：长对局日志会持续增长，截到最近 100 条避免快照逼近 16KB 上限被 ws 切断
+  if (Array.isArray(s.log) && s.log.length > 100) s.log = s.log.slice(-100);
+  return s;
+}
+function syncLogDOM(){
+  var area = document.getElementById('log-area');
+  if (!area || !Array.isArray(game.log)) return;
+  if (game.log.length < _logRendered){ area.innerHTML = ''; _logRendered = 0; } // 日志被重置（新局）
+  for (var i = _logRendered; i < game.log.length; i++){
+    var e = document.createElement('div');
+    e.className = 'log-entry ' + (game.log[i].type || '');
+    e.textContent = '[' + (game.log[i].time || '') + '] ' + game.log[i].msg;
+    area.appendChild(e);
+  }
+  _logRendered = game.log.length;
+  area.scrollTop = area.scrollHeight;
+}
+function applySnapshot(s){
+  var state = s && s.state ? s.state : s;
+  for (var k in game){
+    if (Object.prototype.hasOwnProperty.call(game, k) && typeof game[k] !== 'function'
+        && k !== 'humanPlayer' && k !== 'aiPlayer'){
+      delete game[k];
+    }
+  }
+  for (var k2 in state){ game[k2] = _restoreVal(state[k2]); }
+  game.renderAll();
+  if (game._modalHtml){
+    var actor = game._modalFor;
+    if (actor === null || actor === localPlayer()) game.showModal(game._modalHtml);
+    else game.hideModal();
+  } else {
+    game.hideModal();
+  }
+}
+function broadcast(){
+  if (!relay || !relay.socket || relay.socket.readyState !== 1) return;
+  relay.sendSnapshot(serializeGame(), relayTurnOf());
+}
+
+/* ---------- UI 门控：非己方回合隐藏交互面板 + 等待遮罩 ---------- */
+function _ensureWaitOverlay(){
+  var ov = document.getElementById('online-wait-overlay');
+  if (!ov){
+    var d = document.createElement('div');
+    d.id = 'online-wait-overlay';
+    d.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:150;display:none;align-items:center;justify-content:center;';
+    d.innerHTML = '<div style="background:#1a1a2e;color:#fff;padding:24px 36px;border-radius:12px;font-size:18px;box-shadow:0 8px 30px rgba(0,0,0,0.6);">⏳ 等待对方操作…</div>';
+    document.body.appendChild(d);
+  }
+  return ov;
+}
+function onlineGatePanels(){
+  if (!onlineMode()) return;
+  var local = isLocalTurn();
+  var ov = _ensureWaitOverlay();
+  if (local){ ov.style.display = 'none'; return; }
+  ['formation-panel','move-panel'].forEach(function(id){
+    var e = document.getElementById(id);
+    if (e){ e.style.display = 'none'; e.innerHTML = ''; }
+  });
+  document.querySelectorAll('.pitch .roll-panel').forEach(function(el){ el.remove(); });
+  ov.style.display = 'flex';
+}
+function inferModalActor(){
+  if (game.state === 'formation') return game.formingPlayer;
+  if (game._zonePanelHtml) return game._zonePanelFor;
+  if (game._rollPanelVisible) return game.rollState && game.rollState.currentPlayer;
+  if (game.currentPhase === 'upgrade') return game._upgradePlayer;
+  if (game.state === 'shootout') return game.shootDeployOrder[game.shootDeployIdx];
+  return null;
+}
+
+/* ---------- 包装渲染 / 弹窗 / 日志 ---------- */
+var _origRenderAll = game.renderAll;
+game.renderAll = function(){
+  _origRenderAll.call(this);
+  if (!onlineMode()) return;
+  syncLogDOM();
+  onlineGatePanels();
+  // 联机时右上角“重新开始”走联机重开
+  var mb = document.getElementById('main-action-btn');
+  if (mb) mb.onclick = function(){ onlineRestart(); };
+  if (isHost()) broadcast();
+};
+var _origShowModal = game.showModal;
+game.showModal = function(html){
+  this._modalHtml = html;
+  this._modalFor = inferModalActor();
+  if (onlineMode() && this._modalFor !== null && this._modalFor !== localPlayer()){
+    // 对方的行动弹窗：我方只看等待遮罩
+    var ov = _ensureWaitOverlay();
+    ov.style.display = 'flex';
+    return;
+  }
+  _origShowModal.call(this, html);
+  if (onlineMode() && isHost()) broadcast();
+};
+var _origHideModal = game.hideModal;
+game.hideModal = function(){
+  this._modalHtml = null;
+  this._modalFor = null;
+  var ov = document.getElementById('online-wait-overlay');
+  if (ov) ov.style.display = 'none';
+  _origHideModal.call(this);
+};
+var _origAddLog = game.addLog;
+game.addLog = function(msg, type){
+  if (!Array.isArray(this.log)) this.log = [];
+  var time = new Date().toLocaleTimeString();
+  this.log.push({ msg: msg, type: type || '', time: time });
+  var area = document.getElementById('log-area');
+  if (area){
+    var entry = document.createElement('div');
+    entry.className = 'log-entry ' + (type || '');
+    entry.textContent = '[' + time + '] ' + msg;
+    area.appendChild(entry);
+    area.scrollTop = area.scrollHeight;
+    _logRendered = area.childNodes.length;
+  }
+};
+
+/* ---------- 闭包→方法：状态驱动的可序列化手势 ---------- */
+game._formSelectDie = function(did, curZone){
+  if (this._selectedDieId === did){ this._selectedDieId = null; }
+  else { this._selectedDieId = did; }
+  this._selectedFromZone = curZone;
+  this.renderAll();
+};
+game._toggleDieLock = function(dieId){
+  if (!this.rollState || !this.rollState.currentPlayer) return;
+  var die = this.players[this.rollState.currentPlayer].dice.find(function(x){ return x.id === dieId; });
+  if (!die) return;
+  die.locked = !die.locked;
+  this.renderAll();
+};
+game._moveSelectDie = function(did, fromZone){
+  if (this._moveSelectedDie && this._moveSelectedDie.id === did){ this._moveSelectedDie = null; }
+  else { this._moveSelectedDie = { id: did, fromZone: fromZone }; this.showToast('已选中，点击相邻金色区域移动'); }
+  this.renderAll();
+};
+game._shootSelectDie = function(did){
+  if (this._shootSelectedDid === did) this._shootSelectedDid = null;
+  else this._shootSelectedDid = did;
+  this.promptShootDeploy();
+};
+game._shootClickSlot = function(idx){
+  var p = this.shootDeployOrder[this.shootDeployIdx];
+  var sp = this.shootPhase;
+  var needKeeper = p === sp.defense && !sp.keeperAssigned;
+  var keeperPlaced = sp.keeperSlot >= 0;
+  var did = this._shootSelectedDid;
+  if (did){
+    var pool = p === sp.offense ? sp.offenseDicePool : sp.defenseDicePool;
+    var die = pool.find(function(d){ return d.id === did; });
+    if (die){
+      if (p === sp.offense) sp.slots[idx].off.push(die);
+      else sp.slots[idx].def.push(die);
+      this._shootSelectedDid = null;
+      this.promptShootDeploy();
+    }
+  } else if (needKeeper && !keeperPlaced){
+    sp.keeperSlot = idx;
+    this.promptShootDeploy();
+  }
+};
+
+/* ---------- 入口方法转发：客人不做乐观执行，房主权威执行 ---------- */
+ONLINE_ENTRY.forEach(function(m){
+  var orig = game[m];
+  if (typeof orig !== 'function') return;
+  game[m] = function(){
+    var args = Array.prototype.slice.call(arguments);
+    if (onlineMode() && !isHost()){
+      if (!relayReady()) return; // 客人未就绪不发
+      relay.sendAction({ k: 'call', m: m, a: args });
+      return;
+    }
+    return orig.apply(this, args);
+  };
+});
+
+/* ---------- 生命周期回调 ---------- */
+function onlineOnWelcome(w){
+  relaySide = w.side; relayConnected = true; relayWaiting = !!w.waiting;
+  if (isHost()){
+    game.gameMode = 'online'; game.humanPlayer = PLAYER_A; game.aiPlayer = null;
+    game.newGame(); // 开局布阵 A，渲染后广播
+  } else if (w.snapshot){
+    applySnapshot(w.snapshot);
+  }
+}
+function onlineOnSnapshot(s){ applySnapshot(s); }
+function onlineOnAction(msg){
+  if (!isHost()) return;
+  var a = msg && msg.action;
+  if (!a) return;
+  if (a.k === 'call'){
+    var fn = game[a.m];
+    if (typeof fn === 'function'){
+      try { fn.apply(game, a.a || []); }
+      catch (e){ console.error('[dice] action error', a.m, e); game.addLog('执行出错：' + (e && e.message)); game.renderAll(); }
+    }
+  }
+}
+function onlineOnReset(){ if (isHost()) game.newGame(); }
+function onlineOnPeer(p){ relayWaiting = !!p.waiting; if (game) game.renderAll(); }
+function onlineOnClose(){ relayConnected = false; relayWaiting = true; if (game) game.renderAll(); game.showToast('连接已断开，可凭房码重连'); }
+function onlineRestart(){
+  if (!onlineMode()) return;
+  if (isHost()) game.newGame();
+  else if (relay) relay.requestReset();
+}
+function leaveOnline(){
+  if (relayUI){ try { relayUI.destroy(); } catch (e){} }
+  if (relay){ try { relay.close(); } catch (e){} }
+  relay = null; relayUI = null; relaySide = null;
+  relayConnected = false; relayWaiting = true;
+  location.reload();
+}
+function startOnlineUI(){
+  if (typeof RelayClient === 'undefined'){ game.showToast('联机需要通过部署网址打开（当前为本地文件模式）。'); return; }
+  if (relayUI){ relayUI.show(); return; }
+  game.hideModal();
+  relay = new RelayClient({ game: 'dice-football' });
+  relay.onSnapshot = onlineOnSnapshot;
+  relay.onAction = onlineOnAction;
+  relay.onReset = onlineOnReset;
+  relayUI = new RelayUI(relay, { title: '骰动绿茵 · 联机对战', onSingle: leaveOnline });
+  relayUI.onWelcome = onlineOnWelcome;
+  relayUI.onPeer = onlineOnPeer;
+  relayUI.show();
+  relayUI.onError = function(m){ game.showToast(m); };
+  relayUI.onClose = onlineOnClose;
+  relay.tryRestore();
+}
 
 // === 初始渲染 ===
 game.renderAll();
