@@ -3476,7 +3476,6 @@ game.comboDesc = function(c) {
 };
 
 game.continueRound = function() {
-  if (!this._modalHtml) return;
   this.hideModal();
   this.currentPhase = 'ball_advance';
   // 阶段2：球权转移（已处理）与推进
@@ -4522,7 +4521,6 @@ game._doKeeperKick = function(defense, returnToZone, diceToPlace) {
 };
 
 game.finishShootout = function(goalSuccess) {
-  if (!this._modalHtml) return;
   this.hideModal();
   const sp = this.shootPhase;
 
@@ -4608,7 +4606,6 @@ game._endByTime = function() {
 };
 
 game._startGoldenGoal = function() {
-  if (!this._modalHtml) return;
   this.hideModal();
   this.beginRound();
 };
