@@ -1494,7 +1494,7 @@ select { font: inherit; padding: 8px 12px; border-radius: 10px; border: 1px soli
     <p class="tip">AI 数量为 0 时由多位玩家同屏轮流操作（热座模式）。提示：2–3 人局需要 6 张计分卡触发终局，4–5 人局需要 5 张。</p>
     <div class="row" style="margin-top:14px;border-top:1px solid #ddd;padding-top:12px;flex-wrap:wrap">
       <button class="primary" id="btn-online">联网对战</button>
-      <span class="tip">与朋友各开一个浏览器，建房 / 加房即可联机对战（固定 2 人、无 AI）。</span>
+      <span class="tip">联机支持 2–5 人同房；房主可添加若干 AI，凑齐后点“开始对局”。</span>
     </div>
   </section>
 
@@ -1713,6 +1713,7 @@ function humanCount(){
 }
 
 function newGame(n,aiCount){
+  n=Math.max(2,Math.min(5,n||2));
   if(aiCount===undefined) aiCount=n-1;
   aiCount=Math.max(0,Math.min(n-1,aiCount|0));
   var humans=n-aiCount;
@@ -2297,6 +2298,11 @@ document.addEventListener('click',function(e){
 function handleAct(act,el){
   if (typeof onlineMode!=='undefined' && onlineMode && onlineMode() && (act==='again'||act==='newgame')){ onlineRestart(); return; }
   if(act==='start'){
+    if(typeof onlineMode==='function' && onlineMode()){
+      if(isHost() && relay){ relay.sendStart(parseInt($('#acount').value,10)||0); }
+      else toast('等待房主开始对局');
+      return;
+    }
     var n=parseInt($('#pcount').value,10);
     var ai=parseInt($('#acount').value,10);
     if(isNaN(ai)) ai=n-1;
@@ -2642,11 +2648,12 @@ syncAIOptions();
    联机（房主权威中继）
    ========================================================================= */
 var relay=null, relayUI=null, relaySide=null, relayConnected=false, relayWaiting=true;
+var relaySeat=null, relayGameSeat=0, relayStarted=false, relayCfg=null;
 function onlineMode(){ return !!(relay && relaySide); }
-function isHost(){ return relaySide==='blue'; }
-function localSeat(){ return isHost()?0:1; }
-function relayReady(){ return !!(relayConnected && !relayWaiting); }
-function relayTurnOf(){ return (G && G.cur===0)?'blue':'red'; }
+function isHost(){ return relayGameSeat===0; }
+function localSeat(){ return relayGameSeat; }
+function relayReady(){ return !!(relayConnected && relayStarted); }
+function relayTurnOf(){ return G ? G.cur : null; }
 
 function doDiscard(di){
   var p=G.players[G.cur];
@@ -2675,8 +2682,9 @@ var _origIHT=isHumanTurn;
 isHumanTurn=function(){
   if(onlineMode()){
     if(!G || G.over || G.phase==='over') return false;
+    if(!relayStarted) return false;              // 房主未开始对局
     if(G.cur!==localSeat()) return false;        // 非己方回合
-    if(!isHost() && !relayReady()) return false; // 客人需房主在线；房主可先走
+    if(!isHost() && !relayReady()) return false; // 客人需房主在线
     return true;
   }
   return _origIHT();
@@ -2729,17 +2737,41 @@ function applySnapshot(s){
 
 /* ---- 生命周期 ---- */
 function onlineOnWelcome(w){
-  relaySide=w.side; relayConnected=true; relayWaiting=!!w.waiting;
-  if(isHost()){
-    var needsNew = !G || G.players.length!==2 || G.players.some(function(p){return p.ai;});
-    if(needsNew){ startGame(2,0); }
-    else { relay.sendSnapshot(clone(G), relayTurnOf()); }
-  } else if(w.snapshot){
-    applySnapshot({state:w.snapshot});
+  relaySide=w.side; relaySeat=w.seat;
+  relayGameSeat=(typeof w.gameSeat==='number')?w.gameSeat:0;
+  relayConnected=true; relayWaiting=!!w.waiting; relayStarted=!!w.started;
+  if(relayStarted){
+    relayCfg={total:Math.min(5,(w.activeCount||1)+(w.aiCount||0)), aiCount:Math.min(w.aiCount||0,Math.max(0,5-(w.activeCount||1)))};
+    if(isHost()){
+      if(!G || !G.players || G.players.length!==relayCfg.total){
+        startGame(relayCfg.total, relayCfg.aiCount);
+      } else {
+        relay.sendSnapshot(clone(G), relayTurnOf());
+      }
+    } else if(w.snapshot){
+      applySnapshot({state:w.snapshot});
+    } else {
+      $('#setup').classList.add('hidden');
+      $('#game').classList.remove('hidden');
+      renderAll();
+    }
   } else {
-    $('#setup').classList.add('hidden');
-    $('#game').classList.remove('hidden');
-    renderAll();
+    $('#game').classList.add('hidden');
+    $('#over').classList.add('hidden');
+    $('#setup').classList.remove('hidden');
+    $('#status').textContent = isHost()
+      ? '房间已创建，等待其他玩家加入后点开始游戏'
+      : '已加入房间，等待房主开始对局…';
+  }
+}
+function onlineOnStarted(m){
+  relayStarted=true; relayWaiting=false;
+  if(m.gameSeats && m.gameSeats[relaySeat]!==undefined) relayGameSeat=m.gameSeats[relaySeat];
+  relayCfg={total:Math.min(5,(m.activeCount||1)+(m.aiCount||0)), aiCount:Math.min(m.aiCount||0,Math.max(0,5-(m.activeCount||1)))};
+  if(isHost()){
+    startGame(relayCfg.total, relayCfg.aiCount);
+  } else {
+    toast('对局开始，等待房主同步…');
   }
 }
 function onlineOnSnapshot(s){ applySnapshot(s); }
@@ -2749,11 +2781,16 @@ function onlineOnAction(msg){
   if(a && a.k==='discard'){ doDiscard(a.i); }
   else { doHuman(a); }
 }
-function onlineOnReset(){ if(isHost()) startGame(2,0); }
-function onlineOnPeer(p){ relayWaiting=!!p.waiting; if(G) renderAll(); }
+function onlineOnReset(){ if(isHost() && relayCfg) startGame(relayCfg.total, relayCfg.aiCount); }
+function onlineOnPeer(p){
+  relayWaiting=!!p.waiting;
+  if(p.started) relayStarted=true;
+  if(G) renderAll();
+}
 function onlineOnClose(){ relayConnected=false; relayWaiting=true; if(G) renderAll(); toast('连接已断开，可凭房码重连'); }
 function onlineRestart(){
-  if(isHost()) startGame(2,0);
+  if(!relayCfg) return;
+  if(isHost()) startGame(relayCfg.total, relayCfg.aiCount);
   else if(relay) relay.requestReset();
 }
 function leaveOnline(){
@@ -2761,6 +2798,7 @@ function leaveOnline(){
   if(relay){ try{ relay.close(); }catch(e){} }
   clearTimeout(aiTimer);
   relay=null; relayUI=null; relaySide=null;
+  relaySeat=null; relayGameSeat=0; relayStarted=false; relayCfg=null;
   relayConnected=false; relayWaiting=true;
   G=null; modal=null;
   $('#game').classList.add('hidden');
@@ -2777,8 +2815,9 @@ function startOnlineUI(){
   relay.onSnapshot=onlineOnSnapshot;
   relay.onAction=onlineOnAction;
   relay.onReset=onlineOnReset;
-  relayUI=new RelayUI(relay,{title:'香料之路 · 联机对战',onSingle:startSingle});
+  relayUI=new RelayUI(relay,{title:'香料之路 · 联机对战',onSingle:startSingle,allowStart:true,minPlayers:2,maxPlayers:5,maxTotal:5});
   relayUI.onWelcome=onlineOnWelcome;
+  relayUI.onStarted=onlineOnStarted;
   relayUI.onPeer=onlineOnPeer;
   relayUI.show();
   relayUI.onError=function(m){ toast(m); };

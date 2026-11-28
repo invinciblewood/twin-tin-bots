@@ -3528,6 +3528,13 @@ game.promptUpgrade = function(pOverride) {
     return;
   }
 
+  // AI 的升级由 AI 自己决定，不再弹给人类
+  if (this.gameMode === 'pve' && loser === this.aiPlayer) {
+    this.addLog(`🤖 AI(${loser}) 正在决定科技升级…`, 'info');
+    setTimeout(() => this._aiUpgrade(loser, participantSpecials), 700);
+    return;
+  }
+
   let html = `<h2>🔬 科技升级 - ${loser}</h2>`;
   const seqInfo = (this._upgradeSeq && this._upgradeSeq.length > 1)
     ? `<p class="hint">双败升级：第 ${this._upgradeIdx + 1} / ${this._upgradeSeq.length} 位</p>` : '';
@@ -3574,6 +3581,39 @@ game.finishUpgrade = function() {
   } else {
     this.promptMovement();
   }
+};
+
+// AI 自动决定 VP 升级：只买本轮可升、买得起且仍留 1 VP 机动的最贵技能
+game._aiUpgrade = function(p, participantSpecials) {
+  if (this.currentPhase !== 'upgrade') return;
+  const player = this.players[p];
+  const typeOrder = { red: 0, blue: 1, green: 2 };
+  const pool = [];
+  ['red', 'blue', 'green'].forEach(t => {
+    if (!participantSpecials.includes(t)) return;
+    TECH_SKILLS[t].forEach((sk, i) => {
+      if (!player.tech[t][i] && player.vp >= sk.cost) pool.push({ t, i, sk });
+    });
+  });
+  const reserve = 1; // 留 1 VP 用于场上重投 / 追跑
+  const affordable = pool.filter(x => player.vp - x.sk.cost >= reserve);
+  affordable.sort((a, b) => (b.sk.cost - a.sk.cost) || (typeOrder[a.t] - typeOrder[b.t]) || (a.i - b.i));
+  const pick = affordable[0];
+  if (!pick) {
+    this.addLog(`🤖 AI(${p}) 决定保留 VP，本轮不升级。`, 'info');
+    this.finishUpgrade();
+    return;
+  }
+  const before = player.vp;
+  player.vp -= pick.sk.cost;
+  player.tech[pick.t][pick.i] = true;
+  this.addLog(`✨ AI(${p}) 自行解锁【${pick.sk.name}】！（${before} → ${player.vp} VP）`, 'win');
+  const totalOwned = ['red', 'blue', 'green'].reduce((sum, t) => sum + player.tech[t].filter(Boolean).length, 0);
+  if (totalOwned >= 6) {
+    this.addLog(`🏆 AI(${p}) 科技满载！触发终局条件B！`, 'win');
+    this.gameOverPending = p;
+  }
+  setTimeout(() => this._aiUpgrade(p, participantSpecials), 500);
 };
 
 game.buySkill = function(p, type, idx) {
@@ -5056,6 +5096,7 @@ function _ensureWaitOverlay(){
     d.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:150;display:none;align-items:center;justify-content:center;';
     d.innerHTML = '<div style="background:#1a1a2e;color:#fff;padding:24px 36px;border-radius:12px;font-size:18px;box-shadow:0 8px 30px rgba(0,0,0,0.6);">⏳ 等待对方操作…</div>';
     document.body.appendChild(d);
+    ov = d;
   }
   return ov;
 }

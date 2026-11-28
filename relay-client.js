@@ -4,20 +4,25 @@
  *
  * 用法：
  *   const client = new RelayClient({ game: 'my-game' });
- *   client.onWelcome = w => { ... };        // {room, game, side, snapshot, turn, waiting, logs}
+ *   client.onWelcome = w => { ... };        // {room, game, seat, side, capacity, started,
+ *                                           //  activeCount, aiCount, occupied, gameSeat,
+ *                                           //  snapshot, turn, waiting, logs}
+ *   client.onStarted = m => { ... };        // {activeCount, aiCount, occupied, gameSeats, seat, gameSeat}
  *   client.onSnapshot = s => { ... };       // {state, turn}
- *   client.onAction   = m => { ... };       // {action, from}   (仅房主会收到)
- *   client.onPeer     = p => { ... };       // {side, connected, waiting}
+ *   client.onAction   = m => { ... };       // {action, from, seat, gameSeat}  (仅房主会收到)
+ *   client.onPeer     = p => { ... };       // {seat, side, connected, waiting, capacity, started,
+ *                                           //  activeCount, aiCount, occupied}
  *   client.onError    = msg => { ... };
  *   client.onClose    = () => { ... };
- *   client.create();                        // 建房
- *   client.join(roomCode);                  // 加房
+ *   client.create(4);                       // 建房（可指定人数 2–6）
+ *   client.join(roomCode, seat);            // 加房 / 按座位重连
+ *   client.sendStart(aiCount);              // 房主开始对局
  *   client.sendAction(action);              // 客人发送操作
- *   client.sendSnapshot(state, turn);       // 房主广播快照
+ *   client.sendSnapshot(state, turn);       // 房主广播快照（turn 可为座位号或 blue/red）
  *   client.requestReset();                  // 请求重开（转发房主）
- *   client.reconnect();                     // 用原房码 + 原方重连
+ *   client.reconnect();                     // 用原房码 + 原座位重连
  *
- * 方映射：blue = 房主 / 先手；red = 客人 / 后手。游戏端自行映射到游戏内方。
+ * 座位：0 = 房主 / 先手；1..5 = 其他玩家。2 人房沿用 blue/red 兼容旧游戏。
  * ============================================================ */
 (function (global) {
   const STORAGE_PREFIX = 'relay:';
@@ -29,12 +34,20 @@
       this.autoReconnect = opts.autoReconnect !== false; // 刷新/瞬断后尝试恢复
       this.socket = null;
       this.room = null;
+      this.seat = null;
       this.side = null;
+      this.capacity = 2;
+      this.started = false;
+      this.occupied = [];
+      this.activeCount = 0;
+      this.aiCount = 0;
+      this.gameSeat = 0;
       this._manualClose = false;
       this._openQueue = [];
       this._storageKey = STORAGE_PREFIX + (this.game || 'default');
       // 事件钩子（由使用方赋值）
       this.onWelcome = null;
+      this.onStarted = null;
       this.onSnapshot = null;
       this.onAction = null;
       this.onPeer = null;
@@ -56,7 +69,9 @@
 
     _persist() {
       try {
-        sessionStorage.setItem(this._storageKey, JSON.stringify({ room: this.room, side: this.side }));
+        sessionStorage.setItem(this._storageKey, JSON.stringify({
+          room: this.room, seat: this.seat, side: this.side
+        }));
       } catch (_) {}
     }
     _clearPersist() {
@@ -67,9 +82,9 @@
       if (!this.autoReconnect) return false;
       let saved = null;
       try { saved = JSON.parse(sessionStorage.getItem(this._storageKey) || 'null'); } catch (_) {}
-      if (saved && saved.room && saved.side) {
+      if (saved && saved.room) {
         this.room = saved.room;
-        this.side = saved.side;
+        this.seat = saved.seat === undefined ? null : saved.seat;
         this.reconnect();
         return true;
       }
@@ -121,30 +136,44 @@
     }
 
     /* ---------- 公开方法 ---------- */
-    create() {
+    create(capacity) {
       if (!this.game) { this._fire('error', '缺少游戏标识。'); return; }
       this._closeSocket(true);
-      this.room = null; this.side = null; this._clearPersist();
-      this._open(() => this._send({ type: 'create', game: this.game }));
+      this.room = null; this.seat = null; this.side = null; this.started = false;
+      this._clearPersist();
+      const cap = Number(capacity);
+      const hasCap = Number.isFinite(cap);
+      this.capacity = hasCap ? Math.max(2, Math.min(6, Math.floor(cap))) : 2;
+      this._open(() => {
+        const msg = { type: 'create', game: this.game };
+        if (hasCap) msg.capacity = this.capacity;
+        this._send(msg);
+      });
     }
 
-    join(room, side) {
+    join(room, seat) {
       const code = String(room || '').trim();
       if (!/^\d{6}$/.test(code)) { this._fire('error', '请输入完整的 6 位数字房间码。'); return; }
       this._closeSocket(true);
       this.room = code;
-      if (side) this.side = side;
+      if (seat !== undefined && seat !== null && seat !== '') this.seat = Number(seat);
       this._persist();
       this._open(() => {
         const msg = { type: 'join', room: code };
-        if (this.side) msg.side = this.side; // 重连指定原方
+        if (this.seat !== null && this.seat !== undefined && Number.isFinite(Number(this.seat))) {
+          msg.seat = Number(this.seat);
+        }
         this._send(msg);
       });
     }
 
     reconnect() {
       if (!this.room) { this._fire('error', '没有可重连的房间。'); return; }
-      this.join(this.room, this.side || undefined);
+      this.join(this.room, this.seat === null ? undefined : this.seat);
+    }
+
+    sendStart(aiCount) {
+      this._send({ type: 'start', aiCount: Number(aiCount) || 0 });
     }
 
     sendAction(action) {
@@ -162,7 +191,7 @@
     close() {
       this._manualClose = true;
       this._closeSocket(false);
-      this.room = null; this.side = null;
+      this.room = null; this.seat = null; this.side = null; this.started = false;
       this._clearPersist();
     }
 
@@ -179,10 +208,27 @@
       switch (msg.type) {
         case 'welcome':
           if (msg.room) this.room = msg.room;
+          if (msg.seat !== undefined) this.seat = msg.seat;
           if (msg.side) this.side = msg.side;
+          if (msg.capacity !== undefined) this.capacity = msg.capacity;
+          this.started = !!msg.started;
+          this.occupied = Array.isArray(msg.occupied) ? msg.occupied.slice() : this.occupied;
+          this.activeCount = msg.activeCount || 0;
+          this.aiCount = msg.aiCount || 0;
+          this.gameSeat = (typeof msg.gameSeat === 'number') ? msg.gameSeat : this._seatFallback();
           this._persist();
           this._fire('welcome', msg);
           if (Array.isArray(msg.logs)) msg.logs.forEach(l => this._fire('log', l));
+          break;
+        case 'started':
+          this.started = true;
+          if (typeof msg.activeCount === 'number') this.activeCount = msg.activeCount;
+          if (typeof msg.aiCount === 'number') this.aiCount = msg.aiCount;
+          if (Array.isArray(msg.occupied)) this.occupied = msg.occupied.slice();
+          if (msg.gameSeats && this.seat !== null && msg.gameSeats[this.seat] !== undefined) {
+            this.gameSeat = msg.gameSeats[this.seat];
+          }
+          this._fire('started', msg);
           break;
         case 'snapshot':
           this._fire('snapshot', msg);
@@ -191,6 +237,9 @@
           this._fire('action', msg);
           break;
         case 'peer':
+          if (msg.started) this.started = true;
+          if (Array.isArray(msg.occupied)) this.occupied = msg.occupied.slice();
+          if (typeof msg.capacity === 'number') this.capacity = msg.capacity;
           this._fire('peer', msg);
           break;
         case 'log':
@@ -205,6 +254,11 @@
         default:
           break;
       }
+    }
+
+    _seatFallback() {
+      const index = this.occupied.indexOf(this.seat);
+      return index >= 0 ? index : 0;
     }
 
     _fire(name, payload) {
@@ -227,13 +281,18 @@
     .relay-row{display:flex;gap:8px;margin:10px 0;align-items:center;flex-wrap:wrap;}
     .relay-row label{font-size:14px;color:#555;}
     .relay-input{font-size:22px;letter-spacing:6px;text-align:center;padding:8px 10px;width:150px;border:1px solid #bbb;border-radius:8px;font-family:monospace;}
+    .relay-select{font-size:14px;padding:6px 8px;border:1px solid #bbb;border-radius:8px;background:#fff;color:#222;}
     .relay-btn{cursor:pointer;border:none;border-radius:8px;padding:9px 16px;font-size:14px;background:#2f6fed;color:#fff;}
     .relay-btn.secondary{background:#6b7280;}
     .relay-btn:disabled{opacity:.5;cursor:not-allowed;}
     .relay-status{margin-top:10px;font-size:13px;color:#555;min-height:18px;}
     .relay-status.bad{color:#c0392b;}
     .relay-status.good{color:#1e7e34;}
-    .relay-bar{position:fixed;top:8px;right:8px;z-index:99998;background:rgba(20,20,20,.82);color:#eee;border-radius:10px;padding:8px 12px;font:13px/1.5 system-ui,"Microsoft YaHei",sans-serif;max-width:280px;display:none;}
+    .relay-roomcode{font-size:14px;color:#444;margin:2px 0 8px;}
+    .relay-roomcode b{font-family:monospace;font-size:22px;letter-spacing:3px;color:#111;}
+    .relay-roominfo{font-size:13px;color:#555;margin-bottom:6px;}
+    .relay-view[hidden]{display:none !important;}
+    .relay-bar{position:fixed;top:8px;right:8px;z-index:99998;background:rgba(20,20,20,.82);color:#eee;border-radius:10px;padding:8px 12px;font:13px/1.5 system-ui,"Microsoft YaHei",sans-serif;max-width:300px;display:none;}
     .relay-bar.show{display:block;}
     .relay-bar .rc{font-family:monospace;font-size:16px;letter-spacing:2px;}
     .relay-bar .rs{margin-top:3px;}
@@ -247,9 +306,18 @@
       opts = opts || {};
       this.client = client;
       this.title = opts.title || '联机对战';
-      this.onSingle = opts.onSingle || null;   // 点“单机”回调
+      this.onSingle = opts.onSingle || null;   // 点“单机/退出房间”回调
+      this.allowStart = !!opts.allowStart;     // 是否由房主手动开始对局
+      this.minPlayers = Math.max(2, Number(opts.minPlayers) || 2);
+      this.maxPlayers = Math.max(this.minPlayers, Math.min(6, Number(opts.maxPlayers) || 2));
+      this.maxTotal = Math.max(this.maxPlayers, Math.min(6, Number(opts.maxTotal) || this.maxPlayers));
       this.container = opts.container || document.body;
       this._built = false;
+      this._extWelcome = null;
+      this._extPeer = null;
+      this._extStarted = null;
+      this._extError = null;
+      this._extClose = null;
     }
 
     _ensureStyle() {
@@ -263,19 +331,41 @@
     _build() {
       if (this._built) return;
       this._ensureStyle();
+      const capOptions = [];
+      for (let i = this.minPlayers; i <= this.maxPlayers; i++) {
+        capOptions.push(`<option value="${i}"${i === this.minPlayers ? ' selected' : ''}>${i} 人</option>`);
+      }
+      const capRow = this.maxPlayers > this.minPlayers
+        ? `<div class="relay-row relay-caprow"><label>房间人数</label><select class="relay-select relay-cap">${capOptions.join('')}</select></div>`
+        : '';
       const ov = document.createElement('div');
       ov.className = 'relay-overlay';
       ov.innerHTML = `
         <div class="relay-modal">
           <h3>${this.title}</h3>
-          <div class="relay-row">
-            <label>房间码</label>
-            <input class="relay-input" inputmode="numeric" maxlength="6" placeholder="000000">
+          <div class="relay-view relay-lobby">
+            ${capRow}
+            <div class="relay-row">
+              <label>房间码</label>
+              <input class="relay-input" inputmode="numeric" maxlength="6" placeholder="000000">
+            </div>
+            <div class="relay-row">
+              <button class="relay-btn relay-create">创建房间</button>
+              <button class="relay-btn secondary relay-join">加入房间</button>
+              <button class="relay-btn secondary relay-single" style="background:#9ca3af;">单机</button>
+            </div>
           </div>
-          <div class="relay-row">
-            <button class="relay-btn relay-create">创建房间</button>
-            <button class="relay-btn secondary relay-join">加入房间</button>
-            <button class="relay-btn secondary relay-single" style="background:#9ca3af;">单机</button>
+          <div class="relay-view relay-room" hidden>
+            <div class="relay-roomcode">房间码 <b class="rr-code">------</b></div>
+            <div class="relay-roominfo">—</div>
+            <div class="relay-row relay-airow">
+              <label>AI 玩家</label>
+              <select class="relay-select relay-ai"></select>
+            </div>
+            <div class="relay-row">
+              <button class="relay-btn relay-start">开始对局</button>
+              <button class="relay-btn secondary relay-leave">退出房间</button>
+            </div>
           </div>
           <div class="relay-status"></div>
         </div>`;
@@ -286,6 +376,15 @@
       this.btnCreate = ov.querySelector('.relay-create');
       this.btnJoin = ov.querySelector('.relay-join');
       this.btnSingle = ov.querySelector('.relay-single');
+      this.lobbyView = ov.querySelector('.relay-lobby');
+      this.roomView = ov.querySelector('.relay-room');
+      this.rrCode = ov.querySelector('.rr-code');
+      this.rrInfo = ov.querySelector('.relay-roominfo');
+      this.aiRow = ov.querySelector('.relay-airow');
+      this.aiSelect = ov.querySelector('.relay-ai');
+      this.btnStart = ov.querySelector('.relay-start');
+      this.btnLeave = ov.querySelector('.relay-leave');
+      this.capSelect = ov.querySelector('.relay-cap');
 
       // 状态栏
       const bar = document.createElement('div');
@@ -307,14 +406,32 @@
       this.btnCreate.addEventListener('click', () => this._doCreate());
       this.btnJoin.addEventListener('click', () => this._doJoin());
       this.btnSingle.addEventListener('click', () => { this.hide(); if (this.onSingle) this.onSingle(); });
+      this.btnStart.addEventListener('click', () => {
+        const total = (this.client.occupied || []).length + (Number(this.aiSelect.value) || 0);
+        if (total < 2) { this._setStatus('至少需要 2 名玩家（真人或 AI）。', 'bad'); return; }
+        this.btnStart.disabled = true;
+        this._setStatus('正在开始对局…');
+        this.client.sendStart(Number(this.aiSelect.value) || 0);
+      });
+      this.btnLeave.addEventListener('click', () => this._leaveRoom());
       this.barReconnect.addEventListener('click', () => this.client.reconnect());
 
-      // 绑定客户端钩子（包装：保留外部也可设置）
+      // 绑定客户端钩子（内部处理后再转发给外部）
       const c = this.client;
-      c.onWelcome = w => this._onWelcome(w);
-      c.onPeer = p => this._onPeer(p);
-      c.onError = m => this._setStatus(m, 'bad');
-      c.onClose = () => { this._setBarState('连接已断开，点击重连', 'bad'); };
+      c.onWelcome = w => { this._onWelcome(w); if (this._extWelcome) this._extWelcome(w); };
+      c.onPeer = p => { this._onPeer(p); if (this._extPeer) this._extPeer(p); };
+      c.onStarted = m => { this._onStarted(m); if (this._extStarted) this._extStarted(m); };
+      c.onError = m => {
+        this._setStatus(m, 'bad');
+        if (this.btnCreate) this.btnCreate.disabled = false;
+        if (this.btnJoin) this.btnJoin.disabled = false;
+        if (this.btnStart) this.btnStart.disabled = false;
+        if (this._extError) this._extError(m);
+      };
+      c.onClose = () => {
+        this._setBarState('连接已断开，点击重连', 'bad');
+        if (this._extClose) this._extClose();
+      };
       c.onSnapshot = c.onSnapshot || null; // 游戏端会覆盖
       c.onAction = c.onAction || null;
 
@@ -326,8 +443,29 @@
       this._built = true;
     }
 
-    show() { this._build(); this.overlay.classList.add('show'); }
-    hide() { this._build(); this.overlay.classList.remove('show'); this.input.value = ''; }
+    show() {
+      this._build();
+      if (this.client.room) {
+        if (this.client.started) { this.bar.classList.add('show'); return; }
+        if (this.allowStart) {
+          this._openRoomView({
+            room: this.client.room,
+            occupied: this.client.occupied,
+            capacity: this.client.capacity
+          });
+          return;
+        }
+      }
+      this.lobbyView.hidden = false;
+      this.roomView.hidden = true;
+      this.overlay.classList.add('show');
+    }
+
+    hide() {
+      this._build();
+      this.overlay.classList.remove('show');
+      this.input.value = '';
+    }
 
     _setStatus(text, kind) {
       this._build();
@@ -339,11 +477,17 @@
       this.barState.className = 'rs' + (kind ? ' ' + kind : '');
     }
 
+    _seatLabel(seat) {
+      if (seat === 0) return '房主';
+      if (typeof seat === 'number' && seat >= 0) return '玩家 ' + (seat + 1);
+      return '—';
+    }
+
     _doCreate() {
       this._build();
       this.btnCreate.disabled = true; this.btnJoin.disabled = true;
       this._setStatus('正在创建房间…');
-      this.client.create();
+      this.client.create(this.capSelect ? Number(this.capSelect.value) : undefined);
     }
     _doJoin() {
       this._build();
@@ -351,33 +495,104 @@
       if (!/^\d{6}$/.test(code)) { this._setStatus('请输入完整的 6 位数字房间码。', 'bad'); return; }
       this.btnCreate.disabled = true; this.btnJoin.disabled = true;
       this._setStatus('正在加入房间…');
+      this.client.seat = null;
       this.client.join(code);
+    }
+
+    _leaveRoom() {
+      try { this.client.close(); } catch (_) {}
+      this.overlay.classList.remove('show');
+      this.bar.classList.remove('show');
+      this.lobbyView.hidden = false;
+      this.roomView.hidden = true;
+      this._setStatus('');
+      if (this.onSingle) this.onSingle();
+    }
+
+    _openRoomView(w) {
+      this.lobbyView.hidden = true;
+      this.roomView.hidden = false;
+      this.overlay.classList.add('show');
+      this.rrCode.textContent = w.room || this.client.room || '------';
+      this._refreshRoom(w);
+    }
+
+    _refreshRoom(w) {
+      const isHost = this.client.seat === 0;
+      const occupied = (w && Array.isArray(w.occupied)) ? w.occupied : this.client.occupied;
+      const capacity = (w && w.capacity) ? w.capacity : this.client.capacity;
+      const count = occupied.length;
+      this.rrInfo.textContent = '已入座 ' + count + ' / ' + capacity + ' 人 · ' +
+        (isHost ? '你是房主，可添加 AI 并开始' : '等待房主开始对局');
+      this.aiRow.hidden = !isHost;
+      this.btnStart.hidden = !isHost;
+      this._refreshAi(count);
+    }
+
+    _refreshAi(humanCount) {
+      const maxAi = Math.max(0, this.maxTotal - Math.max(1, humanCount));
+      const prev = Number(this.aiSelect.value) || 0;
+      let html = '';
+      for (let i = 0; i <= maxAi; i++) html += '<option value="' + i + '">' + i + ' 个 AI</option>';
+      this.aiSelect.innerHTML = html;
+      this.aiSelect.value = String(Math.min(prev, maxAi));
     }
 
     _onWelcome(w) {
       this._build();
       this.bar.classList.add('show');
-      this.barCode.textContent = w.room;
-      this.barSide.textContent = w.side === 'blue' ? '房主(先手)' : '客人(后手)';
-      if (w.waiting) this._setBarState('等待对方加入…', '');
-      else this._setBarState('对方已连接', 'good');
-      this.hide();
-      // 同步外部 onWelcome（RelayUI 占用了钩子，这里转发）
-      if (typeof this._extWelcome === 'function') this._extWelcome(w);
-    }
-    _onPeer(p) {
-      this._setBarState(p.connected ? '对方已连接' : '对方已断开，可凭房码重连', p.connected ? 'good' : 'bad');
-      if (typeof this._extPeer === 'function') this._extPeer(p);
+      this.barCode.textContent = w.room || this.client.room || '------';
+      this.barSide.textContent = this._seatLabel(w.seat);
+      const started = !!w.started || this.client.started;
+      if (started) {
+        this.overlay.classList.remove('show');
+        this.roomView.hidden = true;
+        const n = w.activeCount || this.client.activeCount;
+        const ai = w.aiCount || this.client.aiCount;
+        this._setBarState('对局进行中 · ' + n + ' 人' + (ai ? ' + ' + ai + ' AI' : ''), 'good');
+      } else if (this.allowStart) {
+        this._openRoomView(w);
+      } else {
+        this.hide();
+        this._setBarState(w.waiting ? '等待对方加入…' : '对方已连接', w.waiting ? '' : 'good');
+      }
     }
 
-    // 游戏端若需要 welcome/peer，用这些 setter
+    _onStarted(m) {
+      this._build();
+      this.bar.classList.add('show');
+      this.barSide.textContent = this._seatLabel(this.client.seat);
+      const ai = m.aiCount || 0;
+      this._setBarState('对局进行中 · ' + (m.activeCount || 1) + ' 人' + (ai ? ' + ' + ai + ' AI' : ''), 'good');
+      this.overlay.classList.remove('show');
+    }
+
+    _onPeer(p) {
+      let text, kind = '';
+      if (p.connected === false) {
+        text = (p.seat === 0 ? '房主' : '有玩家') + '已断开，可凭房码重连';
+        kind = 'bad';
+      } else if (p.started || this.client.started) {
+        text = '对局进行中';
+        kind = 'good';
+      } else {
+        text = '已入座 ' + ((p.occupied || []).length) + ' 人';
+      }
+      this._setBarState(text, kind);
+      if (this.allowStart && !p.started && this.roomView && !this.roomView.hidden) {
+        this._refreshRoom(p);
+      }
+    }
+
+    // 游戏端若需要 welcome/started/peer 等，用这些 setter
     set onWelcome(fn) { this._extWelcome = fn; }
+    set onStarted(fn) { this._extStarted = fn; }
     set onPeer(fn) { this._extPeer = fn; }
-    set onError(fn) { this.client.onError = fn; }
+    set onError(fn) { this._extError = fn; }
+    set onClose(fn) { this._extClose = fn; }
     set onSnapshot(fn) { this.client.onSnapshot = fn; }
     set onAction(fn) { this.client.onAction = fn; }
     set onReset(fn) { this.client.onReset = fn; }
-    set onClose(fn) { this.client.onClose = fn; }
 
     destroy() {
       if (this.overlay) this.overlay.remove();

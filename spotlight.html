@@ -238,7 +238,7 @@ select{min-width:120px}
    <button class="primary" id="btn-single">单机开始</button>
    <button id="btn-online">联网对战</button>
   </div>
-  <div class="olsub" style="margin-top:12px">联机为 2 人对战，无 AI；房主设定获胜分数。</div>
+  <div class="olsub" style="margin-top:12px">联机支持 2–6 人；房主可添加 AI 并设定获胜分数。</div>
  </div>
 </div>
 
@@ -247,9 +247,9 @@ select{min-width:120px}
  <div class="olbox">
   <h2>单机设置</h2>
   <div class="olrow"><label>对战人数</label>
-   <select id="set-total"><option>2</option><option>3</option><option selected>4</option></select></div>
+   <select id="set-total"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option></select></div>
   <div class="olrow"><label>真人玩家数</label>
-   <select id="set-human"><option selected>1</option><option>2</option><option>3</option><option>4</option></select></div>
+   <select id="set-human"><option selected>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></div>
   <div class="olbtns"><button class="primary" id="set-start">开始</button><button id="set-cancel">取消</button></div>
  </div>
 </div>
@@ -290,7 +290,7 @@ for(let q=-R;q<=R;q++){
 
 const map=new Map(cells.map(c=>[c.key,c]));
 
-const colors=['#5fc8ef','#f28c8c','#a8d77d','#c19af2'];
+const colors=['#5fc8ef','#f28c8c','#a8d77d','#c19af2','#e8b04b','#7dd3c0'];
 
 let players=[];
 let traps=[];
@@ -375,10 +375,14 @@ function setup(opts){
  opts=opts||{};
  let total,hc,ws;
  if(opts.online){
-  total=2; hc=2; ws=opts.win;
+  total=Number(opts.total); if(!Number.isFinite(total))total=2;
+  total=Math.max(2,Math.min(6,total));
+  hc=Number(opts.human); if(!Number.isFinite(hc))hc=total;
+  hc=Math.max(1,Math.min(total,hc));
+  ws=opts.win;
  }else{
   total=Number(opts.total); if(!Number.isFinite(total))total=4;
-  total=Math.max(2,Math.min(4,total));
+  total=Math.max(2,Math.min(6,total));
   hc=Number(opts.human); if(!Number.isFinite(hc))hc=1;
   hc=Math.max(1,Math.min(total,hc));
   ws=opts.win;
@@ -388,7 +392,7 @@ function setup(opts){
  humanCount=hc;
 
  const startPos=[
-  {q:-2,r:0},{q:2,r:0},{q:0,r:-2},{q:0,r:2}
+  {q:-2,r:0},{q:2,r:0},{q:0,r:-2},{q:0,r:2},{q:2,r:-2},{q:-2,r:2}
  ];
 
  players=[];
@@ -425,7 +429,7 @@ function setup(opts){
  pendingRevive=[];
  players.forEach(p=>{p.anim=null; delete p._revivePending; delete p.command; delete p.nextExtra; delete p.nextTurn; delete p.nextFirst; delete p.outOrder;});
 
- $('modetag').textContent= onlineMode() ? '联机 2 人对战' : (hc+' 真人 vs '+(total-hc)+' AI');
+ $('modetag').textContent= onlineMode() ? ('联机 '+hc+' 人'+(total-hc?(' + '+(total-hc)+' AI'):'')) : (hc+' 真人 vs '+(total-hc)+' AI');
 
  addLog('游戏开始！聚光灯位于舞台中央。获胜分数：'+WIN_SCORE+' 分。');
  addLog('真人：'+players.filter(p=>p.isHuman).map(p=>p.name).join('、')+
@@ -446,13 +450,12 @@ function syncCommandPanel(){
  if(onlineMode()){
   const me=players[localSeat()];
   const submitted=!!(me&&me.command);
-  const opp=players[1-localSeat()];
-  const oppSubmitted=!!(opp&&opp.command);
+  const remain=players.filter(p=>p.isHuman && !p.command).length;
   const canAct=!busy && !gameover && !placing && !reviveMode && !submitted;
   $('cmdTitle').textContent = submitted ? '已锁定命令' : '你的移动命令';
   $('cmdHint').textContent = submitted
-    ? (oppSubmitted ? '双方已锁定，结算中…' : '已锁定，等待对方提交命令。')
-    : '选择移动距离与方向后锁定。联机双方同时秘密选择，收齐后统一结算。';
+    ? (remain ? ('已锁定，等待其他玩家提交命令（还剩 '+remain+' 人）。') : '全部玩家已锁定，准备结算…')
+    : '选择移动距离与方向后锁定。联机所有真人同时秘密选择，收齐后统一结算。';
   $('submit').textContent = submitted ? '已锁定' : '锁定命令并提交';
   const dis=!canAct;
   $('steps').disabled=dis;
@@ -649,7 +652,7 @@ function render(now){
   </div>`
  ).join('');
 
- const viewHuman = curHuman!==null ? curHuman : (players.find(p=>p.isHuman)?.id ?? 0);
+ const viewHuman = onlineMode() ? localSeat() : (curHuman!==null ? curHuman : (players.find(p=>p.isHuman)?.id ?? 0));
  const vp = players[viewHuman];
  const handArr = vp ? vp.hand : [];
 
@@ -1285,15 +1288,16 @@ canvas.onclick=e=>{
  );
 };
 
-/* ===== 联机中继（房主权威；turn=null 允许双方各自提交命令） ===== */
+/* ===== 联机中继（房主权威；turn=null 允许所有真人各自提交命令） ===== */
 var relay=null, relayUI=null, relaySide=null, relayConnected=false, relayWaiting=false;
+var relaySeat=null, relayGameSeat=0, relayStarted=false, onlineCfg=null;
 var placingFor=null;
 var onlineWin=6;
 
 function onlineMode(){ return !!(relay && relaySide); }
-function isHost(){ return relaySide==='blue'; }
-function localSeat(){ return isHost()?0:1; }
-function relayReady(){ return relayConnected && !relayWaiting; }
+function isHost(){ return relayGameSeat===0; }
+function localSeat(){ return relayGameSeat; }
+function relayReady(){ return relayConnected && relayStarted; }
 function sideIdOf(s){ return s==='blue'?0:1; }
 
 function snapshot(){
@@ -1362,7 +1366,13 @@ function recordAndResolve(sideId, cmd){
  curHuman=localSeat();
  syncCommandPanel(); render(performance.now());
  broadcast();
- if(players[0].command && players[1].command) runOnlineResolve();
+ if(isHost() && players.filter(x=>x.isHuman).every(x=>!!x.command)) startOnlineResolve();
+}
+function startOnlineResolve(){
+ for(const p of players){
+  if(!p.isHuman && !p.command) p.command=aiCommand(p);
+ }
+ runOnlineResolve();
 }
 
 async function runOnlineResolve(){
@@ -1429,7 +1439,7 @@ function applyRevive(sideId, q, r){
 
 function onlineOnAction(msg){
  if(!isHost()) return;
- const sideId=sideIdOf(msg.from);
+ const sideId=(typeof msg.gameSeat==='number')?msg.gameSeat:sideIdOf(msg.from);
  const a=msg.action||{};
  if(a.k==='cmd') recordAndResolve(sideId, a);
  else if(a.k==='card') applyCard(sideId, a.card);
@@ -1438,31 +1448,55 @@ function onlineOnAction(msg){
 }
 
 function onlineOnWelcome(w){
- relaySide=w.side; relayConnected=true; relayWaiting=!!w.waiting;
+ relaySide=w.side; relaySeat=w.seat;
+ relayGameSeat=(typeof w.gameSeat==='number')?w.gameSeat:0;
+ relayConnected=true; relayWaiting=!!w.waiting; relayStarted=!!w.started;
  $('startOverlay').classList.add('hidden');
  $('setupModal').classList.add('hidden');
- if(isHost()){
-  if(!players.length) setup({online:true, win:onlineWin}); else broadcast();
+ if(relayStarted){
+  onlineCfg={total:(w.activeCount||1)+(w.aiCount||0), hc:(w.activeCount||1), win:onlineWin};
+  if(isHost()){
+   if(!players.length) setup({online:true,total:onlineCfg.total,human:onlineCfg.hc,win:onlineWin});
+   else broadcast();
+  }else if(w.snapshot){
+   applySnapshot(w.snapshot);
+  }
  }else{
-  if(w.snapshot) applySnapshot(w.snapshot);
+  players=[]; render(performance.now());
+  toast('已进入房间，等待房主开始对局…');
+ }
+}
+function onlineOnStarted(m){
+ relayStarted=true; relayWaiting=false;
+ if(m.gameSeats && m.gameSeats[relaySeat]!==undefined) relayGameSeat=m.gameSeats[relaySeat];
+ onlineCfg={total:(m.activeCount||1)+(m.aiCount||0), hc:(m.activeCount||1), win:onlineWin};
+ if(isHost()){
+  setup({online:true,total:onlineCfg.total,human:onlineCfg.hc,win:onlineWin});
+ }else{
+  toast('对局开始，等待房主同步棋盘…');
  }
 }
 function onlineOnSnapshot(s){ if(!isHost()) applySnapshot(s); }
-function onlineOnReset(){ if(isHost()) setup({online:true, win:onlineWin}); }
+function onlineOnReset(){ if(isHost() && onlineCfg) setup({online:true,total:onlineCfg.total,human:onlineCfg.hc,win:onlineCfg.win}); }
 function onlineRestart(){
- if(!onlineMode()) return;
- if(isHost()) setup({online:true, win:onlineWin}); else relay.requestReset();
+ if(!onlineMode()||!onlineCfg) return;
+ if(isHost()) setup({online:true,total:onlineCfg.total,human:onlineCfg.hc,win:onlineCfg.win});
+ else relay.requestReset();
 }
 function leaveOnline(){
  if(relayUI){ try{ relayUI.destroy(); }catch(e){} }
  if(relay){ try{ relay.close(); }catch(e){} }
  relay=null; relayUI=null; relaySide=null; relayConnected=false; relayWaiting=false;
+ relaySeat=null; relayGameSeat=0; relayStarted=false; onlineCfg=null;
  placingFor=null;
  $('startOverlay').classList.remove('hidden');
  $('setupModal').classList.add('hidden');
  players=[]; render(performance.now());
 }
-function onlineOnPeer(p){ relayWaiting=!!p.waiting; relayConnected=!!p.connected; }
+function onlineOnPeer(p){
+ relayWaiting=!!p.waiting;
+ if(p.started) relayStarted=true;
+}
 function toast(msg){
  var el=document.getElementById('toast');
  if(!el){
@@ -1480,8 +1514,9 @@ function startOnlineUI(mode){
  relay.onSnapshot=onlineOnSnapshot;
  relay.onAction=onlineOnAction;
  relay.onReset=onlineOnReset;
- relayUI=new RelayUI(relay,{title:'聚光灯下 · 联机对战',onSingle:()=>leaveOnline()});
+ relayUI=new RelayUI(relay,{title:'聚光灯下 · 联机对战',onSingle:()=>leaveOnline(),allowStart:true,minPlayers:2,maxPlayers:6,maxTotal:6});
  relayUI.onWelcome=onlineOnWelcome;
+ relayUI.onStarted=onlineOnStarted;
  relayUI.onPeer=onlineOnPeer;
  relayUI.onError=function(m){ toast('联机错误：'+m); };
  relayUI.onClose=function(){ relayConnected=false; leaveOnline(); };
@@ -1499,6 +1534,11 @@ $('set-start').onclick=()=>{
  setup({total, human, win});
 };
 $('btn-online').onclick=()=>{ onlineWin=Number($('winScore').value)||6; startOnlineUI(); };
+$('set-total').onchange=()=>{
+ const t=Number($('set-total').value)||2;
+ const h=Number($('set-human').value)||1;
+ $('set-human').value=String(Math.max(1,Math.min(t,h)));
+};
 
 $('newgame').onclick=()=>{
  if(onlineMode()) onlineRestart();
