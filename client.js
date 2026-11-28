@@ -10,7 +10,8 @@ class OnlineApp {
   }
 
   start(){
-    document.getElementById('btn-single').onclick=()=>this.startSingle();
+    document.getElementById('btn-single').onclick=()=>this.startSingle(false);
+    document.getElementById('btn-hotseat').onclick=()=>this.startSingle(true);
     document.getElementById('btn-create').onclick=()=>this.connect('create');
     document.getElementById('btn-join').onclick=()=>this.connect('join');
     document.getElementById('room-input').addEventListener('input',e=>{
@@ -38,7 +39,7 @@ class OnlineApp {
     document.getElementById('room-input').disabled=disabled;
   }
 
-  startSingle(){
+  startSingle(hotseat){
     if(this.socket){ const ws=this.socket; this.socket=null; ws.close(); }
     this.game=null; this.room=null; this.side=null; this.choiceId=null;
     document.getElementById('modal-online').classList.remove('show');
@@ -47,10 +48,11 @@ class OnlineApp {
     document.getElementById('spawn-hint').classList.remove('show');
     document.querySelectorAll('.spawn-marker').forEach(el=>el.remove());
     document.getElementById('room-info').style.display='none';
-    document.getElementById('mode-info').textContent='单人对 AI · 你控制蓝方';
+    document.getElementById('mode-info').textContent=hotseat?'同屏双人 · 蓝红轮流操作':'单人对 AI · 你控制蓝方';
     document.getElementById('log').innerHTML='';
     document.getElementById('board').innerHTML='';
     const game=new Game();
+    if(hotseat) game.hotseat=true;
     this.game=game; window.GAME=game;
     game.init();
   }

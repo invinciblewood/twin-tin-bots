@@ -199,6 +199,7 @@
     <h2>选择游戏模式</h2>
     <p style="color:var(--muted);font-size:13px;line-height:1.7">在本机挑战 AI，或通过房间码与朋友进行双人实时对战。</p>
     <button class="btn primary" id="btn-single" style="width:100%;padding:11px">单人对 AI（蓝方）</button>
+    <button class="btn" id="btn-hotseat" style="width:100%;padding:11px;margin-top:8px">同屏双人（蓝红轮流操作）</button>
     <h4>双人实时联机</h4>
     <button class="btn" id="btn-create" style="width:100%;padding:10px;margin-bottom:8px">创建房间（你控制蓝方）</button>
     <div class="mod-row">
@@ -1289,7 +1290,7 @@ class UI {
     document.querySelectorAll('[data-close]').forEach(b=>b.onclick=(e)=>{ e.target.closest('.modal-bg').classList.remove('show'); });
     this.refresh();
   }
-  isHuman(owner){ return this.game.online ? owner===this.game.localOwner : owner==='blue'; }
+  isHuman(owner){ return this.game.hotseat ? true : (this.game.online ? owner===this.game.localOwner : owner==='blue'); }
 
   log(msg,cls,meta={}){
     const el=document.getElementById('log');
@@ -1531,6 +1532,7 @@ class Game {
     this.paused=false;
     this.replay={frames:[],token:0};
     this.online=false;          // 联机时红方不由 AI 接管
+    this.hotseat=false;         // 同屏双人：蓝红均为真人，轮到谁操作谁
     this.localOwner='blue';     // 当前浏览器控制的一方
     this.transport=null;        // 联机操作发送到服务端，不在本地执行规则
     this.waiting=false;
@@ -1633,11 +1635,12 @@ class Game {
     const s=this.state;
     s.turnCount++;
     this.phase='modify'; this.doubleUsedThisTurn=false;
+    if(this.hotseat) this.localOwner=s.currentPlayer;   // 同屏双人：轮到谁就把控制权交给谁
     const first=!s.players[s.currentPlayer].firstTurnDone;
     this.modsLeft = first?0:1;   // 首回合为布阵阶段，不消耗修改次数
     this.undoStack=[];
     this.ui && this.ui.refresh();
-    if(s.currentPlayer==='red' && !this.online){
+    if(s.currentPlayer==='red' && !this.online && !this.hotseat){
       // 仅人机模式由 AI 自动行动
       setTimeout(()=>this.aiTurn(), 400);
     }
