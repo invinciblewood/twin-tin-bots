@@ -56,30 +56,60 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 338px;min-height:0}
 
 /* ---------- 棋子 ---------- */
 #pieces .piece{transition:transform .3s cubic-bezier(.22,.78,.28,1);cursor:pointer;animation:pop .34s ease-out}
-#pieces .piece .token{stroke-width:1.6}
+#pieces .piece .token{stroke:rgba(255,255,255,.35);stroke-width:1.2}
 #pieces .piece .glyph{text-anchor:middle;dominant-baseline:central;font-weight:600;pointer-events:none;font-family:"Songti SC","Noto Serif SC",serif}
 #pieces .piece .halo{fill:none;stroke:transparent;stroke-width:2.4}
-#pieces .piece.owner0 .token{fill:url(#gGold);stroke:#fbe9bd}
-#pieces .piece.owner0 .glyph{fill:#38260a}
-#pieces .piece.owner1 .token{fill:url(#gBlue);stroke:#cfe9ff}
-#pieces .piece.owner1 .glyph{fill:#0a2334}
+#pieces .piece .frame{fill:none;stroke-width:2.6}
+/* 底色 = 职业属性色（与右侧符文币同色） */
+#pieces .piece.t-force .token{fill:url(#gForce)}
+#pieces .piece.t-summon .token{fill:url(#gSummon)}
+#pieces .piece.t-illusion .token{fill:url(#gIllusion)}
+#pieces .piece.t-diviner .token{fill:url(#gDiviner)}
+#pieces .piece.t-elemental .token{fill:url(#gElemental)}
+#pieces .piece.t-necro .token{fill:url(#gNecro)}
+#pieces .piece.t-scepter .token{fill:url(#gScepter)}
+#pieces .piece.t-beast .token{fill:url(#gSummon)}
+/* 字形颜色随底色明暗 */
+#pieces .piece.t-force .glyph{fill:#2a1208}
+#pieces .piece.t-summon .glyph{fill:#06260f}
+#pieces .piece.t-illusion .glyph{fill:#1d1030}
+#pieces .piece.t-diviner .glyph{fill:#06202e}
+#pieces .piece.t-elemental .glyph{fill:#3a2605}
+#pieces .piece.t-necro .glyph{fill:#14161d}
+#pieces .piece.t-scepter .glyph{fill:#38260a}
+#pieces .piece.t-beast .glyph{fill:#06260f}
+/* 外框 = 阵营色 */
+#pieces .piece.owner0 .frame{stroke:#e6c47a}
+#pieces .piece.owner1 .frame{stroke:#9ecfee}
+/* 被预言师禁锢：外圈红环 */
+#pieces .piece .lockring{fill:none;stroke:#ff3b30;stroke-width:2.4;stroke-dasharray:5 4;stroke-linecap:round;opacity:0;pointer-events:none;transition:opacity .2s}
+#pieces .piece.locked .lockring{opacity:.95;animation:lockp 2.2s ease-in-out infinite}
+@keyframes lockp{0%,100%{opacity:.5}50%{opacity:1}}
 #pieces .piece.sel .halo{stroke:#ffe9a8;filter:url(#glow)}
-#pieces .piece.sel .token{stroke-width:2.6}
+#pieces .piece.sel .frame{stroke-width:3.8}
 #pieces .piece.scepter .token{rx:0}
 #pieces .piece.scepter .halo{stroke:rgba(255,229,160,.35);stroke-width:1.4}
-#pieces .piece.mirror .token{stroke-dasharray:4 3}
-#pieces .piece.beast .token{stroke-width:1.2;opacity:.96}
+#pieces .piece.scepter .frame{stroke-width:3.2}
+#pieces .piece.mirror .frame{stroke-dasharray:4 3}
+#pieces .piece.beast .token{opacity:.96}
+#pieces .piece.beast .frame{stroke-width:2}
 #pieces .piece:hover .halo{stroke:rgba(255,225,160,.55)}
 @keyframes pop{from{opacity:0}to{opacity:1}}
 
 /* ---------- 高亮 ---------- */
 .hl{animation:hlp 1.9s ease-in-out infinite;cursor:pointer}
 @keyframes hlp{0%,100%{opacity:.55}50%{opacity:1}}
-.hl-move{fill:rgba(230,196,122,.3);stroke:#ffd98a;stroke-width:2;stroke-dasharray:4 3;filter:url(#glow)}
+.hl-move{stroke-width:2;stroke-dasharray:4 3;filter:url(#glow)}
+/* 支付类型：青绿=消耗公共骰面，琥珀=消耗符文币 */
+.hl-pay-dice{fill:rgba(98,230,200,.30);stroke:#7cf0d6}
+.hl-pay-coin{fill:rgba(255,171,92,.38);stroke:#ffcb8e}
 .hl-cap{fill:rgba(255,90,80,.32);stroke:#ff8b74;stroke-width:2.2;stroke-dasharray:4 3;filter:url(#glow)}
 .hl-skill{fill:rgba(160,130,255,.3);stroke:#c6b2ff;stroke-width:2;stroke-dasharray:4 3;filter:url(#glow)}
 .ring{fill:none;stroke:#b9a2ff;stroke-width:2;stroke-dasharray:4 4;animation:hlp 1.9s ease-in-out infinite;pointer-events:none}
 .ring-cap{stroke:#ff7a63}
+.paydot{display:inline-block;width:9px;height:9px;border-radius:50%;vertical-align:middle;margin:0 4px 1px 0}
+.paydot.pd-dice{background:#7cf0d6;box-shadow:0 0 6px rgba(124,240,214,.9)}
+.paydot.pd-coin{background:#ffcb8e;box-shadow:0 0 6px rgba(255,203,142,.9)}
 
 /* ---------- 预言师视线（一直显示） ---------- */
 #sight{pointer-events:none}
@@ -246,6 +276,11 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 338px;min-height:0}
 #piece-tip .tip-side.blue{color:#9ecfee}
 #piece-tip .tip-desc{color:#c9c1dc}
 #piece-tip .tip-desc b{color:#f0e2bd;font-weight:600}
+#piece-tip .tip-lock{
+  margin:0 0 7px;padding:5px 8px;border-radius:6px;
+  background:rgba(255,90,77,.14);border:1px solid rgba(255,90,77,.45);
+  color:#ff8f83;font-size:11.5px;font-weight:600;letter-spacing:.04em;
+}
 #piece-tip .tip-arrow{
   position:absolute;top:-6px;left:20px;width:11px;height:11px;
   background:rgba(18,14,34,.96);border-left:1px solid rgba(230,196,122,.4);border-top:1px solid rgba(230,196,122,.4);
@@ -1255,19 +1290,42 @@ main { flex: 1 1 0%; display: grid; grid-template-columns: minmax(0px, 1fr) 338p
   100% { transform: rotate(360deg); }
 }
 #pieces .piece { transition: transform 0.3s cubic-bezier(0.22, 0.78, 0.28, 1); cursor: pointer; animation: 0.34s ease-out 0s 1 normal none running pop; }
-#pieces .piece .token { stroke-width: 1.6; }
+#pieces .piece .token { stroke: rgba(255, 255, 255, 0.35); stroke-width: 1.2; }
 #pieces .piece .glyph { text-anchor: middle; dominant-baseline: central; font-weight: 600; pointer-events: none; font-family: "Songti SC", "Noto Serif SC", serif; }
 #pieces .piece .halo { fill: none; stroke: transparent; stroke-width: 2.4; }
-#pieces .piece.owner0 .token { fill: url("#gGold"); stroke: rgb(251, 233, 189); }
-#pieces .piece.owner0 .glyph { fill: rgb(56, 38, 10); }
-#pieces .piece.owner1 .token { fill: url("#gBlue"); stroke: rgb(207, 233, 255); }
-#pieces .piece.owner1 .glyph { fill: rgb(10, 35, 52); }
+#pieces .piece .frame { fill: none; stroke-width: 2.6; }
+#pieces .piece.t-force .token { fill: url("#gForce"); }
+#pieces .piece.t-summon .token { fill: url("#gSummon"); }
+#pieces .piece.t-illusion .token { fill: url("#gIllusion"); }
+#pieces .piece.t-diviner .token { fill: url("#gDiviner"); }
+#pieces .piece.t-elemental .token { fill: url("#gElemental"); }
+#pieces .piece.t-necro .token { fill: url("#gNecro"); }
+#pieces .piece.t-scepter .token { fill: url("#gScepter"); }
+#pieces .piece.t-beast .token { fill: url("#gSummon"); }
+#pieces .piece.t-force .glyph { fill: rgb(42, 18, 8); }
+#pieces .piece.t-summon .glyph { fill: rgb(6, 38, 15); }
+#pieces .piece.t-illusion .glyph { fill: rgb(29, 16, 48); }
+#pieces .piece.t-diviner .glyph { fill: rgb(6, 32, 46); }
+#pieces .piece.t-elemental .glyph { fill: rgb(58, 38, 5); }
+#pieces .piece.t-necro .glyph { fill: rgb(20, 22, 29); }
+#pieces .piece.t-scepter .glyph { fill: rgb(56, 38, 10); }
+#pieces .piece.t-beast .glyph { fill: rgb(6, 38, 15); }
+#pieces .piece.owner0 .frame { stroke: rgb(230, 196, 122); }
+#pieces .piece.owner1 .frame { stroke: rgb(158, 207, 238); }
+#pieces .piece .lockring { fill: none; stroke: rgb(255, 59, 48); stroke-width: 2.4; stroke-dasharray: 5, 4; stroke-linecap: round; opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+#pieces .piece.locked .lockring { opacity: 0.95; animation: 2.2s ease-in-out 0s infinite normal none running lockp; }
+@keyframes lockp { 
+  0%, 100% { opacity: 0.5; }
+  50% { opacity: 1; }
+}
 #pieces .piece.sel .halo { stroke: rgb(255, 233, 168); filter: url("#glow"); }
-#pieces .piece.sel .token { stroke-width: 2.6; }
+#pieces .piece.sel .frame { stroke-width: 3.8; }
 #pieces .piece.scepter .token { rx: 0; }
 #pieces .piece.scepter .halo { stroke: rgba(255, 229, 160, 0.35); stroke-width: 1.4; }
-#pieces .piece.mirror .token { stroke-dasharray: 4, 3; }
-#pieces .piece.beast .token { stroke-width: 1.2; opacity: 0.96; }
+#pieces .piece.scepter .frame { stroke-width: 3.2; }
+#pieces .piece.mirror .frame { stroke-dasharray: 4, 3; }
+#pieces .piece.beast .token { opacity: 0.96; }
+#pieces .piece.beast .frame { stroke-width: 2; }
 #pieces .piece:hover .halo { stroke: rgba(255, 225, 160, 0.55); }
 @keyframes pop { 
   0% { opacity: 0; }
@@ -1278,11 +1336,16 @@ main { flex: 1 1 0%; display: grid; grid-template-columns: minmax(0px, 1fr) 338p
   0%, 100% { opacity: 0.55; }
   50% { opacity: 1; }
 }
-.hl-move { fill: rgba(230, 196, 122, 0.3); stroke: rgb(255, 217, 138); stroke-width: 2; stroke-dasharray: 4, 3; filter: url("#glow"); }
+.hl-move { stroke-width: 2; stroke-dasharray: 4, 3; filter: url("#glow"); }
+.hl-pay-dice { fill: rgba(98, 230, 200, 0.3); stroke: rgb(124, 240, 214); }
+.hl-pay-coin { fill: rgba(255, 171, 92, 0.38); stroke: rgb(255, 203, 142); }
 .hl-cap { fill: rgba(255, 90, 80, 0.32); stroke: rgb(255, 139, 116); stroke-width: 2.2; stroke-dasharray: 4, 3; filter: url("#glow"); }
 .hl-skill { fill: rgba(160, 130, 255, 0.3); stroke: rgb(198, 178, 255); stroke-width: 2; stroke-dasharray: 4, 3; filter: url("#glow"); }
 .ring { fill: none; stroke: rgb(185, 162, 255); stroke-width: 2; stroke-dasharray: 4, 4; animation: 1.9s ease-in-out 0s infinite normal none running hlp; pointer-events: none; }
 .ring-cap { stroke: rgb(255, 122, 99); }
+.paydot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; vertical-align: middle; margin: 0px 4px 1px 0px; }
+.paydot.pd-dice { background: rgb(124, 240, 214); box-shadow: rgba(124, 240, 214, 0.9) 0px 0px 6px; }
+.paydot.pd-coin { background: rgb(255, 203, 142); box-shadow: rgba(255, 203, 142, 0.9) 0px 0px 6px; }
 #sight { pointer-events: none; }
 #sight .ray { fill: none; stroke-width: 1.4; stroke-linecap: round; stroke-dasharray: 1, 6; }
 #sight .ray.gold { stroke: rgba(230, 196, 122, 0.34); }
@@ -1374,6 +1437,7 @@ main { flex: 1 1 0%; display: grid; grid-template-columns: minmax(0px, 1fr) 338p
 #piece-tip .tip-side.blue { color: rgb(158, 207, 238); }
 #piece-tip .tip-desc { color: rgb(201, 193, 220); }
 #piece-tip .tip-desc b { color: rgb(240, 226, 189); font-weight: 600; }
+#piece-tip .tip-lock { margin: 0px 0px 7px; padding: 5px 8px; border-radius: 6px; background: rgba(255, 90, 77, 0.14); border: 1px solid rgba(255, 90, 77, 0.45); color: rgb(255, 143, 131); font-size: 11.5px; font-weight: 600; letter-spacing: 0.04em; }
 #piece-tip .tip-arrow { position: absolute; top: -6px; left: 20px; width: 11px; height: 11px; background: rgba(18, 14, 34, 0.96); border-left: 1px solid rgba(230, 196, 122, 0.4); border-top: 1px solid rgba(230, 196, 122, 0.4); transform: rotate(45deg); }
 #piece-tip.mobile.fading { transition: opacity 0.55s, transform 0.18s; }
 #piece-tip.mobile.fading.show { opacity: 0.35; }
@@ -1512,10 +1576,9 @@ main { flex: 1 1 0%; display: grid; grid-template-columns: minmax(0px, 1fr) 338p
       <span>Glyph Chess</span>
     </div>
     <div class="tools">
-      <a class="btn" href="./lobby.html" style="text-decoration:none">返回大厅</a>
       <button class="btn on" id="btn-ai">人机对战</button>
       <button class="btn" id="btn-pvp">双人同屏</button>
-      <button class="btn" id="btn-online">联网对战</button>
+      <button class="btn" id="btn-undo" title="悔棋（AI 自动同意；双人需对手同意）">悔棋</button>
       <button class="btn" id="btn-rules">规则</button>
       <button class="btn" id="btn-restart">重开</button>
     </div>
@@ -1540,6 +1603,35 @@ main { flex: 1 1 0%; display: grid; grid-template-columns: minmax(0px, 1fr) 338p
             <stop offset="52%" stop-color="#8cc4ef"></stop>
             <stop offset="100%" stop-color="#4c7fae"></stop>
           </linearGradient>
+          <!-- 棋子职业属性色（与符文币一致） -->
+          <radialGradient id="gForce" cx="35%" cy="30%" r="78%">
+            <stop offset="0%" stop-color="#ffb28a"></stop>
+            <stop offset="100%" stop-color="#8a3a1e"></stop>
+          </radialGradient>
+          <radialGradient id="gSummon" cx="35%" cy="30%" r="78%">
+            <stop offset="0%" stop-color="#9dffbe"></stop>
+            <stop offset="100%" stop-color="#1c6e3e"></stop>
+          </radialGradient>
+          <radialGradient id="gIllusion" cx="35%" cy="30%" r="78%">
+            <stop offset="0%" stop-color="#dfbfff"></stop>
+            <stop offset="100%" stop-color="#4a2e78"></stop>
+          </radialGradient>
+          <radialGradient id="gDiviner" cx="35%" cy="30%" r="78%">
+            <stop offset="0%" stop-color="#b0dfff"></stop>
+            <stop offset="100%" stop-color="#1d5180"></stop>
+          </radialGradient>
+          <radialGradient id="gElemental" cx="35%" cy="30%" r="78%">
+            <stop offset="0%" stop-color="#ffe58a"></stop>
+            <stop offset="100%" stop-color="#a07420"></stop>
+          </radialGradient>
+          <radialGradient id="gNecro" cx="35%" cy="30%" r="78%">
+            <stop offset="0%" stop-color="#e6e9f5"></stop>
+            <stop offset="100%" stop-color="#3a3d4c"></stop>
+          </radialGradient>
+          <radialGradient id="gScepter" cx="35%" cy="30%" r="78%">
+            <stop offset="0%" stop-color="#fff3c0"></stop>
+            <stop offset="100%" stop-color="#c4902c"></stop>
+          </radialGradient>
           <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
             <feGaussianBlur stdDeviation="4" result="b"></feGaussianBlur>
             <feMerge><feMergeNode in="b"></feMergeNode><feMergeNode in="SourceGraphic"></feMergeNode></feMerge>
@@ -1551,9 +1643,9 @@ main { flex: 1 1 0%; display: grid; grid-template-columns: minmax(0px, 1fr) 338p
         <g id="edges"><line x1="0" y1="-290.9845356715714" x2="0" y2="-242.4871130596428"></line><line x1="0" y1="-290.9845356715714" x2="-42" y2="-266.7358243656071"></line><line x1="0" y1="-290.9845356715714" x2="42" y2="-266.7358243656071"></line><line x1="42" y1="-266.7358243656071" x2="42" y2="-218.23840175367852"></line><line x1="42" y1="-266.7358243656071" x2="0" y2="-242.4871130596428"></line><line x1="42" y1="-266.7358243656071" x2="84" y2="-242.4871130596428"></line><line x1="84" y1="-242.4871130596428" x2="84" y2="-193.98969044771425"></line><line x1="84" y1="-242.4871130596428" x2="42" y2="-218.23840175367852"></line><line x1="84" y1="-242.4871130596428" x2="126" y2="-218.23840175367852"></line><line x1="126" y1="-218.23840175367852" x2="126" y2="-169.74097914174996"></line><line x1="126" y1="-218.23840175367852" x2="84" y2="-193.98969044771425"></line><line x1="126" y1="-218.23840175367852" x2="168" y2="-193.98969044771425"></line><line x1="168" y1="-193.98969044771425" x2="168" y2="-145.4922678357857"></line><line x1="168" y1="-193.98969044771425" x2="126" y2="-169.74097914174996"></line><line x1="168" y1="-193.98969044771425" x2="210" y2="-169.74097914174996"></line><line x1="210" y1="-169.74097914174996" x2="210" y2="-121.2435565298214"></line><line x1="210" y1="-169.74097914174996" x2="168" y2="-145.4922678357857"></line><line x1="210" y1="-169.74097914174996" x2="252" y2="-145.4922678357857"></line><line x1="252" y1="-145.4922678357857" x2="252" y2="-96.99484522385713"></line><line x1="252" y1="-145.4922678357857" x2="210" y2="-121.2435565298214"></line><line x1="-42" y1="-266.7358243656071" x2="-42" y2="-218.23840175367852"></line><line x1="-42" y1="-266.7358243656071" x2="-84" y2="-242.4871130596428"></line><line x1="-42" y1="-266.7358243656071" x2="0" y2="-242.4871130596428"></line><line x1="0" y1="-242.4871130596428" x2="0" y2="-193.98969044771425"></line><line x1="0" y1="-242.4871130596428" x2="-42" y2="-218.23840175367852"></line><line x1="0" y1="-242.4871130596428" x2="42" y2="-218.23840175367852"></line><line x1="42" y1="-218.23840175367852" x2="42" y2="-169.74097914174996"></line><line x1="42" y1="-218.23840175367852" x2="0" y2="-193.98969044771425"></line><line x1="42" y1="-218.23840175367852" x2="84" y2="-193.98969044771425"></line><line x1="84" y1="-193.98969044771425" x2="84" y2="-145.4922678357857"></line><line x1="84" y1="-193.98969044771425" x2="42" y2="-169.74097914174996"></line><line x1="84" y1="-193.98969044771425" x2="126" y2="-169.74097914174996"></line><line x1="126" y1="-169.74097914174996" x2="126" y2="-121.2435565298214"></line><line x1="126" y1="-169.74097914174996" x2="84" y2="-145.4922678357857"></line><line x1="126" y1="-169.74097914174996" x2="168" y2="-145.4922678357857"></line><line x1="168" y1="-145.4922678357857" x2="168" y2="-96.99484522385713"></line><line x1="168" y1="-145.4922678357857" x2="126" y2="-121.2435565298214"></line><line x1="168" y1="-145.4922678357857" x2="210" y2="-121.2435565298214"></line><line x1="210" y1="-121.2435565298214" x2="210" y2="-72.74613391789285"></line><line x1="210" y1="-121.2435565298214" x2="168" y2="-96.99484522385713"></line><line x1="210" y1="-121.2435565298214" x2="252" y2="-96.99484522385713"></line><line x1="252" y1="-96.99484522385713" x2="252" y2="-48.49742261192856"></line><line x1="252" y1="-96.99484522385713" x2="210" y2="-72.74613391789285"></line><line x1="-84" y1="-242.4871130596428" x2="-84" y2="-193.98969044771425"></line><line x1="-84" y1="-242.4871130596428" x2="-126" y2="-218.23840175367852"></line><line x1="-84" y1="-242.4871130596428" x2="-42" y2="-218.23840175367852"></line><line x1="-42" y1="-218.23840175367852" x2="-42" y2="-169.74097914174996"></line><line x1="-42" y1="-218.23840175367852" x2="-84" y2="-193.98969044771425"></line><line x1="-42" y1="-218.23840175367852" x2="0" y2="-193.98969044771425"></line><line x1="0" y1="-193.98969044771425" x2="0" y2="-145.4922678357857"></line><line x1="0" y1="-193.98969044771425" x2="-42" y2="-169.74097914174996"></line><line x1="0" y1="-193.98969044771425" x2="42" y2="-169.74097914174996"></line><line x1="42" y1="-169.74097914174996" x2="42" y2="-121.2435565298214"></line><line x1="42" y1="-169.74097914174996" x2="0" y2="-145.4922678357857"></line><line x1="42" y1="-169.74097914174996" x2="84" y2="-145.4922678357857"></line><line x1="84" y1="-145.4922678357857" x2="84" y2="-96.99484522385713"></line><line x1="84" y1="-145.4922678357857" x2="42" y2="-121.2435565298214"></line><line x1="84" y1="-145.4922678357857" x2="126" y2="-121.2435565298214"></line><line x1="126" y1="-121.2435565298214" x2="126" y2="-72.74613391789285"></line><line x1="126" y1="-121.2435565298214" x2="84" y2="-96.99484522385713"></line><line x1="126" y1="-121.2435565298214" x2="168" y2="-96.99484522385713"></line><line x1="168" y1="-96.99484522385713" x2="168" y2="-48.49742261192856"></line><line x1="168" y1="-96.99484522385713" x2="126" y2="-72.74613391789285"></line><line x1="168" y1="-96.99484522385713" x2="210" y2="-72.74613391789285"></line><line x1="210" y1="-72.74613391789285" x2="210" y2="-24.24871130596428"></line><line x1="210" y1="-72.74613391789285" x2="168" y2="-48.49742261192856"></line><line x1="210" y1="-72.74613391789285" x2="252" y2="-48.49742261192856"></line><line x1="252" y1="-48.49742261192856" x2="252" y2="0"></line><line x1="252" y1="-48.49742261192856" x2="210" y2="-24.24871130596428"></line><line x1="-126" y1="-218.23840175367852" x2="-126" y2="-169.74097914174996"></line><line x1="-126" y1="-218.23840175367852" x2="-168" y2="-193.98969044771425"></line><line x1="-126" y1="-218.23840175367852" x2="-84" y2="-193.98969044771425"></line><line x1="-84" y1="-193.98969044771425" x2="-84" y2="-145.4922678357857"></line><line x1="-84" y1="-193.98969044771425" x2="-126" y2="-169.74097914174996"></line><line x1="-84" y1="-193.98969044771425" x2="-42" y2="-169.74097914174996"></line><line x1="-42" y1="-169.74097914174996" x2="-42" y2="-121.2435565298214"></line><line x1="-42" y1="-169.74097914174996" x2="-84" y2="-145.4922678357857"></line><line x1="-42" y1="-169.74097914174996" x2="0" y2="-145.4922678357857"></line><line x1="0" y1="-145.4922678357857" x2="0" y2="-96.99484522385713"></line><line x1="0" y1="-145.4922678357857" x2="-42" y2="-121.2435565298214"></line><line x1="0" y1="-145.4922678357857" x2="42" y2="-121.2435565298214"></line><line x1="42" y1="-121.2435565298214" x2="42" y2="-72.74613391789285"></line><line x1="42" y1="-121.2435565298214" x2="0" y2="-96.99484522385713"></line><line x1="42" y1="-121.2435565298214" x2="84" y2="-96.99484522385713"></line><line x1="84" y1="-96.99484522385713" x2="84" y2="-48.49742261192856"></line><line x1="84" y1="-96.99484522385713" x2="42" y2="-72.74613391789285"></line><line x1="84" y1="-96.99484522385713" x2="126" y2="-72.74613391789285"></line><line x1="126" y1="-72.74613391789285" x2="126" y2="-24.24871130596428"></line><line x1="126" y1="-72.74613391789285" x2="84" y2="-48.49742261192856"></line><line x1="126" y1="-72.74613391789285" x2="168" y2="-48.49742261192856"></line><line x1="168" y1="-48.49742261192856" x2="168" y2="0"></line><line x1="168" y1="-48.49742261192856" x2="126" y2="-24.24871130596428"></line><line x1="168" y1="-48.49742261192856" x2="210" y2="-24.24871130596428"></line><line x1="210" y1="-24.24871130596428" x2="210" y2="24.24871130596428"></line><line x1="210" y1="-24.24871130596428" x2="168" y2="0"></line><line x1="210" y1="-24.24871130596428" x2="252" y2="0"></line><line x1="252" y1="0" x2="252" y2="48.49742261192856"></line><line x1="252" y1="0" x2="210" y2="24.24871130596428"></line><line x1="-168" y1="-193.98969044771425" x2="-168" y2="-145.4922678357857"></line><line x1="-168" y1="-193.98969044771425" x2="-210" y2="-169.74097914174996"></line><line x1="-168" y1="-193.98969044771425" x2="-126" y2="-169.74097914174996"></line><line x1="-126" y1="-169.74097914174996" x2="-126" y2="-121.2435565298214"></line><line x1="-126" y1="-169.74097914174996" x2="-168" y2="-145.4922678357857"></line><line x1="-126" y1="-169.74097914174996" x2="-84" y2="-145.4922678357857"></line><line x1="-84" y1="-145.4922678357857" x2="-84" y2="-96.99484522385713"></line><line x1="-84" y1="-145.4922678357857" x2="-126" y2="-121.2435565298214"></line><line x1="-84" y1="-145.4922678357857" x2="-42" y2="-121.2435565298214"></line><line x1="-42" y1="-121.2435565298214" x2="-42" y2="-72.74613391789285"></line><line x1="-42" y1="-121.2435565298214" x2="-84" y2="-96.99484522385713"></line><line x1="-42" y1="-121.2435565298214" x2="0" y2="-96.99484522385713"></line><line x1="0" y1="-96.99484522385713" x2="0" y2="-48.49742261192856"></line><line x1="0" y1="-96.99484522385713" x2="-42" y2="-72.74613391789285"></line><line x1="0" y1="-96.99484522385713" x2="42" y2="-72.74613391789285"></line><line x1="42" y1="-72.74613391789285" x2="42" y2="-24.24871130596428"></line><line x1="42" y1="-72.74613391789285" x2="0" y2="-48.49742261192856"></line><line x1="42" y1="-72.74613391789285" x2="84" y2="-48.49742261192856"></line><line x1="84" y1="-48.49742261192856" x2="84" y2="0"></line><line x1="84" y1="-48.49742261192856" x2="42" y2="-24.24871130596428"></line><line x1="84" y1="-48.49742261192856" x2="126" y2="-24.24871130596428"></line><line x1="126" y1="-24.24871130596428" x2="126" y2="24.24871130596428"></line><line x1="126" y1="-24.24871130596428" x2="84" y2="0"></line><line x1="126" y1="-24.24871130596428" x2="168" y2="0"></line><line x1="168" y1="0" x2="168" y2="48.49742261192856"></line><line x1="168" y1="0" x2="126" y2="24.24871130596428"></line><line x1="168" y1="0" x2="210" y2="24.24871130596428"></line><line x1="210" y1="24.24871130596428" x2="210" y2="72.74613391789285"></line><line x1="210" y1="24.24871130596428" x2="168" y2="48.49742261192856"></line><line x1="210" y1="24.24871130596428" x2="252" y2="48.49742261192856"></line><line x1="252" y1="48.49742261192856" x2="252" y2="96.99484522385713"></line><line x1="252" y1="48.49742261192856" x2="210" y2="72.74613391789285"></line><line x1="-210" y1="-169.74097914174996" x2="-210" y2="-121.2435565298214"></line><line x1="-210" y1="-169.74097914174996" x2="-252" y2="-145.4922678357857"></line><line x1="-210" y1="-169.74097914174996" x2="-168" y2="-145.4922678357857"></line><line x1="-168" y1="-145.4922678357857" x2="-168" y2="-96.99484522385713"></line><line x1="-168" y1="-145.4922678357857" x2="-210" y2="-121.2435565298214"></line><line x1="-168" y1="-145.4922678357857" x2="-126" y2="-121.2435565298214"></line><line x1="-126" y1="-121.2435565298214" x2="-126" y2="-72.74613391789285"></line><line x1="-126" y1="-121.2435565298214" x2="-168" y2="-96.99484522385713"></line><line x1="-126" y1="-121.2435565298214" x2="-84" y2="-96.99484522385713"></line><line x1="-84" y1="-96.99484522385713" x2="-84" y2="-48.49742261192856"></line><line x1="-84" y1="-96.99484522385713" x2="-126" y2="-72.74613391789285"></line><line x1="-84" y1="-96.99484522385713" x2="-42" y2="-72.74613391789285"></line><line x1="-42" y1="-72.74613391789285" x2="-42" y2="-24.24871130596428"></line><line x1="-42" y1="-72.74613391789285" x2="-84" y2="-48.49742261192856"></line><line x1="-42" y1="-72.74613391789285" x2="0" y2="-48.49742261192856"></line><line x1="0" y1="-48.49742261192856" x2="0" y2="0"></line><line x1="0" y1="-48.49742261192856" x2="-42" y2="-24.24871130596428"></line><line x1="0" y1="-48.49742261192856" x2="42" y2="-24.24871130596428"></line><line x1="42" y1="-24.24871130596428" x2="42" y2="24.24871130596428"></line><line x1="42" y1="-24.24871130596428" x2="0" y2="0"></line><line x1="42" y1="-24.24871130596428" x2="84" y2="0"></line><line x1="84" y1="0" x2="84" y2="48.49742261192856"></line><line x1="84" y1="0" x2="42" y2="24.24871130596428"></line><line x1="84" y1="0" x2="126" y2="24.24871130596428"></line><line x1="126" y1="24.24871130596428" x2="126" y2="72.74613391789285"></line><line x1="126" y1="24.24871130596428" x2="84" y2="48.49742261192856"></line><line x1="126" y1="24.24871130596428" x2="168" y2="48.49742261192856"></line><line x1="168" y1="48.49742261192856" x2="168" y2="96.99484522385713"></line><line x1="168" y1="48.49742261192856" x2="126" y2="72.74613391789285"></line><line x1="168" y1="48.49742261192856" x2="210" y2="72.74613391789285"></line><line x1="210" y1="72.74613391789285" x2="210" y2="121.2435565298214"></line><line x1="210" y1="72.74613391789285" x2="168" y2="96.99484522385713"></line><line x1="210" y1="72.74613391789285" x2="252" y2="96.99484522385713"></line><line x1="252" y1="96.99484522385713" x2="252" y2="145.4922678357857"></line><line x1="252" y1="96.99484522385713" x2="210" y2="121.2435565298214"></line><line x1="-252" y1="-145.4922678357857" x2="-252" y2="-96.99484522385713"></line><line x1="-252" y1="-145.4922678357857" x2="-210" y2="-121.2435565298214"></line><line x1="-210" y1="-121.2435565298214" x2="-210" y2="-72.74613391789285"></line><line x1="-210" y1="-121.2435565298214" x2="-252" y2="-96.99484522385713"></line><line x1="-210" y1="-121.2435565298214" x2="-168" y2="-96.99484522385713"></line><line x1="-168" y1="-96.99484522385713" x2="-168" y2="-48.49742261192856"></line><line x1="-168" y1="-96.99484522385713" x2="-210" y2="-72.74613391789285"></line><line x1="-168" y1="-96.99484522385713" x2="-126" y2="-72.74613391789285"></line><line x1="-126" y1="-72.74613391789285" x2="-126" y2="-24.24871130596428"></line><line x1="-126" y1="-72.74613391789285" x2="-168" y2="-48.49742261192856"></line><line x1="-126" y1="-72.74613391789285" x2="-84" y2="-48.49742261192856"></line><line x1="-84" y1="-48.49742261192856" x2="-84" y2="0"></line><line x1="-84" y1="-48.49742261192856" x2="-126" y2="-24.24871130596428"></line><line x1="-84" y1="-48.49742261192856" x2="-42" y2="-24.24871130596428"></line><line x1="-42" y1="-24.24871130596428" x2="-42" y2="24.24871130596428"></line><line x1="-42" y1="-24.24871130596428" x2="-84" y2="0"></line><line x1="-42" y1="-24.24871130596428" x2="0" y2="0"></line><line x1="0" y1="0" x2="0" y2="48.49742261192856"></line><line x1="0" y1="0" x2="-42" y2="24.24871130596428"></line><line x1="0" y1="0" x2="42" y2="24.24871130596428"></line><line x1="42" y1="24.24871130596428" x2="42" y2="72.74613391789285"></line><line x1="42" y1="24.24871130596428" x2="0" y2="48.49742261192856"></line><line x1="42" y1="24.24871130596428" x2="84" y2="48.49742261192856"></line><line x1="84" y1="48.49742261192856" x2="84" y2="96.99484522385713"></line><line x1="84" y1="48.49742261192856" x2="42" y2="72.74613391789285"></line><line x1="84" y1="48.49742261192856" x2="126" y2="72.74613391789285"></line><line x1="126" y1="72.74613391789285" x2="126" y2="121.2435565298214"></line><line x1="126" y1="72.74613391789285" x2="84" y2="96.99484522385713"></line><line x1="126" y1="72.74613391789285" x2="168" y2="96.99484522385713"></line><line x1="168" y1="96.99484522385713" x2="168" y2="145.4922678357857"></line><line x1="168" y1="96.99484522385713" x2="126" y2="121.2435565298214"></line><line x1="168" y1="96.99484522385713" x2="210" y2="121.2435565298214"></line><line x1="210" y1="121.2435565298214" x2="210" y2="169.74097914174996"></line><line x1="210" y1="121.2435565298214" x2="168" y2="145.4922678357857"></line><line x1="210" y1="121.2435565298214" x2="252" y2="145.4922678357857"></line><line x1="252" y1="145.4922678357857" x2="210" y2="169.74097914174996"></line><line x1="-252" y1="-96.99484522385713" x2="-252" y2="-48.49742261192856"></line><line x1="-252" y1="-96.99484522385713" x2="-210" y2="-72.74613391789285"></line><line x1="-210" y1="-72.74613391789285" x2="-210" y2="-24.24871130596428"></line><line x1="-210" y1="-72.74613391789285" x2="-252" y2="-48.49742261192856"></line><line x1="-210" y1="-72.74613391789285" x2="-168" y2="-48.49742261192856"></line><line x1="-168" y1="-48.49742261192856" x2="-168" y2="0"></line><line x1="-168" y1="-48.49742261192856" x2="-210" y2="-24.24871130596428"></line><line x1="-168" y1="-48.49742261192856" x2="-126" y2="-24.24871130596428"></line><line x1="-126" y1="-24.24871130596428" x2="-126" y2="24.24871130596428"></line><line x1="-126" y1="-24.24871130596428" x2="-168" y2="0"></line><line x1="-126" y1="-24.24871130596428" x2="-84" y2="0"></line><line x1="-84" y1="0" x2="-84" y2="48.49742261192856"></line><line x1="-84" y1="0" x2="-126" y2="24.24871130596428"></line><line x1="-84" y1="0" x2="-42" y2="24.24871130596428"></line><line x1="-42" y1="24.24871130596428" x2="-42" y2="72.74613391789285"></line><line x1="-42" y1="24.24871130596428" x2="-84" y2="48.49742261192856"></line><line x1="-42" y1="24.24871130596428" x2="0" y2="48.49742261192856"></line><line x1="0" y1="48.49742261192856" x2="0" y2="96.99484522385713"></line><line x1="0" y1="48.49742261192856" x2="-42" y2="72.74613391789285"></line><line x1="0" y1="48.49742261192856" x2="42" y2="72.74613391789285"></line><line x1="42" y1="72.74613391789285" x2="42" y2="121.2435565298214"></line><line x1="42" y1="72.74613391789285" x2="0" y2="96.99484522385713"></line><line x1="42" y1="72.74613391789285" x2="84" y2="96.99484522385713"></line><line x1="84" y1="96.99484522385713" x2="84" y2="145.4922678357857"></line><line x1="84" y1="96.99484522385713" x2="42" y2="121.2435565298214"></line><line x1="84" y1="96.99484522385713" x2="126" y2="121.2435565298214"></line><line x1="126" y1="121.2435565298214" x2="126" y2="169.74097914174996"></line><line x1="126" y1="121.2435565298214" x2="84" y2="145.4922678357857"></line><line x1="126" y1="121.2435565298214" x2="168" y2="145.4922678357857"></line><line x1="168" y1="145.4922678357857" x2="168" y2="193.98969044771425"></line><line x1="168" y1="145.4922678357857" x2="126" y2="169.74097914174996"></line><line x1="168" y1="145.4922678357857" x2="210" y2="169.74097914174996"></line><line x1="210" y1="169.74097914174996" x2="168" y2="193.98969044771425"></line><line x1="-252" y1="-48.49742261192856" x2="-252" y2="0"></line><line x1="-252" y1="-48.49742261192856" x2="-210" y2="-24.24871130596428"></line><line x1="-210" y1="-24.24871130596428" x2="-210" y2="24.24871130596428"></line><line x1="-210" y1="-24.24871130596428" x2="-252" y2="0"></line><line x1="-210" y1="-24.24871130596428" x2="-168" y2="0"></line><line x1="-168" y1="0" x2="-168" y2="48.49742261192856"></line><line x1="-168" y1="0" x2="-210" y2="24.24871130596428"></line><line x1="-168" y1="0" x2="-126" y2="24.24871130596428"></line><line x1="-126" y1="24.24871130596428" x2="-126" y2="72.74613391789285"></line><line x1="-126" y1="24.24871130596428" x2="-168" y2="48.49742261192856"></line><line x1="-126" y1="24.24871130596428" x2="-84" y2="48.49742261192856"></line><line x1="-84" y1="48.49742261192856" x2="-84" y2="96.99484522385713"></line><line x1="-84" y1="48.49742261192856" x2="-126" y2="72.74613391789285"></line><line x1="-84" y1="48.49742261192856" x2="-42" y2="72.74613391789285"></line><line x1="-42" y1="72.74613391789285" x2="-42" y2="121.2435565298214"></line><line x1="-42" y1="72.74613391789285" x2="-84" y2="96.99484522385713"></line><line x1="-42" y1="72.74613391789285" x2="0" y2="96.99484522385713"></line><line x1="0" y1="96.99484522385713" x2="0" y2="145.4922678357857"></line><line x1="0" y1="96.99484522385713" x2="-42" y2="121.2435565298214"></line><line x1="0" y1="96.99484522385713" x2="42" y2="121.2435565298214"></line><line x1="42" y1="121.2435565298214" x2="42" y2="169.74097914174996"></line><line x1="42" y1="121.2435565298214" x2="0" y2="145.4922678357857"></line><line x1="42" y1="121.2435565298214" x2="84" y2="145.4922678357857"></line><line x1="84" y1="145.4922678357857" x2="84" y2="193.98969044771425"></line><line x1="84" y1="145.4922678357857" x2="42" y2="169.74097914174996"></line><line x1="84" y1="145.4922678357857" x2="126" y2="169.74097914174996"></line><line x1="126" y1="169.74097914174996" x2="126" y2="218.23840175367852"></line><line x1="126" y1="169.74097914174996" x2="84" y2="193.98969044771425"></line><line x1="126" y1="169.74097914174996" x2="168" y2="193.98969044771425"></line><line x1="168" y1="193.98969044771425" x2="126" y2="218.23840175367852"></line><line x1="-252" y1="0" x2="-252" y2="48.49742261192856"></line><line x1="-252" y1="0" x2="-210" y2="24.24871130596428"></line><line x1="-210" y1="24.24871130596428" x2="-210" y2="72.74613391789285"></line><line x1="-210" y1="24.24871130596428" x2="-252" y2="48.49742261192856"></line><line x1="-210" y1="24.24871130596428" x2="-168" y2="48.49742261192856"></line><line x1="-168" y1="48.49742261192856" x2="-168" y2="96.99484522385713"></line><line x1="-168" y1="48.49742261192856" x2="-210" y2="72.74613391789285"></line><line x1="-168" y1="48.49742261192856" x2="-126" y2="72.74613391789285"></line><line x1="-126" y1="72.74613391789285" x2="-126" y2="121.2435565298214"></line><line x1="-126" y1="72.74613391789285" x2="-168" y2="96.99484522385713"></line><line x1="-126" y1="72.74613391789285" x2="-84" y2="96.99484522385713"></line><line x1="-84" y1="96.99484522385713" x2="-84" y2="145.4922678357857"></line><line x1="-84" y1="96.99484522385713" x2="-126" y2="121.2435565298214"></line><line x1="-84" y1="96.99484522385713" x2="-42" y2="121.2435565298214"></line><line x1="-42" y1="121.2435565298214" x2="-42" y2="169.74097914174996"></line><line x1="-42" y1="121.2435565298214" x2="-84" y2="145.4922678357857"></line><line x1="-42" y1="121.2435565298214" x2="0" y2="145.4922678357857"></line><line x1="0" y1="145.4922678357857" x2="0" y2="193.98969044771425"></line><line x1="0" y1="145.4922678357857" x2="-42" y2="169.74097914174996"></line><line x1="0" y1="145.4922678357857" x2="42" y2="169.74097914174996"></line><line x1="42" y1="169.74097914174996" x2="42" y2="218.23840175367852"></line><line x1="42" y1="169.74097914174996" x2="0" y2="193.98969044771425"></line><line x1="42" y1="169.74097914174996" x2="84" y2="193.98969044771425"></line><line x1="84" y1="193.98969044771425" x2="84" y2="242.4871130596428"></line><line x1="84" y1="193.98969044771425" x2="42" y2="218.23840175367852"></line><line x1="84" y1="193.98969044771425" x2="126" y2="218.23840175367852"></line><line x1="126" y1="218.23840175367852" x2="84" y2="242.4871130596428"></line><line x1="-252" y1="48.49742261192856" x2="-252" y2="96.99484522385713"></line><line x1="-252" y1="48.49742261192856" x2="-210" y2="72.74613391789285"></line><line x1="-210" y1="72.74613391789285" x2="-210" y2="121.2435565298214"></line><line x1="-210" y1="72.74613391789285" x2="-252" y2="96.99484522385713"></line><line x1="-210" y1="72.74613391789285" x2="-168" y2="96.99484522385713"></line><line x1="-168" y1="96.99484522385713" x2="-168" y2="145.4922678357857"></line><line x1="-168" y1="96.99484522385713" x2="-210" y2="121.2435565298214"></line><line x1="-168" y1="96.99484522385713" x2="-126" y2="121.2435565298214"></line><line x1="-126" y1="121.2435565298214" x2="-126" y2="169.74097914174996"></line><line x1="-126" y1="121.2435565298214" x2="-168" y2="145.4922678357857"></line><line x1="-126" y1="121.2435565298214" x2="-84" y2="145.4922678357857"></line><line x1="-84" y1="145.4922678357857" x2="-84" y2="193.98969044771425"></line><line x1="-84" y1="145.4922678357857" x2="-126" y2="169.74097914174996"></line><line x1="-84" y1="145.4922678357857" x2="-42" y2="169.74097914174996"></line><line x1="-42" y1="169.74097914174996" x2="-42" y2="218.23840175367852"></line><line x1="-42" y1="169.74097914174996" x2="-84" y2="193.98969044771425"></line><line x1="-42" y1="169.74097914174996" x2="0" y2="193.98969044771425"></line><line x1="0" y1="193.98969044771425" x2="0" y2="242.4871130596428"></line><line x1="0" y1="193.98969044771425" x2="-42" y2="218.23840175367852"></line><line x1="0" y1="193.98969044771425" x2="42" y2="218.23840175367852"></line><line x1="42" y1="218.23840175367852" x2="42" y2="266.7358243656071"></line><line x1="42" y1="218.23840175367852" x2="0" y2="242.4871130596428"></line><line x1="42" y1="218.23840175367852" x2="84" y2="242.4871130596428"></line><line x1="84" y1="242.4871130596428" x2="42" y2="266.7358243656071"></line><line x1="-252" y1="96.99484522385713" x2="-252" y2="145.4922678357857"></line><line x1="-252" y1="96.99484522385713" x2="-210" y2="121.2435565298214"></line><line x1="-210" y1="121.2435565298214" x2="-210" y2="169.74097914174996"></line><line x1="-210" y1="121.2435565298214" x2="-252" y2="145.4922678357857"></line><line x1="-210" y1="121.2435565298214" x2="-168" y2="145.4922678357857"></line><line x1="-168" y1="145.4922678357857" x2="-168" y2="193.98969044771425"></line><line x1="-168" y1="145.4922678357857" x2="-210" y2="169.74097914174996"></line><line x1="-168" y1="145.4922678357857" x2="-126" y2="169.74097914174996"></line><line x1="-126" y1="169.74097914174996" x2="-126" y2="218.23840175367852"></line><line x1="-126" y1="169.74097914174996" x2="-168" y2="193.98969044771425"></line><line x1="-126" y1="169.74097914174996" x2="-84" y2="193.98969044771425"></line><line x1="-84" y1="193.98969044771425" x2="-84" y2="242.4871130596428"></line><line x1="-84" y1="193.98969044771425" x2="-126" y2="218.23840175367852"></line><line x1="-84" y1="193.98969044771425" x2="-42" y2="218.23840175367852"></line><line x1="-42" y1="218.23840175367852" x2="-42" y2="266.7358243656071"></line><line x1="-42" y1="218.23840175367852" x2="-84" y2="242.4871130596428"></line><line x1="-42" y1="218.23840175367852" x2="0" y2="242.4871130596428"></line><line x1="0" y1="242.4871130596428" x2="0" y2="290.9845356715714"></line><line x1="0" y1="242.4871130596428" x2="-42" y2="266.7358243656071"></line><line x1="0" y1="242.4871130596428" x2="42" y2="266.7358243656071"></line><line x1="42" y1="266.7358243656071" x2="0" y2="290.9845356715714"></line><line x1="-252" y1="145.4922678357857" x2="-210" y2="169.74097914174996"></line><line x1="-210" y1="169.74097914174996" x2="-168" y2="193.98969044771425"></line><line x1="-168" y1="193.98969044771425" x2="-126" y2="218.23840175367852"></line><line x1="-126" y1="218.23840175367852" x2="-84" y2="242.4871130596428"></line><line x1="-84" y1="242.4871130596428" x2="-42" y2="266.7358243656071"></line><line x1="-42" y1="266.7358243656071" x2="0" y2="290.9845356715714"></line></g>
         <g id="nodes"><circle cx="0" cy="-290.9845356715714" r="3.1" class="node"></circle><circle cx="0" cy="-290.9845356715714" r="15" class="node-hit" data-node="-6,0"></circle><circle cx="42" cy="-266.7358243656071" r="3.1" class="node"></circle><circle cx="42" cy="-266.7358243656071" r="15" class="node-hit" data-node="-6,1"></circle><circle cx="84" cy="-242.4871130596428" r="3.1" class="node"></circle><circle cx="84" cy="-242.4871130596428" r="15" class="node-hit" data-node="-6,2"></circle><circle cx="126" cy="-218.23840175367852" r="3.1" class="node"></circle><circle cx="126" cy="-218.23840175367852" r="15" class="node-hit" data-node="-6,3"></circle><circle cx="168" cy="-193.98969044771425" r="3.1" class="node"></circle><circle cx="168" cy="-193.98969044771425" r="15" class="node-hit" data-node="-6,4"></circle><circle cx="210" cy="-169.74097914174996" r="3.1" class="node"></circle><circle cx="210" cy="-169.74097914174996" r="15" class="node-hit" data-node="-6,5"></circle><circle cx="252" cy="-145.4922678357857" r="3.1" class="node"></circle><circle cx="252" cy="-145.4922678357857" r="15" class="node-hit" data-node="-6,6"></circle><circle cx="-42" cy="-266.7358243656071" r="3.1" class="node"></circle><circle cx="-42" cy="-266.7358243656071" r="15" class="node-hit" data-node="-5,-1"></circle><circle cx="0" cy="-242.4871130596428" r="3.1" class="node"></circle><circle cx="0" cy="-242.4871130596428" r="15" class="node-hit" data-node="-5,0"></circle><circle cx="42" cy="-218.23840175367852" r="3.1" class="node"></circle><circle cx="42" cy="-218.23840175367852" r="15" class="node-hit" data-node="-5,1"></circle><circle cx="84" cy="-193.98969044771425" r="3.1" class="node"></circle><circle cx="84" cy="-193.98969044771425" r="15" class="node-hit" data-node="-5,2"></circle><circle cx="126" cy="-169.74097914174996" r="3.1" class="node"></circle><circle cx="126" cy="-169.74097914174996" r="15" class="node-hit" data-node="-5,3"></circle><circle cx="168" cy="-145.4922678357857" r="3.1" class="node"></circle><circle cx="168" cy="-145.4922678357857" r="15" class="node-hit" data-node="-5,4"></circle><circle cx="210" cy="-121.2435565298214" r="3.1" class="node"></circle><circle cx="210" cy="-121.2435565298214" r="15" class="node-hit" data-node="-5,5"></circle><circle cx="252" cy="-96.99484522385713" r="3.1" class="node"></circle><circle cx="252" cy="-96.99484522385713" r="15" class="node-hit" data-node="-5,6"></circle><circle cx="-84" cy="-242.4871130596428" r="3.1" class="node"></circle><circle cx="-84" cy="-242.4871130596428" r="15" class="node-hit" data-node="-4,-2"></circle><circle cx="-42" cy="-218.23840175367852" r="3.1" class="node"></circle><circle cx="-42" cy="-218.23840175367852" r="15" class="node-hit" data-node="-4,-1"></circle><circle cx="0" cy="-193.98969044771425" r="3.1" class="node"></circle><circle cx="0" cy="-193.98969044771425" r="15" class="node-hit" data-node="-4,0"></circle><circle cx="42" cy="-169.74097914174996" r="3.1" class="node"></circle><circle cx="42" cy="-169.74097914174996" r="15" class="node-hit" data-node="-4,1"></circle><circle cx="84" cy="-145.4922678357857" r="3.1" class="node"></circle><circle cx="84" cy="-145.4922678357857" r="15" class="node-hit" data-node="-4,2"></circle><circle cx="126" cy="-121.2435565298214" r="3.1" class="node"></circle><circle cx="126" cy="-121.2435565298214" r="15" class="node-hit" data-node="-4,3"></circle><circle cx="168" cy="-96.99484522385713" r="3.1" class="node"></circle><circle cx="168" cy="-96.99484522385713" r="15" class="node-hit" data-node="-4,4"></circle><circle cx="210" cy="-72.74613391789285" r="3.1" class="node"></circle><circle cx="210" cy="-72.74613391789285" r="15" class="node-hit" data-node="-4,5"></circle><circle cx="252" cy="-48.49742261192856" r="3.1" class="node"></circle><circle cx="252" cy="-48.49742261192856" r="15" class="node-hit" data-node="-4,6"></circle><circle cx="-126" cy="-218.23840175367852" r="3.1" class="node"></circle><circle cx="-126" cy="-218.23840175367852" r="15" class="node-hit" data-node="-3,-3"></circle><circle cx="-84" cy="-193.98969044771425" r="3.1" class="node"></circle><circle cx="-84" cy="-193.98969044771425" r="15" class="node-hit" data-node="-3,-2"></circle><circle cx="-42" cy="-169.74097914174996" r="3.1" class="node"></circle><circle cx="-42" cy="-169.74097914174996" r="15" class="node-hit" data-node="-3,-1"></circle><circle cx="0" cy="-145.4922678357857" r="3.1" class="node"></circle><circle cx="0" cy="-145.4922678357857" r="15" class="node-hit" data-node="-3,0"></circle><circle cx="42" cy="-121.2435565298214" r="3.1" class="node"></circle><circle cx="42" cy="-121.2435565298214" r="15" class="node-hit" data-node="-3,1"></circle><circle cx="84" cy="-96.99484522385713" r="3.1" class="node"></circle><circle cx="84" cy="-96.99484522385713" r="15" class="node-hit" data-node="-3,2"></circle><circle cx="126" cy="-72.74613391789285" r="3.1" class="node"></circle><circle cx="126" cy="-72.74613391789285" r="15" class="node-hit" data-node="-3,3"></circle><circle cx="168" cy="-48.49742261192856" r="3.1" class="node"></circle><circle cx="168" cy="-48.49742261192856" r="15" class="node-hit" data-node="-3,4"></circle><circle cx="210" cy="-24.24871130596428" r="3.1" class="node"></circle><circle cx="210" cy="-24.24871130596428" r="15" class="node-hit" data-node="-3,5"></circle><circle cx="252" cy="0" r="3.1" class="node"></circle><circle cx="252" cy="0" r="15" class="node-hit" data-node="-3,6"></circle><circle cx="-168" cy="-193.98969044771425" r="3.1" class="node"></circle><circle cx="-168" cy="-193.98969044771425" r="15" class="node-hit" data-node="-2,-4"></circle><circle cx="-126" cy="-169.74097914174996" r="3.1" class="node"></circle><circle cx="-126" cy="-169.74097914174996" r="15" class="node-hit" data-node="-2,-3"></circle><circle cx="-84" cy="-145.4922678357857" r="3.1" class="node"></circle><circle cx="-84" cy="-145.4922678357857" r="15" class="node-hit" data-node="-2,-2"></circle><circle cx="-42" cy="-121.2435565298214" r="3.1" class="node"></circle><circle cx="-42" cy="-121.2435565298214" r="15" class="node-hit" data-node="-2,-1"></circle><circle cx="0" cy="-96.99484522385713" r="3.1" class="node"></circle><circle cx="0" cy="-96.99484522385713" r="15" class="node-hit" data-node="-2,0"></circle><circle cx="42" cy="-72.74613391789285" r="3.1" class="node"></circle><circle cx="42" cy="-72.74613391789285" r="15" class="node-hit" data-node="-2,1"></circle><circle cx="84" cy="-48.49742261192856" r="3.1" class="node"></circle><circle cx="84" cy="-48.49742261192856" r="15" class="node-hit" data-node="-2,2"></circle><circle cx="126" cy="-24.24871130596428" r="3.1" class="node"></circle><circle cx="126" cy="-24.24871130596428" r="15" class="node-hit" data-node="-2,3"></circle><circle cx="168" cy="0" r="3.1" class="node"></circle><circle cx="168" cy="0" r="15" class="node-hit" data-node="-2,4"></circle><circle cx="210" cy="24.24871130596428" r="3.1" class="node"></circle><circle cx="210" cy="24.24871130596428" r="15" class="node-hit" data-node="-2,5"></circle><circle cx="252" cy="48.49742261192856" r="3.1" class="node"></circle><circle cx="252" cy="48.49742261192856" r="15" class="node-hit" data-node="-2,6"></circle><circle cx="-210" cy="-169.74097914174996" r="3.1" class="node"></circle><circle cx="-210" cy="-169.74097914174996" r="15" class="node-hit" data-node="-1,-5"></circle><circle cx="-168" cy="-145.4922678357857" r="3.1" class="node"></circle><circle cx="-168" cy="-145.4922678357857" r="15" class="node-hit" data-node="-1,-4"></circle><circle cx="-126" cy="-121.2435565298214" r="3.1" class="node"></circle><circle cx="-126" cy="-121.2435565298214" r="15" class="node-hit" data-node="-1,-3"></circle><circle cx="-84" cy="-96.99484522385713" r="3.1" class="node"></circle><circle cx="-84" cy="-96.99484522385713" r="15" class="node-hit" data-node="-1,-2"></circle><circle cx="-42" cy="-72.74613391789285" r="3.1" class="node"></circle><circle cx="-42" cy="-72.74613391789285" r="15" class="node-hit" data-node="-1,-1"></circle><circle cx="0" cy="-48.49742261192856" r="3.1" class="node"></circle><circle cx="0" cy="-48.49742261192856" r="15" class="node-hit" data-node="-1,0"></circle><circle cx="42" cy="-24.24871130596428" r="3.1" class="node"></circle><circle cx="42" cy="-24.24871130596428" r="15" class="node-hit" data-node="-1,1"></circle><circle cx="84" cy="0" r="3.1" class="node"></circle><circle cx="84" cy="0" r="15" class="node-hit" data-node="-1,2"></circle><circle cx="126" cy="24.24871130596428" r="3.1" class="node"></circle><circle cx="126" cy="24.24871130596428" r="15" class="node-hit" data-node="-1,3"></circle><circle cx="168" cy="48.49742261192856" r="3.1" class="node"></circle><circle cx="168" cy="48.49742261192856" r="15" class="node-hit" data-node="-1,4"></circle><circle cx="210" cy="72.74613391789285" r="3.1" class="node"></circle><circle cx="210" cy="72.74613391789285" r="15" class="node-hit" data-node="-1,5"></circle><circle cx="252" cy="96.99484522385713" r="3.1" class="node"></circle><circle cx="252" cy="96.99484522385713" r="15" class="node-hit" data-node="-1,6"></circle><circle cx="-252" cy="-145.4922678357857" r="3.1" class="node"></circle><circle cx="-252" cy="-145.4922678357857" r="15" class="node-hit" data-node="0,-6"></circle><circle cx="-210" cy="-121.2435565298214" r="3.1" class="node"></circle><circle cx="-210" cy="-121.2435565298214" r="15" class="node-hit" data-node="0,-5"></circle><circle cx="-168" cy="-96.99484522385713" r="3.1" class="node"></circle><circle cx="-168" cy="-96.99484522385713" r="15" class="node-hit" data-node="0,-4"></circle><circle cx="-126" cy="-72.74613391789285" r="3.1" class="node"></circle><circle cx="-126" cy="-72.74613391789285" r="15" class="node-hit" data-node="0,-3"></circle><circle cx="-84" cy="-48.49742261192856" r="3.1" class="node"></circle><circle cx="-84" cy="-48.49742261192856" r="15" class="node-hit" data-node="0,-2"></circle><circle cx="-42" cy="-24.24871130596428" r="3.1" class="node"></circle><circle cx="-42" cy="-24.24871130596428" r="15" class="node-hit" data-node="0,-1"></circle><circle cx="0" cy="0" r="3.1" class="node"></circle><circle cx="0" cy="0" r="15" class="node-hit" data-node="0,0"></circle><circle cx="42" cy="24.24871130596428" r="3.1" class="node"></circle><circle cx="42" cy="24.24871130596428" r="15" class="node-hit" data-node="0,1"></circle><circle cx="84" cy="48.49742261192856" r="3.1" class="node"></circle><circle cx="84" cy="48.49742261192856" r="15" class="node-hit" data-node="0,2"></circle><circle cx="126" cy="72.74613391789285" r="3.1" class="node"></circle><circle cx="126" cy="72.74613391789285" r="15" class="node-hit" data-node="0,3"></circle><circle cx="168" cy="96.99484522385713" r="3.1" class="node"></circle><circle cx="168" cy="96.99484522385713" r="15" class="node-hit" data-node="0,4"></circle><circle cx="210" cy="121.2435565298214" r="3.1" class="node"></circle><circle cx="210" cy="121.2435565298214" r="15" class="node-hit" data-node="0,5"></circle><circle cx="252" cy="145.4922678357857" r="3.1" class="node"></circle><circle cx="252" cy="145.4922678357857" r="15" class="node-hit" data-node="0,6"></circle><circle cx="-252" cy="-96.99484522385713" r="3.1" class="node"></circle><circle cx="-252" cy="-96.99484522385713" r="15" class="node-hit" data-node="1,-6"></circle><circle cx="-210" cy="-72.74613391789285" r="3.1" class="node"></circle><circle cx="-210" cy="-72.74613391789285" r="15" class="node-hit" data-node="1,-5"></circle><circle cx="-168" cy="-48.49742261192856" r="3.1" class="node"></circle><circle cx="-168" cy="-48.49742261192856" r="15" class="node-hit" data-node="1,-4"></circle><circle cx="-126" cy="-24.24871130596428" r="3.1" class="node"></circle><circle cx="-126" cy="-24.24871130596428" r="15" class="node-hit" data-node="1,-3"></circle><circle cx="-84" cy="0" r="3.1" class="node"></circle><circle cx="-84" cy="0" r="15" class="node-hit" data-node="1,-2"></circle><circle cx="-42" cy="24.24871130596428" r="3.1" class="node"></circle><circle cx="-42" cy="24.24871130596428" r="15" class="node-hit" data-node="1,-1"></circle><circle cx="0" cy="48.49742261192856" r="3.1" class="node"></circle><circle cx="0" cy="48.49742261192856" r="15" class="node-hit" data-node="1,0"></circle><circle cx="42" cy="72.74613391789285" r="3.1" class="node"></circle><circle cx="42" cy="72.74613391789285" r="15" class="node-hit" data-node="1,1"></circle><circle cx="84" cy="96.99484522385713" r="3.1" class="node"></circle><circle cx="84" cy="96.99484522385713" r="15" class="node-hit" data-node="1,2"></circle><circle cx="126" cy="121.2435565298214" r="3.1" class="node"></circle><circle cx="126" cy="121.2435565298214" r="15" class="node-hit" data-node="1,3"></circle><circle cx="168" cy="145.4922678357857" r="3.1" class="node"></circle><circle cx="168" cy="145.4922678357857" r="15" class="node-hit" data-node="1,4"></circle><circle cx="210" cy="169.74097914174996" r="3.1" class="node"></circle><circle cx="210" cy="169.74097914174996" r="15" class="node-hit" data-node="1,5"></circle><circle cx="-252" cy="-48.49742261192856" r="3.1" class="node"></circle><circle cx="-252" cy="-48.49742261192856" r="15" class="node-hit" data-node="2,-6"></circle><circle cx="-210" cy="-24.24871130596428" r="3.1" class="node"></circle><circle cx="-210" cy="-24.24871130596428" r="15" class="node-hit" data-node="2,-5"></circle><circle cx="-168" cy="0" r="3.1" class="node"></circle><circle cx="-168" cy="0" r="15" class="node-hit" data-node="2,-4"></circle><circle cx="-126" cy="24.24871130596428" r="3.1" class="node"></circle><circle cx="-126" cy="24.24871130596428" r="15" class="node-hit" data-node="2,-3"></circle><circle cx="-84" cy="48.49742261192856" r="3.1" class="node"></circle><circle cx="-84" cy="48.49742261192856" r="15" class="node-hit" data-node="2,-2"></circle><circle cx="-42" cy="72.74613391789285" r="3.1" class="node"></circle><circle cx="-42" cy="72.74613391789285" r="15" class="node-hit" data-node="2,-1"></circle><circle cx="0" cy="96.99484522385713" r="3.1" class="node"></circle><circle cx="0" cy="96.99484522385713" r="15" class="node-hit" data-node="2,0"></circle><circle cx="42" cy="121.2435565298214" r="3.1" class="node"></circle><circle cx="42" cy="121.2435565298214" r="15" class="node-hit" data-node="2,1"></circle><circle cx="84" cy="145.4922678357857" r="3.1" class="node"></circle><circle cx="84" cy="145.4922678357857" r="15" class="node-hit" data-node="2,2"></circle><circle cx="126" cy="169.74097914174996" r="3.1" class="node"></circle><circle cx="126" cy="169.74097914174996" r="15" class="node-hit" data-node="2,3"></circle><circle cx="168" cy="193.98969044771425" r="3.1" class="node"></circle><circle cx="168" cy="193.98969044771425" r="15" class="node-hit" data-node="2,4"></circle><circle cx="-252" cy="0" r="3.1" class="node"></circle><circle cx="-252" cy="0" r="15" class="node-hit" data-node="3,-6"></circle><circle cx="-210" cy="24.24871130596428" r="3.1" class="node"></circle><circle cx="-210" cy="24.24871130596428" r="15" class="node-hit" data-node="3,-5"></circle><circle cx="-168" cy="48.49742261192856" r="3.1" class="node"></circle><circle cx="-168" cy="48.49742261192856" r="15" class="node-hit" data-node="3,-4"></circle><circle cx="-126" cy="72.74613391789285" r="3.1" class="node"></circle><circle cx="-126" cy="72.74613391789285" r="15" class="node-hit" data-node="3,-3"></circle><circle cx="-84" cy="96.99484522385713" r="3.1" class="node"></circle><circle cx="-84" cy="96.99484522385713" r="15" class="node-hit" data-node="3,-2"></circle><circle cx="-42" cy="121.2435565298214" r="3.1" class="node"></circle><circle cx="-42" cy="121.2435565298214" r="15" class="node-hit" data-node="3,-1"></circle><circle cx="0" cy="145.4922678357857" r="3.1" class="node"></circle><circle cx="0" cy="145.4922678357857" r="15" class="node-hit" data-node="3,0"></circle><circle cx="42" cy="169.74097914174996" r="3.1" class="node"></circle><circle cx="42" cy="169.74097914174996" r="15" class="node-hit" data-node="3,1"></circle><circle cx="84" cy="193.98969044771425" r="3.1" class="node"></circle><circle cx="84" cy="193.98969044771425" r="15" class="node-hit" data-node="3,2"></circle><circle cx="126" cy="218.23840175367852" r="3.1" class="node"></circle><circle cx="126" cy="218.23840175367852" r="15" class="node-hit" data-node="3,3"></circle><circle cx="-252" cy="48.49742261192856" r="3.1" class="node"></circle><circle cx="-252" cy="48.49742261192856" r="15" class="node-hit" data-node="4,-6"></circle><circle cx="-210" cy="72.74613391789285" r="3.1" class="node"></circle><circle cx="-210" cy="72.74613391789285" r="15" class="node-hit" data-node="4,-5"></circle><circle cx="-168" cy="96.99484522385713" r="3.1" class="node"></circle><circle cx="-168" cy="96.99484522385713" r="15" class="node-hit" data-node="4,-4"></circle><circle cx="-126" cy="121.2435565298214" r="3.1" class="node"></circle><circle cx="-126" cy="121.2435565298214" r="15" class="node-hit" data-node="4,-3"></circle><circle cx="-84" cy="145.4922678357857" r="3.1" class="node"></circle><circle cx="-84" cy="145.4922678357857" r="15" class="node-hit" data-node="4,-2"></circle><circle cx="-42" cy="169.74097914174996" r="3.1" class="node"></circle><circle cx="-42" cy="169.74097914174996" r="15" class="node-hit" data-node="4,-1"></circle><circle cx="0" cy="193.98969044771425" r="3.1" class="node"></circle><circle cx="0" cy="193.98969044771425" r="15" class="node-hit" data-node="4,0"></circle><circle cx="42" cy="218.23840175367852" r="3.1" class="node"></circle><circle cx="42" cy="218.23840175367852" r="15" class="node-hit" data-node="4,1"></circle><circle cx="84" cy="242.4871130596428" r="3.1" class="node"></circle><circle cx="84" cy="242.4871130596428" r="15" class="node-hit" data-node="4,2"></circle><circle cx="-252" cy="96.99484522385713" r="3.1" class="node"></circle><circle cx="-252" cy="96.99484522385713" r="15" class="node-hit" data-node="5,-6"></circle><circle cx="-210" cy="121.2435565298214" r="3.1" class="node"></circle><circle cx="-210" cy="121.2435565298214" r="15" class="node-hit" data-node="5,-5"></circle><circle cx="-168" cy="145.4922678357857" r="3.1" class="node"></circle><circle cx="-168" cy="145.4922678357857" r="15" class="node-hit" data-node="5,-4"></circle><circle cx="-126" cy="169.74097914174996" r="3.1" class="node"></circle><circle cx="-126" cy="169.74097914174996" r="15" class="node-hit" data-node="5,-3"></circle><circle cx="-84" cy="193.98969044771425" r="3.1" class="node"></circle><circle cx="-84" cy="193.98969044771425" r="15" class="node-hit" data-node="5,-2"></circle><circle cx="-42" cy="218.23840175367852" r="3.1" class="node"></circle><circle cx="-42" cy="218.23840175367852" r="15" class="node-hit" data-node="5,-1"></circle><circle cx="0" cy="242.4871130596428" r="3.1" class="node"></circle><circle cx="0" cy="242.4871130596428" r="15" class="node-hit" data-node="5,0"></circle><circle cx="42" cy="266.7358243656071" r="3.1" class="node"></circle><circle cx="42" cy="266.7358243656071" r="15" class="node-hit" data-node="5,1"></circle><circle cx="-252" cy="145.4922678357857" r="3.1" class="node"></circle><circle cx="-252" cy="145.4922678357857" r="15" class="node-hit" data-node="6,-6"></circle><circle cx="-210" cy="169.74097914174996" r="3.1" class="node"></circle><circle cx="-210" cy="169.74097914174996" r="15" class="node-hit" data-node="6,-5"></circle><circle cx="-168" cy="193.98969044771425" r="3.1" class="node"></circle><circle cx="-168" cy="193.98969044771425" r="15" class="node-hit" data-node="6,-4"></circle><circle cx="-126" cy="218.23840175367852" r="3.1" class="node"></circle><circle cx="-126" cy="218.23840175367852" r="15" class="node-hit" data-node="6,-3"></circle><circle cx="-84" cy="242.4871130596428" r="3.1" class="node"></circle><circle cx="-84" cy="242.4871130596428" r="15" class="node-hit" data-node="6,-2"></circle><circle cx="-42" cy="266.7358243656071" r="3.1" class="node"></circle><circle cx="-42" cy="266.7358243656071" r="15" class="node-hit" data-node="6,-1"></circle><circle cx="0" cy="290.9845356715714" r="3.1" class="node"></circle><circle cx="0" cy="290.9845356715714" r="15" class="node-hit" data-node="6,0"></circle></g>
         <g id="centerg"><circle cx="0" cy="0" r="22" class="center-ring"></circle><circle cx="0" cy="0" r="8" class="center-dot"></circle><text x="0" y="1.5" class="center-glyph">心</text><text x="0" y="46" class="center-label">大地之心</text></g>
-        <g id="sight"><polyline points="-84,242.4871130596428 -84,193.98969044771425 -84,145.4922678357857 -84,96.99484522385713 -84,48.49742261192856 -84,0 -84,-48.49742261192856 -84,-96.99484522385713 -84,-145.4922678357857 -84,-193.98969044771425 -84,-242.4871130596428" class="ray gold"></polyline><circle cx="-84" cy="193.98969044771425" r="3.2" class="sdot gold"></circle><circle cx="-84" cy="145.4922678357857" r="3.2" class="sdot gold"></circle><circle cx="-84" cy="96.99484522385713" r="3.2" class="sdot gold"></circle><circle cx="-84" cy="48.49742261192856" r="3.2" class="sdot gold"></circle><circle cx="-84" cy="0" r="3.2" class="sdot gold"></circle><circle cx="-84" cy="-48.49742261192856" r="3.2" class="sdot gold"></circle><circle cx="-84" cy="-96.99484522385713" r="3.2" class="sdot gold"></circle><circle cx="-84" cy="-145.4922678357857" r="3.2" class="sdot gold"></circle><circle cx="-84" cy="-193.98969044771425" r="3.2" class="sdot gold"></circle><circle cx="-84" cy="-242.4871130596428" r="3.2" class="sdot gold"></circle><circle cx="-84" cy="-242.4871130596428" r="26" class="slock gold"></circle><polyline points="-84,242.4871130596428 -42,218.23840175367852 0,193.98969044771425 42,169.74097914174996 84,145.4922678357857 126,121.2435565298214 168,96.99484522385713 210,72.74613391789285 252,48.49742261192856" class="ray gold"></polyline><circle cx="-42" cy="218.23840175367852" r="3.2" class="sdot gold"></circle><circle cx="0" cy="193.98969044771425" r="3.2" class="sdot gold"></circle><circle cx="42" cy="169.74097914174996" r="3.2" class="sdot gold"></circle><circle cx="84" cy="145.4922678357857" r="3.2" class="sdot gold"></circle><circle cx="126" cy="121.2435565298214" r="3.2" class="sdot gold"></circle><circle cx="168" cy="96.99484522385713" r="3.2" class="sdot gold"></circle><circle cx="210" cy="72.74613391789285" r="3.2" class="sdot gold"></circle><circle cx="252" cy="48.49742261192856" r="3.2" class="sdot gold"></circle><polyline points="-84,242.4871130596428 -126,218.23840175367852" class="ray gold"></polyline><circle cx="-126" cy="218.23840175367852" r="3.2" class="sdot gold"></circle><polyline points="-84,242.4871130596428 -42,266.7358243656071" class="ray gold"></polyline><circle cx="-42" cy="266.7358243656071" r="3.2" class="sdot gold"></circle><polyline points="126,-218.23840175367852 126,-169.74097914174996 126,-121.2435565298214 126,-72.74613391789285 126,-24.24871130596428 126,24.24871130596428 126,72.74613391789285 126,121.2435565298214 126,169.74097914174996 126,218.23840175367852" class="ray blue"></polyline><circle cx="126" cy="-169.74097914174996" r="3.2" class="sdot blue"></circle><circle cx="126" cy="-121.2435565298214" r="3.2" class="sdot blue"></circle><circle cx="126" cy="-72.74613391789285" r="3.2" class="sdot blue"></circle><circle cx="126" cy="-24.24871130596428" r="3.2" class="sdot blue"></circle><circle cx="126" cy="24.24871130596428" r="3.2" class="sdot blue"></circle><circle cx="126" cy="72.74613391789285" r="3.2" class="sdot blue"></circle><circle cx="126" cy="121.2435565298214" r="3.2" class="sdot blue"></circle><circle cx="126" cy="169.74097914174996" r="3.2" class="sdot blue"></circle><circle cx="126" cy="218.23840175367852" r="3.2" class="sdot blue"></circle><circle cx="126" cy="218.23840175367852" r="26" class="slock blue"></circle><polyline points="126,-218.23840175367852 84,-193.98969044771425 42,-169.74097914174996 0,-145.4922678357857 -42,-121.2435565298214 -84,-96.99484522385713 -126,-72.74613391789285 -168,-48.49742261192856 -210,-24.24871130596428 -252,0" class="ray blue"></polyline><circle cx="84" cy="-193.98969044771425" r="3.2" class="sdot blue"></circle><circle cx="42" cy="-169.74097914174996" r="3.2" class="sdot blue"></circle><circle cx="0" cy="-145.4922678357857" r="3.2" class="sdot blue"></circle><circle cx="-42" cy="-121.2435565298214" r="3.2" class="sdot blue"></circle><circle cx="-84" cy="-96.99484522385713" r="3.2" class="sdot blue"></circle><circle cx="-126" cy="-72.74613391789285" r="3.2" class="sdot blue"></circle><circle cx="-168" cy="-48.49742261192856" r="3.2" class="sdot blue"></circle><circle cx="-210" cy="-24.24871130596428" r="3.2" class="sdot blue"></circle><circle cx="-252" cy="0" r="3.2" class="sdot blue"></circle><polyline points="126,-218.23840175367852 84,-242.4871130596428" class="ray blue"></polyline><circle cx="84" cy="-242.4871130596428" r="3.2" class="sdot blue"></circle><polyline points="126,-218.23840175367852 168,-193.98969044771425 210,-169.74097914174996 252,-145.4922678357857" class="ray blue"></polyline><circle cx="168" cy="-193.98969044771425" r="3.2" class="sdot blue"></circle><circle cx="210" cy="-169.74097914174996" r="3.2" class="sdot blue"></circle><circle cx="252" cy="-145.4922678357857" r="3.2" class="sdot blue"></circle></g>
+        <g id="sight"><polyline points="84,242.4871130596428 84,193.98969044771425 84,145.4922678357857 84,96.99484522385713 84,48.49742261192856 84,0 84,-48.49742261192856 84,-96.99484522385713 84,-145.4922678357857 84,-193.98969044771425 84,-242.4871130596428" class="ray gold"></polyline><circle cx="84" cy="193.98969044771425" r="3.2" class="sdot gold"></circle><circle cx="84" cy="145.4922678357857" r="3.2" class="sdot gold"></circle><circle cx="84" cy="96.99484522385713" r="3.2" class="sdot gold"></circle><circle cx="84" cy="48.49742261192856" r="3.2" class="sdot gold"></circle><circle cx="84" cy="0" r="3.2" class="sdot gold"></circle><circle cx="84" cy="-48.49742261192856" r="3.2" class="sdot gold"></circle><circle cx="84" cy="-96.99484522385713" r="3.2" class="sdot gold"></circle><circle cx="84" cy="-145.4922678357857" r="3.2" class="sdot gold"></circle><circle cx="84" cy="-193.98969044771425" r="3.2" class="sdot gold"></circle><circle cx="84" cy="-242.4871130596428" r="3.2" class="sdot gold"></circle><circle cx="84" cy="-242.4871130596428" r="26" class="slock gold"></circle><polyline points="84,242.4871130596428 126,218.23840175367852" class="ray gold"></polyline><circle cx="126" cy="218.23840175367852" r="3.2" class="sdot gold"></circle><polyline points="84,242.4871130596428 42,266.7358243656071" class="ray gold"></polyline><circle cx="42" cy="266.7358243656071" r="3.2" class="sdot gold"></circle><polyline points="84,242.4871130596428 42,218.23840175367852 0,193.98969044771425 -42,169.74097914174996 -84,145.4922678357857 -126,121.2435565298214 -168,96.99484522385713 -210,72.74613391789285 -252,48.49742261192856" class="ray gold"></polyline><circle cx="42" cy="218.23840175367852" r="3.2" class="sdot gold"></circle><circle cx="0" cy="193.98969044771425" r="3.2" class="sdot gold"></circle><circle cx="-42" cy="169.74097914174996" r="3.2" class="sdot gold"></circle><circle cx="-84" cy="145.4922678357857" r="3.2" class="sdot gold"></circle><circle cx="-126" cy="121.2435565298214" r="3.2" class="sdot gold"></circle><circle cx="-168" cy="96.99484522385713" r="3.2" class="sdot gold"></circle><circle cx="-210" cy="72.74613391789285" r="3.2" class="sdot gold"></circle><circle cx="-252" cy="48.49742261192856" r="3.2" class="sdot gold"></circle><polyline points="-84,-242.4871130596428 -84,-193.98969044771425 -84,-145.4922678357857 -84,-96.99484522385713 -84,-48.49742261192856 -84,0 -84,48.49742261192856 -84,96.99484522385713 -84,145.4922678357857 -84,193.98969044771425 -84,242.4871130596428" class="ray blue"></polyline><circle cx="-84" cy="-193.98969044771425" r="3.2" class="sdot blue"></circle><circle cx="-84" cy="-145.4922678357857" r="3.2" class="sdot blue"></circle><circle cx="-84" cy="-96.99484522385713" r="3.2" class="sdot blue"></circle><circle cx="-84" cy="-48.49742261192856" r="3.2" class="sdot blue"></circle><circle cx="-84" cy="0" r="3.2" class="sdot blue"></circle><circle cx="-84" cy="48.49742261192856" r="3.2" class="sdot blue"></circle><circle cx="-84" cy="96.99484522385713" r="3.2" class="sdot blue"></circle><circle cx="-84" cy="145.4922678357857" r="3.2" class="sdot blue"></circle><circle cx="-84" cy="193.98969044771425" r="3.2" class="sdot blue"></circle><circle cx="-84" cy="242.4871130596428" r="3.2" class="sdot blue"></circle><circle cx="-84" cy="242.4871130596428" r="26" class="slock blue"></circle><polyline points="-84,-242.4871130596428 -42,-266.7358243656071" class="ray blue"></polyline><circle cx="-42" cy="-266.7358243656071" r="3.2" class="sdot blue"></circle><polyline points="-84,-242.4871130596428 -126,-218.23840175367852" class="ray blue"></polyline><circle cx="-126" cy="-218.23840175367852" r="3.2" class="sdot blue"></circle><polyline points="-84,-242.4871130596428 -42,-218.23840175367852 0,-193.98969044771425 42,-169.74097914174996 84,-145.4922678357857 126,-121.2435565298214 168,-96.99484522385713 210,-72.74613391789285 252,-48.49742261192856" class="ray blue"></polyline><circle cx="-42" cy="-218.23840175367852" r="3.2" class="sdot blue"></circle><circle cx="0" cy="-193.98969044771425" r="3.2" class="sdot blue"></circle><circle cx="42" cy="-169.74097914174996" r="3.2" class="sdot blue"></circle><circle cx="84" cy="-145.4922678357857" r="3.2" class="sdot blue"></circle><circle cx="126" cy="-121.2435565298214" r="3.2" class="sdot blue"></circle><circle cx="168" cy="-96.99484522385713" r="3.2" class="sdot blue"></circle><circle cx="210" cy="-72.74613391789285" r="3.2" class="sdot blue"></circle><circle cx="252" cy="-48.49742261192856" r="3.2" class="sdot blue"></circle></g>
         <g id="highlights"></g>
-        <g id="pieces"><g class="piece owner0 scepter" data-piece="p1" style="transform: translate(0px, 290.985px);"><circle r="23" class="halo"></circle><circle r="20" class="token"></circle><text class="glyph" dy="6" font-size="17">杖</text><title>金方 · 权杖</title></g><g class="piece owner0" data-piece="p2" style="transform: translate(-126px, 218.238px);"><circle r="23" class="halo"></circle><circle r="18" class="token"></circle><text class="glyph" dy="6" font-size="17">死</text><title>金方 · 死灵师</title></g><g class="piece owner0" data-piece="p3" style="transform: translate(-84px, 242.487px);"><circle r="23" class="halo"></circle><circle r="18" class="token"></circle><text class="glyph" dy="6" font-size="17">预</text><title>金方 · 预言师</title></g><g class="piece owner0" data-piece="p4" style="transform: translate(-42px, 266.736px);"><circle r="23" class="halo"></circle><circle r="18" class="token"></circle><text class="glyph" dy="6" font-size="17">力</text><title>金方 · 力场师</title></g><g class="piece owner0" data-piece="p5" style="transform: translate(42px, 266.736px);"><circle r="23" class="halo"></circle><circle r="18" class="token"></circle><text class="glyph" dy="6" font-size="17">幻</text><title>金方 · 幻术师</title></g><g class="piece owner0" data-piece="p6" style="transform: translate(84px, 242.487px);"><circle r="23" class="halo"></circle><circle r="18" class="token"></circle><text class="glyph" dy="6" font-size="17">召</text><title>金方 · 召唤师</title></g><g class="piece owner0" data-piece="p7" style="transform: translate(126px, 218.238px);"><circle r="23" class="halo"></circle><circle r="18" class="token"></circle><text class="glyph" dy="6" font-size="17">元</text><title>金方 · 元素师</title></g><g class="piece owner1 scepter" data-piece="p11" style="transform: translate(0px, -290.985px);"><circle r="23" class="halo"></circle><circle r="20" class="token"></circle><text class="glyph" dy="6" font-size="17">杖</text><title>青方 · 权杖</title></g><g class="piece owner1" data-piece="p12" style="transform: translate(-126px, -218.238px);"><circle r="23" class="halo"></circle><circle r="18" class="token"></circle><text class="glyph" dy="6" font-size="17">幻</text><title>青方 · 幻术师</title></g><g class="piece owner1" data-piece="p13" style="transform: translate(-84px, -242.487px);"><circle r="23" class="halo"></circle><circle r="18" class="token"></circle><text class="glyph" dy="6" font-size="17">召</text><title>青方 · 召唤师</title></g><g class="piece owner1" data-piece="p14" style="transform: translate(-42px, -266.736px);"><circle r="23" class="halo"></circle><circle r="18" class="token"></circle><text class="glyph" dy="6" font-size="17">死</text><title>青方 · 死灵师</title></g><g class="piece owner1" data-piece="p15" style="transform: translate(42px, -266.736px);"><circle r="23" class="halo"></circle><circle r="18" class="token"></circle><text class="glyph" dy="6" font-size="17">元</text><title>青方 · 元素师</title></g><g class="piece owner1" data-piece="p16" style="transform: translate(84px, -242.487px);"><circle r="23" class="halo"></circle><circle r="18" class="token"></circle><text class="glyph" dy="6" font-size="17">力</text><title>青方 · 力场师</title></g><g class="piece owner1" data-piece="p17" style="transform: translate(126px, -218.238px);"><circle r="23" class="halo"></circle><circle r="18" class="token"></circle><text class="glyph" dy="6" font-size="17">预</text><title>青方 · 预言师</title></g></g>
+        <g id="pieces"><g class="piece owner0 t-scepter scepter" data-piece="p1" style="transform: translate(0px, 290.985px);"><circle r="23" class="halo"></circle><circle r="20" class="token"></circle><circle r="23.5" class="frame"></circle><circle r="29" class="lockring"></circle><text class="glyph" dy="6" font-size="17">杖</text><title>金方 · 权杖</title></g><g class="piece owner0 t-necro" data-piece="p2" style="transform: translate(-126px, 218.238px);"><circle r="23" class="halo"></circle><circle r="18" class="token"></circle><circle r="21.5" class="frame"></circle><circle r="26.5" class="lockring"></circle><text class="glyph" dy="6" font-size="17">死</text><title>金方 · 死灵师</title></g><g class="piece owner0 t-elemental locked" data-piece="p3" style="transform: translate(-84px, 242.487px);"><circle r="23" class="halo"></circle><circle r="18" class="token"></circle><circle r="21.5" class="frame"></circle><circle r="26.5" class="lockring"></circle><text class="glyph" dy="6" font-size="17">元</text><title>金方 · 元素师</title></g><g class="piece owner0 t-illusion" data-piece="p4" style="transform: translate(-42px, 266.736px);"><circle r="23" class="halo"></circle><circle r="18" class="token"></circle><circle r="21.5" class="frame"></circle><circle r="26.5" class="lockring"></circle><text class="glyph" dy="6" font-size="17">幻</text><title>金方 · 幻术师</title></g><g class="piece owner0 t-summon" data-piece="p5" style="transform: translate(42px, 266.736px);"><circle r="23" class="halo"></circle><circle r="18" class="token"></circle><circle r="21.5" class="frame"></circle><circle r="26.5" class="lockring"></circle><text class="glyph" dy="6" font-size="17">召</text><title>金方 · 召唤师</title></g><g class="piece owner0 t-diviner" data-piece="p6" style="transform: translate(84px, 242.487px);"><circle r="23" class="halo"></circle><circle r="18" class="token"></circle><circle r="21.5" class="frame"></circle><circle r="26.5" class="lockring"></circle><text class="glyph" dy="6" font-size="17">预</text><title>金方 · 预言师</title></g><g class="piece owner0 t-force" data-piece="p7" style="transform: translate(126px, 218.238px);"><circle r="23" class="halo"></circle><circle r="18" class="token"></circle><circle r="21.5" class="frame"></circle><circle r="26.5" class="lockring"></circle><text class="glyph" dy="6" font-size="17">力</text><title>金方 · 力场师</title></g><g class="piece owner1 t-scepter scepter" data-piece="p11" style="transform: translate(0px, -290.985px);"><circle r="23" class="halo"></circle><circle r="20" class="token"></circle><circle r="23.5" class="frame"></circle><circle r="29" class="lockring"></circle><text class="glyph" dy="6" font-size="17">杖</text><title>青方 · 权杖</title></g><g class="piece owner1 t-elemental" data-piece="p12" style="transform: translate(-126px, -218.238px);"><circle r="23" class="halo"></circle><circle r="18" class="token"></circle><circle r="21.5" class="frame"></circle><circle r="26.5" class="lockring"></circle><text class="glyph" dy="6" font-size="17">元</text><title>青方 · 元素师</title></g><g class="piece owner1 t-diviner" data-piece="p13" style="transform: translate(-84px, -242.487px);"><circle r="23" class="halo"></circle><circle r="18" class="token"></circle><circle r="21.5" class="frame"></circle><circle r="26.5" class="lockring"></circle><text class="glyph" dy="6" font-size="17">预</text><title>青方 · 预言师</title></g><g class="piece owner1 t-necro" data-piece="p14" style="transform: translate(-42px, -266.736px);"><circle r="23" class="halo"></circle><circle r="18" class="token"></circle><circle r="21.5" class="frame"></circle><circle r="26.5" class="lockring"></circle><text class="glyph" dy="6" font-size="17">死</text><title>青方 · 死灵师</title></g><g class="piece owner1 t-summon" data-piece="p15" style="transform: translate(42px, -266.736px);"><circle r="23" class="halo"></circle><circle r="18" class="token"></circle><circle r="21.5" class="frame"></circle><circle r="26.5" class="lockring"></circle><text class="glyph" dy="6" font-size="17">召</text><title>青方 · 召唤师</title></g><g class="piece owner1 t-illusion locked" data-piece="p16" style="transform: translate(84px, -242.487px);"><circle r="23" class="halo"></circle><circle r="18" class="token"></circle><circle r="21.5" class="frame"></circle><circle r="26.5" class="lockring"></circle><text class="glyph" dy="6" font-size="17">幻</text><title>青方 · 幻术师</title></g><g class="piece owner1 t-force" data-piece="p17" style="transform: translate(126px, -218.238px);"><circle r="23" class="halo"></circle><circle r="18" class="token"></circle><circle r="21.5" class="frame"></circle><circle r="26.5" class="lockring"></circle><text class="glyph" dy="6" font-size="17">力</text><title>青方 · 力场师</title></g></g>
       </svg>
       <div class="actionbar" id="actionbar"><div class="hint">点击 <b>己方棋子</b> 查看移动范围与技能</div></div>
     </section>
@@ -1562,15 +1654,15 @@ main { flex: 1 1 0%; display: grid; grid-template-columns: minmax(0px, 1fr) 338p
       <div class="turnbox" id="turnBox"><div class="who"><i class="dot0"></i>轮到 金方（你）</div><div class="sub">行动阶段 · 移动或施法（二选一）</div></div>
       <div class="box">
         <div class="boxtitle">公共符文骰 <span>5 枚 / 用后回合结束重掷</span></div>
-        <div class="dice" id="diceBox"><div class="die sym-summon" title="召唤符文">召<small>召唤</small></div><div class="die sym-elemental" title="元素符文">元<small>元素</small></div><div class="die sym-force" title="力场符文">力<small>力场</small></div><div class="die sym-force" title="力场符文">力<small>力场</small></div><div class="die sym-diviner" title="预言符文">预<small>预言</small></div></div>
+        <div class="dice" id="diceBox"><div class="die sym-diviner" title="预言符文">预<small>预言</small></div><div class="die sym-summon" title="召唤符文">召<small>召唤</small></div><div class="die sym-diviner" title="预言符文">预<small>预言</small></div><div class="die sym-diviner" title="预言符文">预<small>预言</small></div><div class="die sym-necro" title="死灵符文">死<small>死灵</small></div></div>
       </div>
       <div class="box">
-        <div class="boxtitle">当前玩家符文币 <span id="coinHint">0 / 5</span></div>
-        <div class="coins" id="coinBox"><span style="font-size:11px;color:#6c6485">暂无符文币</span></div>
+        <div class="boxtitle">金方符文币 <span id="coinHint0">明置 · 0 / 5</span></div>
+        <div class="coins" id="coinBox0"><span style="font-size:11px;color:#6c6485">暂无符文币</span></div>
       </div>
       <div class="box">
-        <div class="boxtitle">对手符文币 <span>暗置</span></div>
-        <div class="coins" id="oppCoinBox"><div class="coin back">?</div></div>
+        <div class="boxtitle">青方符文币 <span id="coinHint1">暗置 · 1 / 5</span></div>
+        <div class="coins" id="coinBox1"><div class="coin back" title="暗置的青方方符文币">?</div></div>
       </div>
       <div class="box">
         <div class="boxtitle">离场棋子 <span>左金 · 右青</span></div>
@@ -1615,7 +1707,7 @@ main { flex: 1 1 0%; display: grid; grid-template-columns: minmax(0px, 1fr) 338p
     <ul>
       <li><b>权杖：</b>可用任意符文移动，每回合最多 1 步。走到中央即胜；被击毁即败。</li>
       <li><b>力场师：</b>被动「推进」移动可穿越棋子；主动「力场」付 1 力场币 + X 力场骰，移动 X 步到空位，并击杀相邻（6 格）所有敌方棋子。</li>
-      <li><b>召唤师：</b>「召唤」付 1 召唤币，在相邻空位召唤最多 3 只召唤兽；「指挥」付 X 枚召唤符文，让召唤兽同向各移动 1 步。召唤师一旦移动／换位／离场，召唤兽全部消失。</li>
+     <li><b>召唤师：</b>「召唤」付 1 召唤币，在相邻空位召唤最多 3 只召唤兽；「指挥」付 X 枚召唤符文（骰或币皆可），让 X 只己方召唤兽朝同一方向各移动 1 步。召唤师一旦移动／换位／离场，召唤兽全部消失。</li>
       <li><b>幻术师：</b>「瞬移」付 1 幻术骰，与己方任意棋子换位（可把权杖直接送进中央）；「镜像」付 1 幻术币，在相邻空位召唤 1 个镜像。幻术师无法被复活，离场即永久移除。</li>
       <li><b>元素师：</b>被动「湮灭」其击杀的棋子被焚毁、永久移除；「冲击」付 1 元素币 + X 元素骰，连续移动 X 次，每次 1 步且可转向，沿途可焚毁敌人。</li>
       <li><b>死灵师：</b>被动「不死」被击杀／焚毁时，支付 1 死灵币瞬移到攻击者本次移动的起点；「复活」付 1 死灵币，在相邻空位复活 1 枚被击杀的己方法师（幻术师除外）。</li>
@@ -1640,7 +1732,18 @@ main { flex: 1 1 0%; display: grid; grid-template-columns: minmax(0px, 1fr) 338p
   </div>
 </div>
 
-<script src="relay-client.js"></script>
+<div class="overlay" id="undoOverlay">
+  <div class="card" style="width:min(420px,92vw)">
+    <h2 style="font-size:20px">悔棋请求</h2>
+    <p id="undoMsg" style="color:#c9c1dc">当前金方请求悔棋。</p>
+    <p style="color:#8a7fa6;font-size:12px;margin:2px 0 16px">（双人同屏模式需要对手同意）</p>
+    <div style="display:flex;gap:10px;justify-content:flex-end">
+      <button class="btn" data-undo-reject="">拒绝</button>
+      <button class="btn on" data-undo-approve="">同意</button>
+    </div>
+  </div>
+</div>
+
 <script>
 (function(){
 'use strict';
@@ -1662,7 +1765,7 @@ var MAGE_NAMES = {force:'力场师',summon:'召唤师',illusion:'幻术师',divi
 var PIECE_DESC = {
   scepter:'己方核心。可用任意符文移动，<b>每回合最多 1 步</b>。走到中央「大地之心」即胜；被击毁即败。',
   force:'<i>被动「推进」：</i>移动时可穿越棋子。<br><i>主动「力场」：</i>付 1 力场币 + X 力场骰，移动 X 步到空位，并<b>击杀相邻 6 格内所有</b>敌方棋子。',
-  summon:'<i>召唤：</i>付 1 召唤币，在相邻空位召唤最多 3 只召唤兽。<br><i>指挥：</i>付 X 枚召唤符文，让己方召唤兽同向各走 1 步。<br>一旦<b>移动/换位/离场</b>，所有召唤兽立刻消散。',
+  summon:'<i>召唤：</i>付 1 召唤币，在相邻空位召唤最多 3 只召唤兽。<br><i>指挥：</i>付 X 枚召唤符文（骰或币皆可），让 X 只己方召唤兽朝同一方向各移动 1 步。<br>一旦<b>移动/换位/离场</b>，所有召唤兽立刻消散。',
   illusion:'<i>瞬移：</i>付 1 幻术骰，与己方任意棋子<b>换位</b>（可把权杖直接送进中央）。<br><i>镜像：</i>付 1 幻术币，在相邻空位召唤 1 个镜像（每方限 1 次）。<br><b>离场即焚毁</b>，无法被复活。',
   elemental:'<i>被动「湮灭」：</i>其击杀的棋子被<b>焚毁、永久移除</b>。<br><i>主动「冲击」：</i>付 1 元素币 + X 元素骰，连续移动 X 次、每次 1 步可转向，<b>沿途焚毁</b>敌人。',
   necro:'<i>被动「不死」：</i>被击杀时，付 1 死灵币<b>瞬移到攻击者起点</b>（死灵币不足才阵亡）。<br><i>主动「复活」：</i>付 1 死灵币，在相邻空位复活 1 枚阵亡己方法师（幻术师除外）。',
@@ -1777,15 +1880,14 @@ function newGame(mode){
     pend: null,
     over: false,
     winner: null,
-    log: []
+    log: [],
+    history: [], // 悔棋快照，每次执行行动前 push
+    scepterMoveRef: null // 权杖移动选中的符文 id（d* 或 c*）
   };
   for (var d=0; d<5; d++) state.dice.push({id:'d'+d, sym:rndSym(), used:false});
   // 后手暗抽 1 枚符文币
   drawCoin(1);
-  var openTxt = state.mode==='ai' ? '你执金方（下方），电脑执青方（上方）。'
-              : state.mode==='online' ? '联机对战：金方（房主）先手。'
-              : '双人同屏：金方先手。';
-  log('新的对局开始。' + openTxt, true);
+  log('新的对局开始。' + (state.mode==='ai' ? '你执金方（下方），电脑执青方（上方）。' : '双人同屏：金方先手。'), true);
   log('先手投掷 5 枚公共符文骰，后手暗抽 1 枚符文币。');
   pieceEls = {};
   $('pieces').innerHTML = '';
@@ -1884,7 +1986,8 @@ function divinerLocked(piece){
         if (!nxt) break;
         var occ = pieceAt(nxt);
         if (!occ){ cur = nxt; continue; }
-        if (occ.id === piece.id) return true;
+        // 击杀瞬间攻击者可能与该棋子同格，仍按"视线抵达该棋子所在格"判定
+        if (occ.id === piece.id || nxt === piece.node) return true;
         break;
       }
     }
@@ -1937,9 +2040,46 @@ function scepterPayment(piece){
   }
   return null;
 }
+
+/* 权杖移动时的可选符文列表（玩家在行动条里挑一个） */
+/* 返回数组: [{id, kind:'dice'|'coin', sym, label, locked, wild}] */
+function scepterMoveOptions(piece){
+  var locked = divinerLocked(piece);
+  var out = [];
+  state.dice.forEach(function(d){
+    if (!d.used) out.push({id:d.id, kind:'dice', sym:d.sym, label:d.symName||DICE_SYM[d.sym], locked:false, wild:false});
+  });
+  if (!locked){
+    state.hands[piece.owner].forEach(function(c){
+      var isWild = symWild(piece.owner, c.sym);
+      out.push({id:c.id, kind:'coin', sym:c.sym, label:(isWild?'百搭币·':'')+(DICE_SYM[c.sym]||c.sym), locked:false, wild:isWild});
+    });
+  } else {
+    // 预言师禁锢：币选项也显式列出但 disabled，给玩家看"为什么不能选"
+    state.hands[piece.owner].forEach(function(c){
+      var isWild = symWild(piece.owner, c.sym);
+      out.push({id:c.id, kind:'coin', sym:c.sym, label:(isWild?'百搭币·':'')+(DICE_SYM[c.sym]||c.sym), locked:true, wild:isWild});
+    });
+  }
+  return out;
+}
 function paymentFor(piece, dist){
   if (piece.type==='scepter') return scepterPayment(piece);
   return makePayment(piece, piece.type, dist, divinerLocked(piece));
+}
+/* 移动高亮的支付类型：dice = 消耗公共骰面，coin = 消耗符文币（含百搭币） */
+function movePayKind(piece, pay){
+  if (piece.type==='scepter'){
+    var ref = state.scepterMoveRef;
+    if (ref){
+      if (ref.charAt(0)==='d'){
+        if (state.dice.some(function(d){ return d.id===ref && !d.used; })) return 'dice';
+      } else if (!divinerLocked(piece) && state.hands[piece.owner].some(function(c){ return c.id===ref; })){
+        return 'coin';
+      }
+    }
+  }
+  return (pay && pay.coins.length===0) ? 'dice' : 'coin';
 }
 
 /* ==================== 移动选项 ==================== */
@@ -1999,7 +2139,7 @@ function killPiece(victim, killer, atkFrom){
     log(pieceName(victim) + '被击退，回到待召唤区。');
     return;
   }
-  if (victim.type === 'necro'){
+  if (victim.type === 'necro' && !divinerLocked(victim)){
     var coin = state.hands[victim.owner].find(function(c){ return c.sym==='necro'; });
     var spot = (atkFrom && !pieceAt(atkFrom)) ? atkFrom : null;
     if (coin && spot){
@@ -2019,9 +2159,12 @@ function killPiece(victim, killer, atkFrom){
 }
 
 /* ==================== 指挥计划 ==================== */
-function commandPlan(owner, dirK){
+/* 同向多步指挥：owner 的所有存活召唤兽沿 dirK 方向最多移动 steps 步，各自在遇到障碍物/边界/自己队列前方时停在最后一个可达空位 */
+function commandPlan(owner, dirK, steps){
+  steps = steps || 1;
   var d = DIRS.find(function(x){ return x.k===dirK; });
   var beasts = state.pieces.filter(function(p){ return p.owner===owner && p.type==='beast' && p.node; });
+  // 沿方向从远到近排序（越靠前越先分配位置）
   beasts.sort(function(a,b){
     var pa = NODE[a.node], pb = NODE[b.node];
     return (pb.q*d.dq + pb.r*d.dr) - (pa.q*d.dq + pa.r*d.dr);
@@ -2030,18 +2173,85 @@ function commandPlan(owner, dirK){
   var occupied = {};
   var plan = [];
   beasts.forEach(function(b){
-    var nxt = NODE[b.node].nbr[dirK];
-    if (!nxt) return;
-    if (occupied[nxt]) return;
-    var occ = pieceAt(nxt);
-    if (occ && occ.owner===owner){
-      if (!(occ.type==='beast' && vacated[occ.node])) return;
+    var cur = b.node;
+    var lastOpen = null;
+    var walked = 0;
+    var victim = null;
+    for (var s=0; s<steps; s++){
+      var nxt = NODE[cur].nbr[dirK];
+      if (!nxt) break;
+      // 已被前一只兽占走的位置不能再进
+      if (occupied[nxt]) break;
+      var occ = pieceAt(nxt);
+      if (occ){
+        if (occ.owner !== owner){
+          // 敌方：最后 1 步可以击杀它（但无法穿过）
+          lastOpen = nxt; victim = occ; cur = nxt; walked++;
+          break;
+        } else {
+          // 己方棋子（含己方兽）
+          if (occ.type==='beast' && vacated[occ.node]){
+            // 这是同方向上另一只兽刚刚腾出来的位置，可以串过去
+            cur = nxt; walked++; lastOpen = nxt; continue;
+          }
+          // 否则被挡住
+          break;
+        }
+      }
+      // 空位
+      cur = nxt; walked++; lastOpen = nxt;
     }
-    plan.push({beast:b, to:nxt, victim:occ});
-    occupied[nxt] = true;
-    vacated[b.node] = true;
+    if (walked > 0){
+      plan.push({beast:b, from:b.node, to:lastOpen, dir:dirK, steps:walked, victim:victim});
+      occupied[lastOpen] = true;
+      vacated[b.node] = true;
+    }
   });
   return plan;
+}
+
+function dirNameOf(k){ var d = DIRS.find(function(x){ return x.k===k; }); return d ? d.label : ''; }
+
+/* 当前可用召唤符文总数（骰 + 可用币；预言师禁锢时币不可用） */
+function summonRunesAvail(p){
+  var dice = dieList('summon').length;
+  var coinAvail = divinerLocked(p) ? 0 : state.hands[p.owner].filter(function(c){
+    return c.sym==='summon' || symWild(p.owner, c.sym);
+  }).length;
+  return dice + coinAvail;
+}
+
+/* 单只召唤兽沿某方向的可达落点（最多 maxSteps 步，遇棋子停；敌方棋子可在该步击杀） */
+function beastDirTargets(beast, dirK, maxSteps){
+  var out = [];
+  if (!beast || !beast.node) return out;
+  var cur = beast.node, walked = 0;
+  for (var s=0; s<maxSteps; s++){
+    var nxt = NODE[cur].nbr[dirK];
+    if (!nxt) break;
+    var occ = pieceAt(nxt);
+    if (occ){
+      if (occ.owner !== beast.owner) out.push({node:nxt, steps:walked+1, dir:dirK, capture:true});
+      break;
+    }
+    cur = nxt; walked++;
+    out.push({node:nxt, steps:walked, dir:dirK, capture:false});
+  }
+  return out;
+}
+
+/* 单只召唤兽所有方向的可达落点（指挥第一只兽时用，方向任选） */
+function beastAllTargets(beast, maxSteps){
+  var out = [];
+  DIRS.forEach(function(d){
+    beastDirTargets(beast, d.k, maxSteps).forEach(function(o){ out.push(o); });
+  });
+  return out;
+}
+
+/* 该兽在锁定方向下是否还能移动至少 1 步 */
+function beastCanMoveDir(beast, dirK, maxSteps){
+  return beastDirTargets(beast, dirK, maxSteps).length > 0;
 }
 
 /* ==================== 行动执行 ==================== */
@@ -2124,14 +2334,16 @@ function execCore(a){
     }
     case 'command': {
       if (!p) return;
-      var plan = commandPlan(p.owner, a.dir);
+      // 官方规则：付 X 枚召唤符文，X 只兽同向各走 1 步
+      var plan = commandPlan(p.owner, a.dir, 1);
       plan.forEach(function(m){
         var from = m.beast.node;
         m.beast.node = m.to;
         if (m.victim) killPiece(m.victim, m.beast, from);
       });
       if (!state.over){
-        log(sideName(p.owner) + '·召唤师指挥 ' + plan.length + ' 只召唤兽向' + DIRS.find(function(x){return x.k===a.dir;}).label + '移动 1 步。');
+        var dirName = DIRS.find(function(x){return x.k===a.dir;}) ? DIRS.find(function(x){return x.k===a.dir;}).label : '';
+        log(sideName(p.owner) + '·召唤师指挥 ' + plan.length + ' 只召唤兽 向' + dirName + '各移动 1 步。', true);
       }
       break;
     }
@@ -2212,11 +2424,14 @@ function forceTargets(p){
     for (var dist=1; dist<=avail; dist++){
       var nxt = NODE[cur].nbr[d.k];
       if (!nxt) break;
-      cur = nxt;
-      if (!pieceAt(nxt)){
-        var ds = dieList('force').slice(0,dist).map(function(x){ return x.id; });
-        out.push({kind:'force', node:nxt, dist:dist, pay:{dice:ds, coins:coin.coins}});
+      var occ = pieceAt(nxt);
+      if (occ){
+        // 主动技能「力场」的移动路径不能穿越任何棋子（己方/敌方都挡路）
+        break;
       }
+      cur = nxt;
+      var ds = dieList('force').slice(0,dist).map(function(x){ return x.id; });
+      out.push({kind:'force', node:nxt, dist:dist, pay:{dice:ds, coins:coin.coins}});
     }
   });
   return out;
@@ -2256,6 +2471,26 @@ function getTargets(){
       state.pieces.forEach(function(x){
         if (x.owner===p.owner && x.node && x.id!==p.id) T.pieces[x.id] = {kind:'swap', target:x.id};
       });
+    } else if (k==='command'){
+      var st = state.pend;
+      if (st.phase==='select'){
+        // 高亮可被选中指挥的召唤兽（须能在某方向/锁定方向走 1 步）
+        var remain = st.remaining.filter(function(id){
+          var b = pieceById(id);
+          if (!b || !b.node) return false;
+          if (st.lockedDir) return beastCanMoveDir(b, st.lockedDir, 1);
+          return DIRS.some(function(d){ return beastCanMoveDir(b, d.k, 1); });
+        });
+        remain.forEach(function(id){ T.pieces[id] = {kind:'commandSelectBeast', pieceId:id}; });
+      } else if (st.phase==='moving' && st.selectedBeastId){
+        var sb = pieceById(st.selectedBeastId);
+        if (sb && sb.node){
+          var opts = st.lockedDir ? beastDirTargets(sb, st.lockedDir, 1) : beastAllTargets(sb, 1);
+          opts.forEach(function(o){
+            T.move[o.node] = {kind:'commandMoveBeast', opt:o, capture:!!o.capture};
+          });
+        }
+      }
     }
     return T;
   }
@@ -2263,7 +2498,7 @@ function getTargets(){
   if (sel && sel.node){
     moveOptions(sel).forEach(function(o){
       var pay = paymentFor(sel, o.dist);
-      if (pay) T.move[o.node] = {kind:'move', opt:o, pay:pay};
+      if (pay) T.move[o.node] = {kind:'move', opt:o, pay:pay, payKind:movePayKind(sel, pay)};
     });
   }
   return T;
@@ -2273,7 +2508,6 @@ function getTargets(){
 function finishAction(){
   state.sel = null;
   state.pend = null;
-  state._peek = null;
   render();
   setTimeout(function(){
     if (!state.over) endTurn();
@@ -2281,6 +2515,12 @@ function finishAction(){
 }
 
 function execAndFinish(a){
+  // 悔棋：行动前留快照（深拷贝）
+  if (state && !state.over){
+    try { state.history.push(clone(state)); } catch(e){}
+    // 避免 history 无限膨胀
+    if (state.history.length > 60) state.history.shift();
+  }
   execCore(a);
   if (state.over){ state.sel=null; state.pend=null; render(); return; }
   finishAction();
@@ -2297,6 +2537,26 @@ function toast(msg){
 function handleTarget(t){
   var bar = $('actionbar');
   if (t.kind==='move'){
+    // 权杖：用玩家选中的那枚符文支付，而不是自动挑
+    var mvPiece = pieceById(state.sel);
+    if (mvPiece && mvPiece.type==='scepter'){
+      var refId = state.scepterMoveRef;
+      if (!refId){ toast('请先在行动条里选一枚符文'); return; }
+      // 构造 pay：dice 或 coins
+      var newPay;
+      if (refId.charAt(0)==='d'){
+        var die = state.dice.find(function(d){ return d.id===refId; });
+        if (!die || die.used){ toast('所选骰子已使用'); return; }
+        newPay = {dice:[refId], coins:[]};
+      } else {
+        if (divinerLocked(mvPiece)){ toast('预言师禁锢：币不可用于权杖移动'); return; }
+        var handCoin = state.hands[mvPiece.owner].find(function(c){ return c.id===refId; });
+        if (!handCoin){ toast('所选币不存在'); return; }
+        newPay = {dice:[], coins:[refId]};
+      }
+      execAndFinish({type:'move', pieceId: state.sel, dest:t.opt.node, dist:t.opt.dist, dir:t.opt.dir, pay:newPay});
+      return;
+    }
     execAndFinish({type:'move', pieceId: state.sel, dest:t.opt.node, dist:t.opt.dist, dir:t.opt.dir, pay:t.pay});
     return;
   }
@@ -2340,6 +2600,50 @@ function handleTarget(t){
     var pay2 = coinPay(p,'necro');
     if (!pay2){ toast('符文币不足'); return; }
     execAndFinish({type:'revive', pieceId:p.id, targetId:state.pend.targetId, node:t.node, pay:pay2});
+  } else if (t.kind==='commandSelectBeast'){
+    if (!state.pend || state.pend.kind!=='command' || state.pend.phase!=='select') return;
+    state.pend.selectedBeastId = t.pieceId;
+    state.pend.phase = 'moving';
+    render();
+  } else if (t.kind==='commandMoveBeast'){
+    if (!state.pend || state.pend.kind!=='command' || state.pend.phase!=='moving') return;
+    var st = state.pend;
+    var sb = pieceById(st.selectedBeastId);
+    var o = t.opt;
+    if (!sb || !sb.node || !o) return;
+    // 官方规则：每移动 1 只召唤兽消耗 1 枚召唤符文
+    var cpay = makePayment(p, 'summon', 1, divinerLocked(p));
+    if (!cpay){ toast('召唤符文不足：每移动 1 只召唤兽需 1 枚'); return; }
+    // 第一只兽移动时锁定方向，并压一次悔棋快照（整次指挥算一步）
+    if (st.lockedDir === null){
+      if (state && !state.over){
+        try { state.history.push(clone(state)); } catch(e){}
+        if (state.history.length > 60) state.history.shift();
+      }
+      st.lockedDir = o.dir;
+    }
+    applyPay(cpay);
+    var fromNode = sb.node;
+    var victim = pieceAt(o.node);
+    sb.node = o.node;
+    if (victim) killPiece(victim, sb, fromNode);
+    if (state.over){ state.sel = null; state.pend = null; render(); return; }
+    log(sideName(p.owner) + '·召唤兽 向' + dirNameOf(o.dir) + '移动 1 步' + (victim ? ('，击杀' + pieceName(victim)) : '') + '。');
+    st.movedCount++;
+    st.selectedBeastId = null;
+    st.remaining = st.remaining.filter(function(id){ return id !== sb.id; });
+    // 还能继续：还有兽能沿锁定方向走 1 步 且 还有召唤符文
+    var moreBeasts = st.remaining.filter(function(id){
+      var b = pieceById(id);
+      return b && b.node && beastCanMoveDir(b, st.lockedDir, 1);
+    });
+    if (!moreBeasts.length || summonRunesAvail(p) <= 0){
+      log(sideName(p.owner) + '·指挥完成：共移动 ' + st.movedCount + ' 只召唤兽。', true);
+      finishAction();
+    } else {
+      st.phase = 'select';
+      render();
+    }
   }
 }
 
@@ -2369,12 +2673,24 @@ function activateSkill(p, id){
     var pay2 = coinPay(p,'diviner');
     if (!pay2){ toast('符文币不足'); return; }
     applyPay(pay2);
-    if (typeof onlineMode==='function' && onlineMode()){ state._peek = {pieceId:p.id, owner:state.turn}; }
-    else { openPeek(p); }
-    render();
+    openPeek(p);
     return;
   } else if (id==='command'){
-    state.pend = {kind:'command', pieceId:p.id};
+    var aliveBeasts = state.pieces.filter(function(x){ return x.owner===p.owner && x.type==='beast' && x.node; });
+    if (!aliveBeasts.length){ toast('场上无召唤兽'); return; }
+    if (summonRunesAvail(p) <= 0){ toast('缺少召唤符文'); return; }
+    // 至少有一只兽能走 1 步
+    if (!aliveBeasts.some(function(b){ return DIRS.some(function(d){ return beastCanMoveDir(b, d.k, 1); }); })){
+      toast('所有召唤兽都被围住'); return;
+    }
+    state.pend = {
+      kind:'command', pieceId:p.id,
+      phase:'select',                                          // 'select' 选兽 / 'moving' 选落点
+      remaining: aliveBeasts.map(function(b){ return b.id; }),  // 尚未移动的兽
+      selectedBeastId: null,
+      lockedDir: null,                                          // 第一只兽移动后锁定方向
+      movedCount: 0
+    };
   }
   render();
 }
@@ -2399,8 +2715,7 @@ function openPeek(p){
     btn.innerHTML = '<span class="coin sym-'+c.sym+'">'+SYM[c.sym].gl+'</span><span style="font-size:11px">'+SYM[c.sym].name+'币</span>';
     btn.onclick = function(){
       $('peekOverlay').classList.remove('show');
-      if (typeof peekChoose==='function') peekChoose(p.id, c.id);
-      else execAndFinish({type:'foresee', pieceId:p.id, coinId:c.id, pay:{dice:[],coins:[]}});
+      execAndFinish({type:'foresee', pieceId:p.id, coinId:c.id, pay:{dice:[],coins:[]}});
     };
     list.appendChild(btn);
   });
@@ -2502,14 +2817,22 @@ function genActions(me){
         acts.push({type:'summon', pieceId:p.id, nodes:take, pay:{dice:[],coins:sc.coins.slice()}});
         acts.push({type:'summon', pieceId:p.id, nodes:[take[0]], pay:{dice:[],coins:sc.coins.slice()}});
       }
-      // 指挥
+      // 指挥：官方规则——付 X 枚召唤符文，X 只兽同向各走 1 步
       var beasts = state.pieces.filter(function(x){ return x.owner===me && x.type==='beast' && x.node; });
       if (beasts.length){
-        for (var di=0; di<DIRS.length; di++){
-          var plan = commandPlan(me, DIRS[di].k);
-          if (plan.length){
-            var cp = makePayment(p, 'summon', plan.length, divinerLocked(p));
-            if (cp) acts.push({type:'command', pieceId:p.id, dir:DIRS[di].k, pay:cp});
+        var runes = summonRunesAvail(p);
+        if (runes > 0){
+          var bestDir = null, bestPlan = [], bestScore = -1;
+          DIRS.forEach(function(d){
+            var pl = commandPlan(me, d.k, 1);      // 每只兽走 1 步
+            if (!pl.length) return;
+            if (pl.length > runes) return;         // 符文不够让这些兽都动
+            var score = pl.length * 10 + pl.reduce(function(s,m){ return s + (m.victim?5:0); }, 0);
+            if (score > bestScore){ bestScore = score; bestDir = d.k; bestPlan = pl; }
+          });
+          if (bestDir){
+            var cp = makePayment(p, 'summon', bestPlan.length, divinerLocked(p));
+            if (cp){ acts.push({type:'command', pieceId:p.id, dir:bestDir, pay:cp}); }
           }
         }
       }
@@ -2665,7 +2988,7 @@ function buildBoard(){
 
 function createPieceEl(p){
   var g = document.createElementNS(NS,'g');
-  g.setAttribute('class','piece owner'+p.owner);
+  g.setAttribute('class','piece owner'+p.owner+' t-'+p.type);
   g.setAttribute('data-piece', p.id);
   var halo = document.createElementNS(NS,'circle');
   halo.setAttribute('r', p.type==='beast'?18:23);
@@ -2675,6 +2998,16 @@ function createPieceEl(p){
   tok.setAttribute('r', p.type==='beast'?13:(p.type==='scepter'?20:18));
   tok.setAttribute('class','token');
   g.appendChild(tok);
+  // 阵营色外框
+  var frame = document.createElementNS(NS,'circle');
+  frame.setAttribute('r', p.type==='beast'?16.5:(p.type==='scepter'?23.5:21.5));
+  frame.setAttribute('class','frame');
+  g.appendChild(frame);
+  // 禁锢标记（受敌方预言师视线锁定时显示）
+  var lockRing = document.createElementNS(NS,'circle');
+  lockRing.setAttribute('r', p.type==='beast'?21:(p.type==='scepter'?29:26.5));
+  lockRing.setAttribute('class','lockring');
+  g.appendChild(lockRing);
   var tx = document.createElementNS(NS,'text');
   tx.setAttribute('class','glyph');
   tx.setAttribute('dy', p.type==='beast'?'5':'6');
@@ -2706,6 +3039,7 @@ function renderPieces(){
     el.classList.toggle('mirror', !!p.mirror);
     el.classList.toggle('scepter', p.type==='scepter');
     el.classList.toggle('beast', p.type==='beast');
+    el.classList.toggle('locked', divinerLocked(p));
     var t = el.querySelector('title');
     if (t) t.textContent = sideName(p.owner) + ' · ' + pieceName(p);
   });
@@ -2774,7 +3108,8 @@ function renderHighlights(){
     var c = document.createElementNS(NS,'circle');
     c.setAttribute('cx', n.x); c.setAttribute('cy', n.y); c.setAttribute('r', 13);
     var cls = 'hl ';
-    if (t.kind==='move') cls += (t.opt.capture ? 'hl-cap' : 'hl-move');
+    if (t.kind==='move') cls += (t.opt.capture ? 'hl-cap' : 'hl-move') + ' hl-pay-' + (t.payKind==='dice'?'dice':'coin');
+    else if (t.kind==='commandMoveBeast') cls += (t.capture ? 'hl-cap' : 'hl-move');
     else cls += 'hl-skill';
     c.setAttribute('class', cls);
     c.setAttribute('data-node', nid);
@@ -2794,9 +3129,7 @@ function renderHighlights(){
 function renderPanel(){
   var me = state.turn;
   var turnBox = $('turnBox');
-  var who;
-  if (state.mode==='online' && typeof onlineTurnLabel==='function') who = onlineTurnLabel();
-  else who = state.mode==='ai' ? (me===0?'金方（你）':'青方（电脑）') : (me===0?'金方':'青方');
+  var who = state.mode==='ai' ? (me===0?'金方（你）':'青方（电脑）') : (me===0?'金方':'青方');
   var sub = state.over ? '对局结束' : '行动阶段 · 移动或施法（二选一）';
   turnBox.innerHTML =
     '<div class="who"><i class="dot'+me+'"></i>轮到 ' + who + '</div>' +
@@ -2808,22 +3141,37 @@ function renderPanel(){
     return '<div class="die sym-'+d.sym+(d.used?' used':'')+'" title="'+SYM[d.sym].name+'符文">'+SYM[d.sym].gl+'<small>'+SYM[d.sym].name+'</small></div>';
   }).join('');
 
-  // 当前玩家币
-  var cb = $('coinBox');
-  var hand = state.hands[me];
-  cb.innerHTML = hand.length ? hand.map(function(c){
-    var wild = symWild(me, c.sym);
-    return '<div class="coin sym-'+c.sym+(wild?' wild':'')+'" title="'+SYM[c.sym].name+'符文币'+(wild?'（百搭）':'')+'">'
-      + SYM[c.sym].gl + (wild?'<span class="badge">任</span>':'') + '</div>';
-  }).join('') : '<span style="font-size:11px;color:#6c6485">暂无符文币</span>';
-  $('coinHint').textContent = hand.length + ' / 5';
-
-  // 对手币（暗置）
-  var ob = $('oppCoinBox');
-  var oh = state.hands[1-me];
-  ob.innerHTML = oh.length ? oh.map(function(){
-    return '<div class="coin back">?</div>';
-  }).join('') : '<span style="font-size:11px;color:#6c6485">暂无符文币</span>';
+  // 符文币面板：永远对己方亮、对对方暗
+  // 己方币明置、对方币暗置；具体亮哪一侧由下方按模式决定
+  function renderCoinBox(owner, reveal){
+    var box = $('coinBox' + owner);
+    var hint = $('coinHint' + owner);
+    var hand = state.hands[owner];
+    var label = owner===0 ? '金方' : '青方';
+    if (reveal){
+      box.innerHTML = hand.length ? hand.map(function(c){
+        var wild = symWild(owner, c.sym);
+        return '<div class="coin sym-'+c.sym+(wild?' wild':'')+'" title="'+SYM[c.sym].name+'符文币'+(wild?'（百搭）':'')+'">'
+          + SYM[c.sym].gl + (wild?'<span class="badge">任</span>':'') + '</div>';
+      }).join('') : '<span style="font-size:11px;color:#6c6485">暂无符文币</span>';
+      hint.textContent = '明置 · ' + hand.length + ' / 5';
+    } else {
+      box.innerHTML = hand.length ? hand.map(function(){
+        return '<div class="coin back" title="暗置的'+label+'方符文币">?</div>';
+      }).join('') : '<span style="font-size:11px;color:#6c6485">暂无符文币</span>';
+      hint.textContent = '暗置 · ' + hand.length + ' / 5';
+    }
+  }
+  // 符文币保密：
+  // AI 模式：玩家(金方/0)的币明置，电脑(青方/1)的币永远暗置（对手永不暴露）
+  // PVP 同屏：轮到谁行动就亮谁的己方币，另一方暗置（对彼此保密）
+  if (state.mode==='ai'){
+    renderCoinBox(0, true);
+    renderCoinBox(1, false);
+  } else {
+    renderCoinBox(0, state.turn===0);
+    renderCoinBox(1, state.turn===1);
+  }
 
   // 离场棋子
   var gb = $('graveBox');
@@ -2846,7 +3194,10 @@ function renderPanel(){
 /* 技能可用性 */
 function skillAvail(p, id){
   var me = p.owner;
+  var lockedNow = divinerLocked(p);
+  var LOCK_WHY = '被预言师禁锢·不能用符文币';
   if (id==='force'){
+    if (lockedNow) return {ok:false, why:LOCK_WHY};
     if (!coinPay(p,'force')) return {ok:false, why:'缺少力场币'};
     if (!dieList('force').length) return {ok:false, why:'缺少力场骰'};
     if (!forceTargets(p).length) return {ok:false, why:'无可达空位'};
@@ -2858,34 +3209,45 @@ function skillAvail(p, id){
     return {ok:true};
   }
   if (id==='mirror'){
+    if (lockedNow) return {ok:false, why:LOCK_WHY};
     if (!coinPay(p,'illusion')) return {ok:false, why:'缺少幻术币'};
     if (state.mirrorUsed[me]) return {ok:false, why:'镜像已耗尽'};
     if (!adjacentEmpty(p.node).length) return {ok:false, why:'相邻无空位'};
     return {ok:true};
   }
   if (id==='charge'){
+    if (lockedNow) return {ok:false, why:LOCK_WHY};
     if (!coinPay(p,'elemental')) return {ok:false, why:'缺少元素币'};
     if (!dieList('elemental').length) return {ok:false, why:'缺少元素骰'};
     return {ok:true};
   }
   if (id==='summon'){
+    if (lockedNow) return {ok:false, why:LOCK_WHY};
     if (!coinPay(p,'summon')) return {ok:false, why:'缺少召唤币'};
     var reserve = state.pieces.filter(function(x){ return x.owner===me && x.type==='beast' && !x.node; }).length;
-    if (!reserve) return {ok:false, why:'无待召唤兽'};
-    if (!adjacentEmpty(p.node).length) return {ok:false, why:'相邻无空位'};
+    if (!reserve) return {ok:false, why:'场上已满 3 只召唤兽'};
+    if (!adjacentEmpty(p.node).length) return {ok:false, why:'召唤师相邻无空位'};
     return {ok:true};
   }
   if (id==='command'){
     var beasts = state.pieces.filter(function(x){ return x.owner===me && x.type==='beast' && x.node; });
     if (!beasts.length) return {ok:false, why:'场上无召唤兽'};
-    var any = DIRS.some(function(d){
-      var plan = commandPlan(me, d.k);
-      return plan.length && makePayment(p,'summon',plan.length,divinerLocked(p));
-    });
-    if (!any) return {ok:false, why:'符文不足或无法移动'};
+    var diceCount = dieList('summon').length;
+    var hasSummonCoin = state.hands[me].some(function(c){ return c.sym==='summon' || symWild(me, c.sym); });
+    var coinPayable = !lockedNow && coinPay(p,'summon');
+    var total = diceCount + (coinPayable ? 1 : 0); // 币最多 1 枚（每次支付只付 1 枚）
+    // 注意：理论上可以多枚币，但 makePayment 会从左到右取，这里简化为：骰优先，骰不够才用币补够 steps
+    if (total <= 0){
+      if (diceCount === 0 && hasSummonCoin && lockedNow) return {ok:false, why:LOCK_WHY};
+      return {ok:false, why:'缺少召唤符文（骰或币）'};
+    }
+    // 检查是否存在至少一个方向，至少一只兽能走 ≥1 步
+    var any = DIRS.some(function(d){ return commandPlan(me, d.k, 1).length > 0; });
+    if (!any) return {ok:false, why:'所有召唤兽都被围住'};
     return {ok:true};
   }
   if (id==='revive'){
+    if (lockedNow) return {ok:false, why:LOCK_WHY};
     if (!coinPay(p,'necro')) return {ok:false, why:'缺少死灵币'};
     var rev = state.pieces.some(function(x){
       return x.owner===me && x.dead && !x.burned && x.type!=='illusion' && x.type!=='beast';
@@ -2895,6 +3257,7 @@ function skillAvail(p, id){
     return {ok:true};
   }
   if (id==='foresee'){
+    if (lockedNow) return {ok:false, why:LOCK_WHY};
     if (!coinPay(p,'diviner')) return {ok:false, why:'缺少预言币'};
     if (!state.hands[1-me].length) return {ok:false, why:'对手无符文币'};
     return {ok:true};
@@ -2915,7 +3278,7 @@ function skillDefs(p){
   ];
   if (p.type==='summon') return [
     {id:'summon', name:'召唤', cost:'1召唤币', desc:'相邻空位召唤最多3只召唤兽'},
-    {id:'command', name:'指挥', cost:'X召唤符文', desc:'召唤兽同向各移动1步'}
+    {id:'command', name:'指挥', cost:'X召唤符文', desc:'付X枚→X只召唤兽同向各走1步'}
   ];
   if (p.type==='necro') return [
     {id:'revive', name:'复活', cost:'1死灵币', desc:'相邻空位复活1枚己方法师'}
@@ -2930,10 +3293,7 @@ function renderActionBar(){
   var bar = $('actionbar');
   if (state.over){ bar.innerHTML = ''; return; }
   if (!isHumanTurn()){
-    var hint = state.mode==='ai' ? '青方正在思考…'
-             : (state.mode==='online' && !relayReady() ? '等待对方加入或重连…'
-             : (state.mode==='online' ? '等待对方行动…' : '等待行动'));
-    bar.innerHTML = '<div class="hint">' + hint + '</div>';
+    bar.innerHTML = '<div class="hint">' + (state.mode==='ai' ? '青方正在思考…' : '等待行动') + '</div>';
     return;
   }
   if (state.pend){
@@ -2951,13 +3311,31 @@ function renderActionBar(){
       return;
     }
     if (pk==='command'){
-      var btns = DIRS.map(function(d){
-        var plan = commandPlan(pp.owner, d.k);
-        var ok = plan.length>0 && !!makePayment(pp,'summon',plan.length,divinerLocked(pp));
-        return '<button class="abar-btn" data-dir="'+d.k+'" '+(ok?'':'disabled')+'>'+d.label+(plan.length?' ('+plan.length+')':'')+'</button>';
-      }).join('');
-      bar.innerHTML = '<div class="hint"><b>召唤师·指挥</b> 选择方向</div><div class="dirbtns">'+btns+'</div>'
-        + '<button class="abar-btn" data-cancel>取消</button>';
+      var st = state.pend;
+      var runesLeft = summonRunesAvail(pp);
+      if (st.phase==='select'){
+        var remainN = st.remaining.filter(function(id){
+          var b = pieceById(id);
+          if (!b || !b.node) return false;
+          return st.lockedDir ? beastCanMoveDir(b, st.lockedDir, 1) : DIRS.some(function(d){ return beastCanMoveDir(b, d.k, 1); });
+        }).length;
+        var dirTip = st.lockedDir ? ('　方向 <b>' + dirNameOf(st.lockedDir) + '</b>（每只各走 1 步）') : '';
+        bar.innerHTML = '<div class="hint"><b>召唤师·指挥</b> 点击选择要指挥的召唤兽（可动 ' + remainN + ' 只 · 剩余符文 ' + runesLeft + '）' + dirTip + '</div>'
+          + (st.movedCount > 0 ? '<button class="abar-btn primary" data-cmd-finish>结束指挥</button>' : '')
+          + '<button class="abar-btn" data-cancel>取消</button>';
+        return;
+      }
+      // phase === 'moving'
+      var sbSel = pieceById(st.selectedBeastId);
+      var sbName = sbSel ? pieceName(sbSel) : '召唤兽';
+      var moveTip = st.lockedDir
+        ? ('　方向 <b>' + dirNameOf(st.lockedDir) + '</b> · 走 1 步')
+        : ('　<b>任选方向</b>（第 1 只兽的移动将锁定方向，之后各走 1 步）');
+      bar.innerHTML = '<div class="hint"><b>召唤师·指挥</b> 已选 ' + sbName + ' — 点击高亮落点移动 1 步' + moveTip + '</div>'
+        + '<button class="abar-btn" data-cmd-back>重选召唤兽</button>'
+        + (st.movedCount > 0
+            ? '<button class="abar-btn primary" data-cmd-finish>结束指挥</button>'
+            : '<button class="abar-btn" data-cancel>取消</button>');
       return;
     }
     if (pk==='revive' && !state.pend.targetId){
@@ -2992,15 +3370,38 @@ function renderActionBar(){
     + (p.type==='scepter'?'<span class="hint2">每回合最多 1 步</span>':'')+'</div>';
   var skills = skillDefs(p).map(function(s){
     var av = skillAvail(p, s.id);
-    return '<button class="skill" data-skill="'+s.id+'" '+(av.ok?'':'disabled')+' title="'+(av.ok?s.desc:av.why)+'">'
-      + s.name + '<em>'+(av.ok?s.cost:av.why)+'</em></button>';
+    var disMsg = av.ok ? s.cost : '❌ ' + av.why;
+    return '<button class="skill" data-skill="'+s.id+'" '+(av.ok?'':'disabled')+' title="'+(av.ok?s.desc:av.why+' — '+s.desc)+'">'
+      + s.name + '<em>' + disMsg + '</em></button>';
   }).join('');
+
+  // 权杖专属：符文选择面板
+  var scepterChoices = '';
+  if (p.type==='scepter'){
+    var choices = scepterMoveOptions(p);
+    // 初始化 state.scepterMoveRef
+    if (!state.scepterMoveRef || !choices.some(function(c){ return c.id===state.scepterMoveRef && !c.locked; })){
+      var firstAvailable = choices.find(function(c){ return !c.locked; });
+      state.scepterMoveRef = firstAvailable ? firstAvailable.id : null;
+    }
+    var refBtns = choices.map(function(c){
+      var disabled = c.locked ? 'disabled title="预言师禁锢：币不能用于权杖移动"' : '';
+      var cls = 'abar-btn' + (state.scepterMoveRef===c.id ? ' on' : '') + (c.kind==='coin' ? ' coin' : ' die');
+      var icon = c.kind==='dice' ? '🎲 ' : (c.wild ? '✨' : '🪙 ');
+      return '<button class="'+cls+'" data-scepter-sym="'+c.id+'" '+disabled+'>'+icon+c.label+'</button>';
+    }).join('');
+    var hasMoveOptions = choices.some(function(c){ return !c.locked; });
+    scepterChoices = '<div class="hint2" style="margin-top:6px">权杖移动将消耗以下符文（可点选）：</div>'
+      + '<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:3px">' + refBtns + '</div>'
+      + (hasMoveOptions ? '' : '<div class="hint2" style="color:#e09090;margin-top:4px">没有可用的符文，本轮权杖无法移动</div>');
+  }
+
   var hint = p.type==='beast'
     ? '<div class="hint2">召唤兽只能由召唤师「指挥」移动</div>'
     : (Object.keys(getTargets().move).length
-        ? '<div class="hint2">高亮为可移动落点 · 红点为可击杀</div>'
+        ? '<div class="hint2"><span class="paydot pd-dice"></span>骰面支付　<span class="paydot pd-coin"></span>符文币支付　· 红环为可击杀</div>'
         : '<div class="hint2">缺少对应符文骰/币，暂时无法移动（仍可施法）</div>');
-  bar.innerHTML = head + skills + hint + '<button class="abar-btn" data-cancel>取消</button>';
+  bar.innerHTML = head + skills + scepterChoices + hint + '<button class="abar-btn" data-cancel>取消</button>';
 }
 
 function renderOverlay(){
@@ -3014,11 +3415,7 @@ function renderOverlay(){
     + '<button class="abar-btn primary" id="againBtn">再来一局</button>';
   ov.classList.add('show');
   var ag = $('againBtn');
-  if (ag) ag.onclick = function(){
-    $('overlay').classList.remove('show');
-    if (state.mode==='online' && typeof onlineRestart==='function') onlineRestart();
-    else newGame(state.mode);
-  };
+  if (ag) ag.onclick = function(){ $('overlay').classList.remove('show'); newGame(state.mode); };
 }
 
 function render(){
@@ -3093,7 +3490,11 @@ function showTipForPiece(p, clientX, clientY){
   var sideEl = el.querySelector('.tip-side');
   sideEl.textContent = sideName(p.owner);
   sideEl.className = 'tip-side ' + (p.owner===0?'gold':'blue');
-  el.querySelector('.tip-desc').innerHTML = PIECE_DESC[p.type];
+  // 受禁锢时在介绍上方高亮提示
+  var lockTip = divinerLocked(p)
+    ? '<div class="tip-lock">⚠ 受预言师禁锢 · 本回合不能使用符文币</div>'
+    : '';
+  el.querySelector('.tip-desc').innerHTML = lockTip + PIECE_DESC[p.type];
   tipMode = isHoverCapable() ? 'desktop' : 'mobile';
   if (tipMode === 'mobile') el.classList.add('mobile');
   // 先定位再显示（避免过渡期间位置跳变）
@@ -3134,7 +3535,71 @@ function hideTip(){
   }, 220);
 }
 
-/* ==================== 启动入口绑定 ==================== */
+/* ==================== 悔棋 ==================== */
+function canUndo(){
+  // 结束后也允许悔棋（比如回退到胜负前）
+  return !!(state && state.history && state.history.length && !state.pend && !aiThinking);
+}
+// 真正执行悔棋：恢复最近的一个快照
+function popUndo(){
+  if (!state.history.length) return false;
+  // 关键：清掉任何已排队的 AI 定时器（避免竞态）
+  if (aiTimer){ clearTimeout(aiTimer); aiTimer = null; }
+  var snap = state.history.pop();
+  // 保留 history 本身（否则再也不能继续悔棋）
+  var savedHistory = state.history;
+  state = snap;
+  state.history = savedHistory;
+  // 恢复渲染相关运行时状态
+  state.sel = null;
+  state.pend = null;
+  state.over = false;
+  state.winner = null;
+  // 重新渲染；不自动触发 AI（让玩家看一眼再决定）
+  render();
+  return true;
+}
+// AI 模式：一直退直到轮到玩家金方；PVP 模式只退 1 步
+function undoOnce(){
+  if (!canUndo()){ toast('没有可悔棋的行动'); return false; }
+  if (state.mode === 'ai'){
+    // 一直退到轮到金方（人类）
+    var count = 0;
+    while (state.history.length && state.turn !== 0){
+      popUndo(); count++;
+    }
+    // 如果最后一步仍然是金方刚走过（turn 已切到 1 但金方还想再悔），再退 1 步
+    if (state.turn === 0 && state.history.length && count === 0){
+      // 检查 history 顶部快照的 turn：若为 0 说明金方刚走完，可继续退
+      var top = state.history[state.history.length-1];
+      if (top.turn === 0) popUndo();
+    }
+    if (state.history.length === 0 && count === 0){ toast('已经回到开局，无法继续悔棋'); return false; }
+    log('悔棋：已撤回最近 ' + (count || 1) + ' 步。', true);
+    toast('已悔棋 ' + (count || 1) + ' 步');
+  } else {
+    popUndo();
+    log(sideName(1-state.turn) + ' 同意悔棋，撤回 1 步。', true);
+    toast('已撤回 1 步');
+  }
+  return true;
+}
+
+function requestUndo(){
+  if (!state || !state.history.length){ toast('没有可悔棋的行动'); return; }
+  if (state.pend){ toast('请先完成或取消当前技能'); return; }
+  if (aiThinking){ toast('电脑正在思考，请稍等'); return; }
+  if (state.mode === 'ai'){
+    undoOnce();
+  } else {
+    // PVP：当前玩家（state.turn）请求悔棋，需要另一方同意
+    var who = sideName(state.turn);
+    var msg = who + ' 请求悔棋。';
+    $('undoMsg').textContent = msg;
+    $('undoOverlay').classList.add('show');
+  }
+}
+
 function bindUI(){
   var board = $('board');
   board.addEventListener('click', function(ev){
@@ -3147,13 +3612,6 @@ function bindUI(){
     } else {
       // 点击空白/棋盘节点 → 收起 tooltip（桌面端 mouseleave 本来会处理，移动端需要主动）
       hideTip();
-    }
-    if (typeof onlineMode==='function' && onlineMode() && !isHost()){
-      if (!isMyTurn() || !relayReady()){ toast(!relayReady()?'等待对方加入或重连…':'现在不是你的回合'); return; }
-      var neG = ev.target.closest ? ev.target.closest('[data-node]') : null;
-      if (pe){ relay.sendAction({g:'piece', pid:pe.getAttribute('data-piece')}); }
-      else if (neG){ relay.sendAction({g:'node', nid:neG.getAttribute('data-node')}); }
-      return;
     }
     if (!isHumanTurn()) return;
     var ne = ev.target.closest ? ev.target.closest('[data-node]') : null;
@@ -3221,210 +3679,86 @@ function bindUI(){
 
   $('actionbar').addEventListener('click', function(ev){
     var b = ev.target.closest('button');
-    if (!b) return;
-    if (typeof onlineMode==='function' && onlineMode() && !isHost()){
-      if (!isMyTurn() || !relayReady()){ toast(!relayReady()?'等待对方加入或重连…':'现在不是你的回合'); return; }
-      sendBarAction(b); return;
+    if (!b || !isHumanTurn()) return;
+    if (b.hasAttribute('data-scepter-sym')){
+      var sid = b.getAttribute('data-scepter-sym');
+      var selP = pieceById(state.sel);
+      if (!selP || selP.type!=='scepter') return;
+      // 不能选被禁用的（预言师禁锢）
+      if (b.disabled) return;
+      state.scepterMoveRef = sid;
+      renderActionBar(); // 重绘按钮 on 态（不重绘棋盘，快）
+      renderHighlights(); // 高亮颜色随所选符文（骰/币）切换
+      return;
     }
-    if (!isHumanTurn()) return;
-    handleBarButton(b);
+    if (b.hasAttribute('data-cancel')){
+      if (state.pend && state.pend.kind==='charge' && state.pend.steps>0){ toast('请先结束冲击'); return; }
+      state.sel = null; state.pend = null; render(); return;
+    }
+    if (b.hasAttribute('data-finish')){
+      if (state.pend && state.pend.kind==='charge') finishCharge();
+      else if (state.pend && state.pend.kind==='summon'){
+        log(sideName(state.turn) + '·召唤师召唤了 ' + state.pend.placed + ' 只召唤兽。');
+        finishAction();
+      }
+      return;
+    }
+    if (b.hasAttribute('data-cmd-back')){
+      if (!state.pend || state.pend.kind!=='command') return;
+      state.pend.selectedBeastId = null;
+      state.pend.phase = 'select';
+      render();
+      return;
+    }
+    if (b.hasAttribute('data-cmd-finish')){
+      if (!state.pend || state.pend.kind!=='command') return;
+      var cpOwner = pieceById(state.pend.pieceId);
+      log(sideName(cpOwner ? cpOwner.owner : state.turn) + '·指挥完成：共移动 ' + state.pend.movedCount + ' 只召唤兽。', true);
+      finishAction();
+      return;
+    }
+    if (b.hasAttribute('data-revive')){
+      state.pend.targetId = b.getAttribute('data-revive');
+      render();
+      return;
+    }
+    if (b.hasAttribute('data-skill')){
+      var sel = pieceById(state.sel);
+      if (sel) activateSkill(sel, b.getAttribute('data-skill'));
+    }
   });
 
   $('btn-ai').onclick = function(){
-    leaveOnline();
-    $('btn-ai').classList.add('on'); $('btn-pvp').classList.remove('on'); $('btn-online').classList.remove('on');
+    $('btn-ai').classList.add('on'); $('btn-pvp').classList.remove('on');
     newGame('ai');
   };
   $('btn-pvp').onclick = function(){
-    leaveOnline();
-    $('btn-pvp').classList.add('on'); $('btn-ai').classList.remove('on'); $('btn-online').classList.remove('on');
+    $('btn-pvp').classList.add('on'); $('btn-ai').classList.remove('on');
     newGame('pvp');
   };
-  $('btn-online').onclick = function(){
-    $('btn-online').classList.add('on'); $('btn-ai').classList.remove('on'); $('btn-pvp').classList.remove('on');
-    startOnlineUI();
-  };
-  $('btn-restart').onclick = function(){
-    if (typeof onlineMode==='function' && onlineMode()) onlineRestart();
-    else newGame(state.mode);
-  };
+  $('btn-restart').onclick = function(){ newGame(state.mode); };
   $('btn-rules').onclick = function(){ $('rulesOverlay').classList.add('show'); };
   $('rulesOverlay').addEventListener('click', function(ev){
     if (ev.target === $('rulesOverlay') || ev.target.closest('[data-close-rules]')) $('rulesOverlay').classList.remove('show');
   });
-}
 
-/* ==================== 联机（房主权威中继） ==================== */
-var relay = null, relayUI = null;
-var relaySide = null, relayConnected = false, relayWaiting = true, relaying = false;
-
-function onlineMode(){ return !!(relay && relaySide); }
-function isHost(){ return relaySide === 'blue'; }
-function localTurnNum(){ return isHost() ? 0 : 1; }
-function isMyTurn(){ return !!(state && state.turn === localTurnNum()); }
-function relayReady(){ return !!(relayConnected && !relayWaiting); }
-function relayTurnOf(){ return (state && state.turn === 0) ? 'blue' : 'red'; }
-function onlineTurnLabel(){
-  var me = state.turn, mine = (me === localTurnNum()), side = me===0?'金方':'青方';
-  return side + '（' + (mine ? ('你·' + (isHost()?'房主':'客人')) : '对方') + '）';
-}
-
-// 包装：在线时 isHumanTurn 的语义
-var _origIsHumanTurn = isHumanTurn;
-isHumanTurn = function(){
-  if (onlineMode()){
-    if (!state || state.over) return false;
-    if (relaying) return true;                       // 房主回放客人操作时放行
-    if (state.turn !== localTurnNum()) return false; // 非己方回合
-    if (!isHost() && !relayReady()) return false;    // 客人需对方在线
-    return true;
-  }
-  return _origIsHumanTurn();
-};
-
-// 包装：房主每次渲染后广播快照；并维护预知弹窗
-var _origRender = render;
-render = function(){
-  _origRender();
-  if (onlineMode()){
-    if (isHost() && relay && relay.socket && relay.socket.readyState === 1 && state){
-      relay.sendSnapshot(clone(state), relayTurnOf());
+  // 悔棋按钮 + PVP 批准
+  $('btn-undo').onclick = function(){ requestUndo(); };
+  var uo = $('undoOverlay');
+  uo.addEventListener('click', function(ev){
+    if (ev.target === uo){ uo.classList.remove('show'); return; }
+    if (ev.target.closest('[data-undo-reject]')){
+      uo.classList.remove('show');
+      log(sideName(state.turn) + ' 的悔棋请求被拒绝。', true);
+      toast('对方拒绝了悔棋');
+      return;
     }
-    checkPeekOverlay();
-  }
-};
-
-function applyRemoteSnapshot(s){
-  state = clone(s.state);
-  render();
-}
-
-function checkPeekOverlay(){
-  var ov = $('peekOverlay');
-  if (state._peek && state._peek.owner === localTurnNum()){
-    if (!ov.classList.contains('show')){
-      var p = pieceById(state._peek.pieceId);
-      if (p) openPeek(p);
+    if (ev.target.closest('[data-undo-approve]')){
+      uo.classList.remove('show');
+      undoOnce();
+      return;
     }
-  } else if (ov.classList.contains('show')){
-    ov.classList.remove('show');
-  }
-}
-
-function peekChoose(pieceId, coinId){
-  if (onlineMode() && !isHost()){
-    relay.sendAction({g:'peekPick', pieceId:pieceId, coinId:coinId});
-    return;
-  }
-  state._peek = null;
-  execAndFinish({type:'foresee', pieceId:pieceId, coinId:coinId, pay:{dice:[],coins:[]}});
-}
-
-/* ---- 行动栏：本地执行（房主/单机）与转发（客人） ---- */
-function handleBarButton(b){
-  if (!b) return;
-  if (b.hasAttribute('data-cancel')) return handleBarAttr('cancel');
-  if (b.hasAttribute('data-finish')) return handleBarAttr('finish');
-  if (b.hasAttribute('data-dir')) return handleBarAttr('dir', b.getAttribute('data-dir'));
-  if (b.hasAttribute('data-revive')) return handleBarAttr('revive', b.getAttribute('data-revive'));
-  if (b.hasAttribute('data-skill')) return handleBarAttr('skill', b.getAttribute('data-skill'));
-}
-function handleBarAttr(kind, val){
-  if (kind==='cancel'){
-    if (state.pend && state.pend.kind==='charge' && state.pend.steps>0){ toast('请先结束冲击'); return; }
-    state.sel=null; state.pend=null; render(); return;
-  }
-  if (kind==='finish'){
-    if (state.pend && state.pend.kind==='charge') finishCharge();
-    else if (state.pend && state.pend.kind==='summon'){
-      log(sideName(state.turn)+'·召唤师召唤了 '+state.pend.placed+' 只召唤兽。');
-      finishAction();
-    }
-    return;
-  }
-  if (kind==='dir'){
-    var p = pieceById(state.pend.pieceId);
-    var plan = commandPlan(p.owner, val);
-    if (!plan.length) return;
-    var pay = makePayment(p,'summon',plan.length,divinerLocked(p));
-    if (!pay){ toast('符文不足'); return; }
-    execAndFinish({type:'command', pieceId:p.id, dir:val, pay:pay});
-    return;
-  }
-  if (kind==='revive'){ state.pend.targetId = val; render(); return; }
-  if (kind==='skill'){ var sel = pieceById(state.sel); if (sel) activateSkill(sel, val); }
-}
-function sendBarAction(b){
-  if (!relay) return;
-  if (b.hasAttribute('data-cancel')) relay.sendAction({g:'cancel'});
-  else if (b.hasAttribute('data-finish')) relay.sendAction({g:'finish'});
-  else if (b.hasAttribute('data-dir')) relay.sendAction({g:'dir', dir:b.getAttribute('data-dir')});
-  else if (b.hasAttribute('data-revive')) relay.sendAction({g:'revive', targetId:b.getAttribute('data-revive')});
-  else if (b.hasAttribute('data-skill')) relay.sendAction({g:'skill', skill:b.getAttribute('data-skill')});
-}
-function relayDispatch(a){
-  relaying = true;
-  try {
-    switch(a.g){
-      case 'piece': onPieceClick(a.pid); break;
-      case 'node': onNodeClick(a.nid); break;
-      case 'cancel': handleBarAttr('cancel'); break;
-      case 'finish': handleBarAttr('finish'); break;
-      case 'dir': handleBarAttr('dir', a.dir); break;
-      case 'revive': handleBarAttr('revive', a.targetId); break;
-      case 'skill': handleBarAttr('skill', a.skill); break;
-      case 'peekPick': peekChoose(a.pieceId, a.coinId); break;
-    }
-  } finally { relaying = false; }
-}
-
-/* ---- 生命周期 ---- */
-function leaveOnline(){
-  if (relayUI){ try { relayUI.destroy(); } catch(e){} }
-  if (relay){ try { relay.close(); } catch(e){} }
-  relay = null; relayUI = null; relaySide = null;
-  relayConnected = false; relayWaiting = true; relaying = false;
-}
-function startSingle(){
-  leaveOnline();
-  $('btn-ai').classList.add('on'); $('btn-pvp').classList.remove('on'); $('btn-online').classList.remove('on');
-  newGame('ai');
-}
-function onlineOnWelcome(w){
-  relaySide = w.side;
-  relayConnected = true;
-  relayWaiting = !!w.waiting;
-  if (isHost()){
-    if (!state || state.mode !== 'online'){ newGame('online'); }   // 首次建房：开新局并广播
-    else { relay.sendSnapshot(clone(state), relayTurnOf()); }       // 房主重连：重发当前状态
-  } else if (w.snapshot){
-    state = clone(w.snapshot);
-  }
-  render();
-}
-function onlineOnSnapshot(s){ applyRemoteSnapshot(s); }
-function onlineOnAction(msg){ if (isHost()) relayDispatch(msg.action); }
-function onlineOnReset(){ if (isHost()) newGame('online'); }
-function onlineOnPeer(p){ relayWaiting = !!p.waiting; render(); }
-function onlineOnClose(){ relayConnected = false; relayWaiting = true; render(); }
-function onlineRestart(){
-  if (isHost()) newGame('online');
-  else if (relay) relay.requestReset();
-}
-function startOnlineUI(){
-  if (typeof RelayClient === 'undefined'){ toast('联机需要通过部署网址打开（当前为本地文件模式）。'); return; }
-  if (relayUI){ relayUI.show(); return; }
-  relay = new RelayClient({game:'glyph-chess'});
-  relay.onSnapshot = onlineOnSnapshot;
-  relay.onAction = onlineOnAction;
-  relay.onReset = onlineOnReset;
-  relayUI = new RelayUI(relay, { title:'诡法棋 · 联机对战', onSingle: startSingle });
-  relayUI.onWelcome = onlineOnWelcome;
-  relayUI.onPeer = onlineOnPeer;
-  relayUI.show();
-  relayUI.onError = function(m){ toast(m); };
-  relayUI.onClose = onlineOnClose;
-  relay.tryRestore();
+  });
 }
 
 /* ==================== 启动 ==================== */
