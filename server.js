@@ -23,7 +23,8 @@ const PUBLIC_FILES = new Map([
   ['/client.js', ['client.js', 'text/javascript; charset=utf-8']],
   ['/relay-client.js', ['relay-client.js', 'text/javascript; charset=utf-8']],
   ['/preview-board.jpg', ['preview-board.jpg', 'image/jpeg']],
-  ['/preview-panels.jpg', ['preview-panels.jpg', 'image/jpeg']]
+  ['/preview-panels.jpg', ['preview-panels.jpg', 'image/jpeg']],
+  ['/player-a.png', ['player-a.png', 'image/png']]
 ]);
 
 const server = http.createServer((req, res) => {
