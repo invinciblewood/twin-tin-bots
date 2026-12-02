@@ -53,7 +53,8 @@ const server = http.createServer((req, res) => {
   });
 });
 
-const wss = new WebSocketServer({ server, maxPayload: 16 * 1024 });
+// 放宽单条消息上限：联机快照会随牌局增长，16KB 容易在中后期被 1009 切断连接
+const wss = new WebSocketServer({ server, maxPayload: 64 * 1024 });
 
 function send(ws, message) {
   if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(message));
