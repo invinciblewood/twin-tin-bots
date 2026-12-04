@@ -542,7 +542,9 @@ function relayAction(ws, room, msg) {
   if (relayIsWaiting(room)) return sendError(ws, '等待其他玩家加入或重连。');
   const gameSeat = relayGameSeat(room, ws);
   const turnSeat = relayTurnSeat(room.turn);
-  if (turnSeat !== null && turnSeat !== gameSeat) return sendError(ws, '现在不是你的回合。');
+  // 悔棋不受“当前回合”限制：刚刚行动完的一方也可以请求撤回
+  const isUndo = msg.action && msg.action.g === 'undo';
+  if (!isUndo && turnSeat !== null && turnSeat !== gameSeat) return sendError(ws, '现在不是你的回合。');
   const host = room.seats[0];
   if (!host) return sendError(ws, '房主不在线，暂时无法操作。');
   send(host, {

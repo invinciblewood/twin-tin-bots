@@ -2,6 +2,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>诡法棋 · Glyph Chess</title>
+<link rel="icon" href="data:,">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%}
@@ -29,6 +30,12 @@ header{
 }
 .brand span{font-size:10px;letter-spacing:.28em;color:#8a7fa6;text-transform:uppercase}
 .tools{display:flex;gap:8px;align-items:center}
+/* 联机状态条固定在右上角时，为顶部按钮让出空间，避免遮挡悔棋/规则/重开 */
+body:has(.relay-bar.show) header{padding-right:220px}
+@media (max-width:900px){
+  body:has(.relay-bar.show) header{padding-right:16px}
+  .relay-bar{top:62px !important}
+}
 .btn{
   appearance:none;border:1px solid rgba(230,196,122,.26);background:rgba(42,34,70,.62);
   color:#e4d9bd;font-size:12.5px;padding:7px 12px;border-radius:8px;cursor:pointer;
@@ -1576,8 +1583,10 @@ main { flex: 1 1 0%; display: grid; grid-template-columns: minmax(0px, 1fr) 338p
       <span>Glyph Chess</span>
     </div>
     <div class="tools">
+      <a class="btn" href="./lobby.html" style="text-decoration:none">返回大厅</a>
       <button class="btn on" id="btn-ai">人机对战</button>
       <button class="btn" id="btn-pvp">双人同屏</button>
+      <button class="btn" id="btn-online">联网对战</button>
       <button class="btn" id="btn-undo" title="悔棋（AI 自动同意；双人需对手同意）">悔棋</button>
       <button class="btn" id="btn-rules">规则</button>
       <button class="btn" id="btn-restart">重开</button>
@@ -1752,6 +1761,7 @@ main { flex: 1 1 0%; display: grid; grid-template-columns: minmax(0px, 1fr) 338p
   </div>
 </div>
 
+<script src="relay-client.js"></script>
 <script>
 (function(){
 'use strict';
@@ -1898,7 +1908,10 @@ function newGame(mode){
   for (var d=0; d<5; d++) state.dice.push({id:'d'+d, sym:rndSym(), used:false});
   // 后手暗抽 1 枚符文币
   drawCoin(1);
-  log('新的对局开始。' + (state.mode==='ai' ? '你执金方（下方），电脑执青方（上方）。' : '双人同屏：金方先手。'), true);
+  var openTxt = state.mode==='ai' ? '你执金方（下方），电脑执青方（上方）。'
+              : state.mode==='online' ? '联机对战：金方（房主）先手。'
+              : '双人同屏：金方先手。';
+  log('新的对局开始。' + openTxt, true);
   log('先手投掷 5 枚公共符文骰，后手暗抽 1 枚符文币。');
   pieceEls = {};
   $('pieces').innerHTML = '';
@@ -2409,6 +2422,7 @@ function startTurn(){
 
 /* 该方是否由人类操作（ai 模式金方 0 是人类；pvp 双方都是） */
 function isHumanSide(me){
+  if (state.mode==='online') return true; // 联机双方都是真人
   return state.mode==='pvp' || (state.mode==='ai' && me===0);
 }
 /* 回合收尾：换手并进入下一回合 */
@@ -2434,6 +2448,8 @@ function endTurn(){
     state.sel = null; state.pend = null;
     state.discardPend = me;
     render();
+    // 联机：由该方自己的客户端弹出弃币面板，房主不代对方选择
+    if (onlineMode() && me !== localTurnNum()) return;
     openDiscard(me);
     return; // 暂停换手，等待玩家选择
   }
@@ -2452,7 +2468,7 @@ function openDiscard(owner){
     btn.innerHTML = '<span class="coin sym-'+c.sym+(wild?' wild':'')+'">'+SYM[c.sym].gl+'</span>'
       + '<span style="font-size:11px">'+SYM[c.sym].name+'币'+(wild?'·百搭':'')+'</span>'
       + (isNew?'<span style="font-size:10px;color:#7cf0d6">新抽</span>':'');
-    btn.onclick = function(){ chooseDiscard(c.id); };
+    btn.onclick = function(){ discardPick(c.id); };
     list.appendChild(btn);
   });
   $('discardOverlay').classList.add('show');
@@ -2579,7 +2595,14 @@ function finishAction(){
 function execAndFinish(a){
   // 悔棋：行动前留快照（深拷贝）
   if (state && !state.over){
-    try { state.history.push(clone(state)); } catch(e){}
+    try {
+      // 快照不嵌套自身历史，避免克隆体积指数膨胀（也避免撑爆联机快照）
+      var savedHist = state.history;
+      state.history = [];
+      var snap = clone(state);
+      state.history = savedHist;
+      savedHist.push(snap);
+    } catch(e){}
     // 避免 history 无限膨胀
     if (state.history.length > 60) state.history.shift();
   }
@@ -2770,18 +2793,45 @@ function finishCharge(){
 }
 
 function openPeek(p){
+  // 联机：把“正在预知”的状态写入快照，让对应玩家自己的客户端弹出选择面板
+  if (state) state._peek = {pieceId:p.id, owner:p.owner};
   var list = $('peekList');
   list.innerHTML = '';
   state.hands[1-p.owner].forEach(function(c){
     var btn = document.createElement('button');
     btn.innerHTML = '<span class="coin sym-'+c.sym+'">'+SYM[c.sym].gl+'</span><span style="font-size:11px">'+SYM[c.sym].name+'币</span>';
-    btn.onclick = function(){
-      $('peekOverlay').classList.remove('show');
-      execAndFinish({type:'foresee', pieceId:p.id, coinId:c.id, pay:{dice:[],coins:[]}});
-    };
+    btn.onclick = function(){ peekPick(p.id, c.id); };
     list.appendChild(btn);
   });
   $('peekOverlay').classList.add('show');
+  // 房主发起预知时立即广播一次，让客人弹出一致的选择面板
+  if (onlineMode() && isHost() && relay && relay.socket && relay.socket.readyState === 1){
+    relay.sendSnapshot(netSnapshot(), relayTurnOf());
+  }
+}
+
+/* 预知选币：联机客人转发给房主执行 */
+function peekPick(pieceId, coinId){
+  if (onlineMode() && !isHost()){
+    $('peekOverlay').classList.remove('show');
+    if (state) state._peek = null;
+    relay.sendAction({g:'peekPick', pieceId:pieceId, coinId:coinId});
+    return;
+  }
+  $('peekOverlay').classList.remove('show');
+  if (state) state._peek = null;
+  execAndFinish({type:'foresee', pieceId:pieceId, coinId:coinId, pay:{dice:[],coins:[]}});
+}
+
+/* 弃币：联机客人转发给房主执行 */
+function discardPick(coinId){
+  if (onlineMode() && !isHost()){
+    $('discardOverlay').classList.remove('show');
+    if (state) state.discardPend = null;
+    relay.sendAction({g:'discard', coinId:coinId});
+    return;
+  }
+  chooseDiscard(coinId);
 }
 
 /* ==================== AI ==================== */
@@ -3361,7 +3411,9 @@ function renderHighlights(){
 function renderPanel(){
   var me = state.turn;
   var turnBox = $('turnBox');
-  var who = state.mode==='ai' ? (me===0?'金方（你）':'青方（电脑）') : (me===0?'金方':'青方');
+  var who = state.mode==='ai' ? (me===0?'金方（你）':'青方（电脑）')
+          : state.mode==='online' ? onlineTurnLabel()
+          : (me===0?'金方':'青方');
   var sub = state.over ? '对局结束' : '行动阶段 · 移动或施法（二选一）';
   turnBox.innerHTML =
     '<div class="who"><i class="dot'+me+'"></i>轮到 ' + who + '</div>' +
@@ -3696,10 +3748,10 @@ function renderOverlay(){
     + '<h2>' + sideName(win) + '胜利</h2>'
     + '<p>' + (state.endReason||'') + '</p>'
     + '<button class="abar-btn primary" id="againBtn">再来一局</button>'
-    + ' <button class="abar-btn" id="reviewBtn">查看局面复盘</button>';
+    + ((onlineMode() && !isHost()) ? '' : ' <button class="abar-btn" id="reviewBtn">查看局面复盘</button>');
   ov.classList.add('show');
   var ag = $('againBtn');
-  if (ag) ag.onclick = function(){ $('overlay').classList.remove('show'); newGame(state.mode); };
+  if (ag) ag.onclick = function(){ $('overlay').classList.remove('show'); restartGame(); };
   var rb = $('reviewBtn');
   if (rb) rb.onclick = enterReview;
 }
@@ -3872,6 +3924,12 @@ function undoOnce(){
 }
 
 function requestUndo(){
+  // 联机：悔棋由房主统一执行，客人只发请求
+  if (onlineMode()){
+    if (!isHost()){ relay.sendAction({g:'undo'}); return; }
+    undoOnce();
+    return;
+  }
   if (!state || !state.history.length){ toast('没有可悔棋的行动'); return; }
   if (state.pend){ toast('请先完成或取消当前技能'); return; }
   if (aiThinking){ toast('电脑正在思考，请稍等'); return; }
@@ -3898,6 +3956,13 @@ function bindUI(){
     } else {
       // 点击空白/棋盘节点 → 收起 tooltip（桌面端 mouseleave 本来会处理，移动端需要主动）
       hideTip();
+    }
+    if (onlineMode() && !isHost()){
+      if (!isMyTurn() || !relayReady()){ toast(!relayReady()?'等待对方加入或重连…':'现在不是你的回合'); return; }
+      var neG = ev.target.closest ? ev.target.closest('[data-node]') : null;
+      if (pe){ relay.sendAction({g:'piece', pid:pe.getAttribute('data-piece')}); }
+      else if (neG){ relay.sendAction({g:'node', nid:neG.getAttribute('data-node')}); }
+      return;
     }
     if (!isHumanTurn()) return;
     var ne = ev.target.closest ? ev.target.closest('[data-node]') : null;
@@ -3965,64 +4030,33 @@ function bindUI(){
 
   $('actionbar').addEventListener('click', function(ev){
     var b = ev.target.closest('button');
-    if (!b || !isHumanTurn()) return;
-    if (b.hasAttribute('data-scepter-sym')){
-      var sid = b.getAttribute('data-scepter-sym');
-      var selP = pieceById(state.sel);
-      if (!selP || selP.type!=='scepter') return;
-      // 不能选被禁用的（预言师禁锢）
-      if (b.disabled) return;
-      state.scepterMoveRef = sid;
-      renderActionBar(); // 重绘按钮 on 态（不重绘棋盘，快）
-      renderHighlights(); // 高亮颜色随所选符文（骰/币）切换
+    if (!b) return;
+    if (onlineMode() && !isHost()){
+      if (!isMyTurn() || !relayReady()){ toast(!relayReady()?'等待对方加入或重连…':'现在不是你的回合'); return; }
+      sendBarAction(b);
       return;
     }
-    if (b.hasAttribute('data-cancel')){
-      if (state.pend && state.pend.kind==='charge' && state.pend.steps>0){ toast('请先结束冲击'); return; }
-      state.sel = null; state.pend = null; render(); return;
-    }
-    if (b.hasAttribute('data-finish')){
-      if (state.pend && state.pend.kind==='charge') finishCharge();
-      else if (state.pend && state.pend.kind==='summon'){
-        log(sideName(state.turn) + '·召唤师召唤了 ' + state.pend.placed + ' 只召唤兽。');
-        finishAction();
-      }
-      return;
-    }
-    if (b.hasAttribute('data-cmd-back')){
-      if (!state.pend || state.pend.kind!=='command') return;
-      state.pend.selectedBeastId = null;
-      state.pend.phase = 'select';
-      render();
-      return;
-    }
-    if (b.hasAttribute('data-cmd-finish')){
-      if (!state.pend || state.pend.kind!=='command') return;
-      var cpOwner = pieceById(state.pend.pieceId);
-      log(sideName(cpOwner ? cpOwner.owner : state.turn) + '·指挥完成：共移动 ' + state.pend.movedCount + ' 只召唤兽。', true);
-      finishAction();
-      return;
-    }
-    if (b.hasAttribute('data-revive')){
-      state.pend.targetId = b.getAttribute('data-revive');
-      render();
-      return;
-    }
-    if (b.hasAttribute('data-skill')){
-      var sel = pieceById(state.sel);
-      if (sel) activateSkill(sel, b.getAttribute('data-skill'));
-    }
+    if (!isHumanTurn()) return;
+    applyBarButton(b);
   });
 
   $('btn-ai').onclick = function(){
+    leaveOnline();
     $('btn-ai').classList.add('on'); $('btn-pvp').classList.remove('on');
+    var ob = $('btn-online'); if (ob) ob.classList.remove('on');
     newGame('ai');
   };
   $('btn-pvp').onclick = function(){
+    leaveOnline();
     $('btn-pvp').classList.add('on'); $('btn-ai').classList.remove('on');
+    var ob2 = $('btn-online'); if (ob2) ob2.classList.remove('on');
     newGame('pvp');
   };
-  $('btn-restart').onclick = function(){ newGame(state.mode); };
+  $('btn-online').onclick = function(){
+    $('btn-online').classList.add('on'); $('btn-ai').classList.remove('on'); $('btn-pvp').classList.remove('on');
+    startOnlineUI();
+  };
+  $('btn-restart').onclick = function(){ restartGame(); };
   $('btn-rules').onclick = function(){ $('rulesOverlay').classList.add('show'); };
   $('rulesOverlay').addEventListener('click', function(ev){
     if (ev.target === $('rulesOverlay') || ev.target.closest('[data-close-rules]')) $('rulesOverlay').classList.remove('show');
@@ -4045,6 +4079,230 @@ function bindUI(){
       return;
     }
   });
+}
+
+/* ==================== 联机（房主权威中继） ==================== */
+var relay = null, relayUI = null;
+var relaySide = null, relayConnected = false, relayWaiting = true, relaying = false;
+
+function onlineMode(){ return !!(relay && relaySide); }
+function isHost(){ return relaySide === 'blue'; }
+function localTurnNum(){ return isHost() ? 0 : 1; }
+function isMyTurn(){ return !!(state && state.turn === localTurnNum()); }
+function relayReady(){ return !!(relayConnected && !relayWaiting); }
+function relayTurnOf(){ return (state && state.turn === 0) ? 'blue' : 'red'; }
+function onlineTurnLabel(){
+  var me = state.turn, mine = (me === localTurnNum()), side = me===0?'金方':'青方';
+  return side + '（' + (mine ? ('你·' + (isHost()?'房主':'客人')) : '对方') + '）';
+}
+
+// 联机模式下重定义“人类回合/人类方”的语义
+var _origIsHumanTurn = isHumanTurn;
+isHumanTurn = function(){
+  if (onlineMode()){
+    if (!state || state.over || reviewMode) return false;
+    if (relaying) return true;                        // 房主回放客人操作
+    if (state.turn !== localTurnNum()) return false;
+    if (state.discardPend !== null && state.discardPend !== undefined) return false; // 等弃币选择
+    if (!isHost() && !relayReady()) return false;
+    return true;
+  }
+  return _origIsHumanTurn();
+};
+var _origIsHumanSide = isHumanSide;
+isHumanSide = function(me){ return onlineMode() ? true : _origIsHumanSide(me); };
+
+/* ---- 行动栏按钮：统一入口（本地点击 / 房主回放共用） ---- */
+function applyBarButton(b){
+  if (b.hasAttribute('data-scepter-sym')) return handleBarAction('scepter', b.getAttribute('data-scepter-sym'));
+  if (b.hasAttribute('data-cancel')) return handleBarAction('cancel');
+  if (b.hasAttribute('data-finish')) return handleBarAction('finish');
+  if (b.hasAttribute('data-cmd-back')) return handleBarAction('cmdBack');
+  if (b.hasAttribute('data-cmd-finish')) return handleBarAction('cmdFinish');
+  if (b.hasAttribute('data-revive')) return handleBarAction('revive', b.getAttribute('data-revive'));
+  if (b.hasAttribute('data-skill')) return handleBarAction('skill', b.getAttribute('data-skill'));
+}
+function sendBarAction(b){
+  if (!relay) return;
+  if (b.hasAttribute('data-scepter-sym')) relay.sendAction({g:'scepter', sym:b.getAttribute('data-scepter-sym')});
+  else if (b.hasAttribute('data-cancel')) relay.sendAction({g:'cancel'});
+  else if (b.hasAttribute('data-finish')) relay.sendAction({g:'finish'});
+  else if (b.hasAttribute('data-cmd-back')) relay.sendAction({g:'cmdBack'});
+  else if (b.hasAttribute('data-cmd-finish')) relay.sendAction({g:'cmdFinish'});
+  else if (b.hasAttribute('data-revive')) relay.sendAction({g:'revive', targetId:b.getAttribute('data-revive')});
+  else if (b.hasAttribute('data-skill')) relay.sendAction({g:'skill', skill:b.getAttribute('data-skill')});
+}
+function handleBarAction(kind, val){
+  if (kind==='scepter'){
+    var selP = pieceById(state.sel);
+    if (!selP || selP.type!=='scepter') return;
+    state.scepterMoveRef = val;
+    render();                 // 完整渲染，确保联机快照同步所选符文
+    return;
+  }
+  if (kind==='cancel'){
+    if (state.pend && state.pend.kind==='charge' && state.pend.steps>0){ toast('请先结束冲击'); return; }
+    state.sel = null; state.pend = null; render(); return;
+  }
+  if (kind==='finish'){
+    if (state.pend && state.pend.kind==='charge') finishCharge();
+    else if (state.pend && state.pend.kind==='summon'){
+      log(sideName(state.turn) + '·召唤师召唤了 ' + state.pend.placed + ' 只召唤兽。');
+      finishAction();
+    }
+    return;
+  }
+  if (kind==='cmdBack'){
+    if (!state.pend || state.pend.kind!=='command') return;
+    state.pend.selectedBeastId = null;
+    state.pend.phase = 'select';
+    render();
+    return;
+  }
+  if (kind==='cmdFinish'){
+    if (!state.pend || state.pend.kind!=='command') return;
+    var cpOwner = pieceById(state.pend.pieceId);
+    log(sideName(cpOwner ? cpOwner.owner : state.turn) + '·指挥完成：共移动 ' + state.pend.movedCount + ' 只召唤兽。', true);
+    finishAction();
+    return;
+  }
+  if (kind==='revive'){
+    if (!state.pend) return;
+    state.pend.targetId = val;
+    render();
+    return;
+  }
+  if (kind==='skill'){
+    var sel = pieceById(state.sel);
+    if (sel) activateSkill(sel, val);
+  }
+}
+
+// 房主执行客人转发来的操作
+function relayDispatch(a){
+  relaying = true;
+  try {
+    switch(a.g){
+      case 'piece': onPieceClick(a.pid); break;
+      case 'node': onNodeClick(a.nid); break;
+      case 'scepter': handleBarAction('scepter', a.sym); break;
+      case 'cancel': handleBarAction('cancel'); break;
+      case 'finish': handleBarAction('finish'); break;
+      case 'cmdBack': handleBarAction('cmdBack'); break;
+      case 'cmdFinish': handleBarAction('cmdFinish'); break;
+      case 'revive': handleBarAction('revive', a.targetId); break;
+      case 'skill': handleBarAction('skill', a.skill); break;
+      case 'peekPick': peekPick(a.pieceId, a.coinId); break;
+      case 'discard': chooseDiscard(a.coinId); break;
+      case 'undo': undoOnce(); break;
+    }
+  } finally { relaying = false; }
+}
+
+// 联机快照：去掉悔棋历史，避免体积过大
+function netSnapshot(){
+  var h = state.history;
+  state.history = [];
+  var s = clone(state);
+  state.history = h;
+  return s;
+}
+
+// 房主每次渲染后广播；双方按快照维护弃币/预知弹层
+var _origRender = render;
+render = function(){
+  _origRender();
+  if (!onlineMode()) return;
+  if (reviewMode) return; // 复盘是本地行为，不上传
+  if (isHost() && relay && relay.socket && relay.socket.readyState === 1 && state){
+    relay.sendSnapshot(netSnapshot(), relayTurnOf());
+  }
+  checkOnlineOverlays();
+};
+
+function checkOnlineOverlays(){
+  if (!onlineMode() || !state) return;
+  var dp = state.discardPend;
+  var dd = $('discardOverlay');
+  if (dd){
+    if (dp !== null && dp !== undefined && dp === localTurnNum()){
+      if (!dd.classList.contains('show')) openDiscard(dp);
+    } else if (dd.classList.contains('show')){
+      dd.classList.remove('show');
+    }
+  }
+  var pk = state._peek;
+  var po = $('peekOverlay');
+  if (po){
+    if (pk && pk.owner === localTurnNum()){
+      if (!po.classList.contains('show')){
+        var pp = pieceById(pk.pieceId);
+        if (pp) openPeek(pp);
+      }
+    } else if (po.classList.contains('show')){
+      po.classList.remove('show');
+    }
+  }
+}
+
+function applyRemoteSnapshot(s){
+  state = clone(s.state);
+  render();
+}
+
+/* ---- 生命周期 ---- */
+function leaveOnline(){
+  if (relayUI){ try { relayUI.destroy(); } catch(e){} }
+  if (relay){ try { relay.close(); } catch(e){} }
+  relay = null; relayUI = null; relaySide = null;
+  relayConnected = false; relayWaiting = true; relaying = false;
+}
+function restartGame(){
+  if (onlineMode()){
+    if (isHost()) newGame('online');
+    else if (relay) relay.requestReset();
+    return;
+  }
+  newGame(state.mode);
+}
+function startSingle(){
+  leaveOnline();
+  $('btn-ai').classList.add('on'); $('btn-pvp').classList.remove('on');
+  var ob = $('btn-online'); if (ob) ob.classList.remove('on');
+  newGame('ai');
+}
+function onlineOnWelcome(w){
+  relaySide = w.side;
+  relayConnected = true;
+  relayWaiting = !!w.waiting;
+  if (isHost()){
+    if (!state || state.mode !== 'online'){ newGame('online'); }   // 首次建房
+    else { relay.sendSnapshot(netSnapshot(), relayTurnOf()); }     // 房主重连
+  } else if (w.snapshot){
+    state = clone(w.snapshot);
+    state.mode = 'online';
+  }
+  render();
+}
+function onlineOnSnapshot(s){ applyRemoteSnapshot(s); }
+function onlineOnAction(msg){ if (isHost()) relayDispatch(msg.action); }
+function onlineOnReset(){ if (isHost()) newGame('online'); }
+function onlineOnPeer(p){ relayWaiting = !!p.waiting; render(); }
+function onlineOnClose(){ relayConnected = false; relayWaiting = true; render(); }
+function startOnlineUI(){
+  if (typeof RelayClient === 'undefined'){ toast('联机需要通过部署网址打开（当前为本地文件模式）。'); return; }
+  if (relayUI){ relayUI.show(); return; }
+  relay = new RelayClient({game:'glyph-chess'});
+  relay.onSnapshot = onlineOnSnapshot;
+  relay.onAction = onlineOnAction;
+  relay.onReset = onlineOnReset;
+  relayUI = new RelayUI(relay, { title:'诡法棋 · 联机对战', onSingle: startSingle });
+  relayUI.onWelcome = onlineOnWelcome;
+  relayUI.onPeer = onlineOnPeer;
+  relayUI.show();
+  relayUI.onError = function(m){ toast(m); };
+  relayUI.onClose = onlineOnClose;
+  relay.tryRestore();
 }
 
 /* ==================== 启动 ==================== */
