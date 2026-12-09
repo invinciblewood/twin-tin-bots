@@ -2886,6 +2886,87 @@ const sfx = {
   }
 };
 
+// === 背景音乐：1=初始界面/布阵，2/3=对局中交替，44=进球 ===
+const bgm = {
+  _el: null,            // 主 BGM（菜单 / 对局）
+  _goalEl: null,        // 进球音乐
+  _phase: null,         // 'menu' | 'game' | null
+  _gameIdx: 0,          // 2/3 交替索引
+  _goalActive: false,
+  volume: 0.32,
+  tracks: { menu: '1.mp3', game: ['2.mp3', '3.mp3'], goal: '44.mp3' },
+  _enabled() { return sfx.enabled; },
+  _ensureMain() {
+    if (!this._el) {
+      this._el = new Audio();
+      this._el.volume = this.volume;
+      // 2/3 播完自动切下一首，形成交替循环
+      this._el.addEventListener('ended', () => {
+        if (this._phase === 'game' && !this._goalActive) this._nextGameTrack();
+      });
+    }
+    return this._el;
+  },
+  // 切换阶段：menu=初始/布阵，game=对局中（同阶段不重播）
+  setPhase(phase) {
+    if (this._phase === phase) return;
+    this._phase = phase;
+    this._playPhase();
+  },
+  _playPhase() {
+    if (!this._enabled() || !this._phase) return;
+    const el = this._ensureMain();
+    if (this._phase === 'menu') {
+      el.loop = true;
+      el.src = this.tracks.menu;
+      el.load();
+      el.play().catch(() => {});
+    } else if (this._phase === 'game') {
+      el.loop = false;
+      this._gameIdx = 0;
+      this._playGameTrack();
+    }
+  },
+  _playGameTrack() {
+    const el = this._ensureMain();
+    el.loop = false;
+    el.src = this.tracks.game[this._gameIdx % this.tracks.game.length];
+    el.load();
+    el.play().catch(() => {});
+  },
+  _nextGameTrack() {
+    this._gameIdx = (this._gameIdx + 1) % this.tracks.game.length;
+    this._playGameTrack();
+  },
+  // 进球：暂停主 BGM，44 播完自动恢复对局音乐
+  goal() {
+    if (!this._enabled()) return;
+    this._goalActive = true;
+    if (this._el) this._el.pause();
+    if (!this._goalEl) {
+      this._goalEl = new Audio();
+      this._goalEl.volume = Math.min(1, this.volume + 0.25);
+      this._goalEl.addEventListener('ended', () => {
+        this._goalActive = false;
+        if (this._enabled()) this._playPhase();
+      });
+    }
+    this._goalEl.src = this.tracks.goal;
+    this._goalEl.currentTime = 0;
+    this._goalEl.play().catch(() => {});
+  },
+  stop() {
+    if (this._el) this._el.pause();
+    if (this._goalEl) this._goalEl.pause();
+    this._goalActive = false;
+  },
+  // 静音开关联动：关闭→全部停；开启→恢复当前阶段
+  syncEnabled() {
+    if (this._enabled()) this._playPhase();
+    else this.stop();
+  }
+};
+
 // 同步右上角音效按钮外观
 function updateSoundToggle() {
   const btn = document.getElementById('sound-toggle');
@@ -2910,6 +2991,7 @@ const game = {
 // === 初始化 ===
 // === 开局模式选择 ===
 game.openSetup = function() {
+  bgm.setPhase('menu');
   let html = `<h2>🎮 对局设置</h2>`;
   html += `<p class="hint">请选择对局模式：</p>`;
   html += `<div class="button-row" style="flex-direction:column;align-items:stretch;gap:8px;margin:12px 0;">`;
@@ -2934,6 +3016,7 @@ game.chooseHumanSide = function(humanSide) {
 };
 
 game.newGame = function() {
+  bgm.setPhase('menu');
   this.state = 'formation';
   this.ballZone = 2;
   this.log = [];
@@ -2984,6 +3067,7 @@ game.newGame = function() {
 
 // === 布阵阶段 ===
 game.promptFormation = function() {
+  bgm.setPhase('menu');
   this.state = 'formation';
   this.formingPlayer = PLAYER_A;
   this._doFormationTurn();
@@ -3182,6 +3266,7 @@ game.confirmFormation = function() {
 
 // === 回合开始：区域对决 ===
 game.beginRound = function() {
+  bgm.setPhase('game');
   this.state = 'round';
   this.currentPhase = 'dice_roll';
   // 每回合技能次数重置
@@ -5462,6 +5547,7 @@ game.resolveShootout = function() {
 // 进球通用结算（禁区决战进球 / 远射进球共用）：
 // 比分+1 → 庆祝 → 金球判定 → 否则重新布阵（失球方持球）
 game._scoreGoal = function(scorer) {
+  bgm.goal();
   const def = scorer === PLAYER_A ? PLAYER_B : PLAYER_A;
   this.players[scorer].goals += 1;
   this.addLog(`⚽ ${scorer} 进球！当前比分 ${this.players[PLAYER_A].goals} : ${this.players[PLAYER_B].goals}`, 'win');
@@ -6297,7 +6383,11 @@ function startOnlineUI(){
 try { sfx.enabled = localStorage.getItem('sfx_enabled') !== '0'; } catch (e) {}
 // 浏览器自动播放策略：首次交互时解锁 AudioContext
 ['pointerdown', 'keydown'].forEach(ev => {
-  window.addEventListener(ev, () => sfx._ensure(), { once: true });
+  window.addEventListener(ev, () => {
+    sfx._ensure();
+    // 首次交互后启动初始界面音乐（浏览器禁止无交互自动播放）
+    if (!bgm._phase) bgm.setPhase('menu');
+  }, { once: true });
 });
 // 全局按钮 / 技能点击音（静音按钮自己单独处理）
 document.addEventListener('click', (e) => {
@@ -6310,6 +6400,7 @@ if (soundToggleBtn) {
   soundToggleBtn.addEventListener('click', () => {
     sfx.setEnabled(!sfx.enabled);
     updateSoundToggle();
+    bgm.syncEnabled();
     if (sfx.enabled) sfx.click();
   });
 }
