@@ -310,6 +310,15 @@
   }
   /* 游戏未开始时隐藏右上角按钮，避免和 phase 条功能重复 */
   body:not(.playing) #main-action-btn { display: none; }
+  /* 音效开关：悬浮在主按钮下方，不遮挡版图 */
+  #sound-toggle {
+    position: fixed; top: 64px; right: 18px; z-index: 9999;
+    width: 44px; height: 44px; padding: 0;
+    font-size: 20px; line-height: 1;
+    background: rgba(0,0,0,0.55); color: #fff;
+    border: 2px solid rgba(255,255,255,0.5); border-radius: 50%;
+  }
+  #sound-toggle.muted { opacity: 0.55; }
   .button-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
   button {
     padding: 8px 16px; font-size: 13px; font-weight: bold;
@@ -2714,6 +2723,8 @@ button.purple { background: rgb(155, 89, 182); }
 
   <!-- 右上角悬浮主按钮（远离版图，避免误触） -->
   <button id="main-action-btn" onclick="game.openSetup()">🎮 开始游戏</button>
+  <!-- 音效开关 -->
+  <button id="sound-toggle" title="音效开关" aria-label="音效开关">🔊</button>
 
   <!-- 控制区 -->
   <div class="control-area">
@@ -2778,6 +2789,110 @@ function inRedAttackZone(p, zone) { return redAttackZonesOf(p).includes(zone); }
 // 本方后场两格：A 为 zone0/1，B 为 zone3/4（绿骰技能生效区）
 function backTwoZonesOf(p) { return p === PLAYER_A ? [0, 1] : [3, 4]; }
 function inBackTwo(p, zone) { return backTwoZonesOf(p).includes(zone); }
+
+// === 音效系统（Web Audio 程序化合成，无需外部文件；真实音效文件可选接入） ===
+const sfx = {
+  _ctx: null,
+  enabled: true,
+  // 真实音效文件映射（预留）：把音频放到 HTML 同目录，填入 { cheer: 'cheer.mp3' } 即可用 sfx.file('cheer')
+  files: {},
+  _ensure() {
+    if (!this.enabled) return null;
+    try {
+      if (!this._ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        this._ctx = new AC();
+      }
+      if (this._ctx.state === 'suspended') this._ctx.resume();
+      return this._ctx;
+    } catch (e) { return null; }
+  },
+  // 单个音符：freq 频率 / dur 时长秒 / type 波形 / vol 音量 / delay 延迟 / slideTo 滑音终点
+  _tone(freq, dur, type, vol, delay, slideTo) {
+    const ctx = this._ensure();
+    if (!ctx) return;
+    const t0 = ctx.currentTime + (delay || 0);
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type || 'sine';
+    osc.frequency.setValueAtTime(freq, t0);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+    gain.gain.setValueAtTime(0.0001, t0);
+    gain.gain.exponentialRampToValueAtTime(vol || 0.15, t0 + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.02);
+  },
+  // 噪声：给骰子滚动/落地增加颗粒感
+  _noise(dur, vol, delay, band) {
+    const ctx = this._ensure();
+    if (!ctx) return;
+    const t0 = ctx.currentTime + (delay || 0);
+    const len = Math.max(1, Math.floor(ctx.sampleRate * dur));
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = band || 1200;
+    filter.Q.value = 0.8;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(vol || 0.1, t0);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    src.connect(filter).connect(gain).connect(ctx.destination);
+    src.start(t0);
+    src.stop(t0 + dur);
+  },
+  click() { this._tone(880, 0.05, 'triangle', 0.07); },
+  roll() {
+    this._noise(0.26, 0.10, 0, 900);
+    for (let i = 0; i < 4; i++) this._tone(180 + Math.random() * 260, 0.04, 'square', 0.045, i * 0.055);
+  },
+  land() {
+    this._tone(150, 0.12, 'sine', 0.20, 0.14);
+    this._noise(0.05, 0.10, 0.14, 420);
+  },
+  win() {
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this._tone(f, 0.18, 'triangle', 0.15, i * 0.09));
+  },
+  lose() {
+    [392, 329.63, 261.63].forEach((f, i) => this._tone(f, 0.2, 'sine', 0.14, i * 0.11));
+  },
+  tie() {
+    this._tone(440, 0.1, 'square', 0.08, 0);
+    this._tone(440, 0.1, 'square', 0.08, 0.14);
+  },
+  skill() {
+    this._tone(520, 0.2, 'sawtooth', 0.09, 0, 1040);
+    this._tone(1560, 0.12, 'triangle', 0.07, 0.08);
+  },
+  // 真实音效文件（预留）：未配置时静默，配置后自动播放
+  file(name) {
+    const src = this.files[name];
+    if (!src || !this.enabled) return;
+    try {
+      const a = new Audio(src);
+      a.volume = 0.7;
+      a.play().catch(() => {});
+    } catch (e) {}
+  },
+  setEnabled(on) {
+    this.enabled = !!on;
+    try { localStorage.setItem('sfx_enabled', this.enabled ? '1' : '0'); } catch (e) {}
+  }
+};
+
+// 同步右上角音效按钮外观
+function updateSoundToggle() {
+  const btn = document.getElementById('sound-toggle');
+  if (!btn) return;
+  btn.textContent = sfx.enabled ? '🔊' : '🔇';
+  btn.classList.toggle('muted', !sfx.enabled);
+}
 
 // === 游戏状态 ===
 const game = {
@@ -3185,6 +3300,7 @@ game._resolveLongShot = function() {
     d => d.type === 'red' && this.players[atk].zones[boxZone].includes(d.id)
   );
   // 红骰单掷一次（不吃重投）
+  sfx.roll();
   redDie.value = Math.floor(Math.random() * 6) + 1;
   const shot = redDie.value;
   let goal = false, reason = '';
@@ -3222,6 +3338,7 @@ game._markThrowSpin = function(dice) {
 
 // 开始某方的投掷阶段
 game._beginPlayerRoll = function(p) {
+  sfx.roll();
   const z = this.comboFromZone;
   const thrown = [];
   // 重置该玩家在本区域的骰子状态，首次投掷
@@ -3268,6 +3385,7 @@ game._doFreeReRoll = function() {
   });
   if (n === 0) { this.showToast('🔒 所有骰子已锁定，无法重投'); return; }
   this._markThrowSpin(thrown);
+  sfx.roll();
   this.rollState.freeReRollsLeft--;
   this.addLog(`🔄 ${p} 免费重投 ${n} 枚未锁定骰（剩${this.rollState.freeReRollsLeft}次）`, 'info');
   this._afterRollLanded(p);
@@ -3286,6 +3404,7 @@ game._doPaidReRoll = function() {
   });
   if (n === 0) { this.showToast('🔒 所有骰子已锁定，无法重投'); return; }
   this._markThrowSpin(thrown);
+  sfx.roll();
   player.vp -= 1;
   this.addLog(`💰 ${p} 花费 1 VP 重投 ${n} 枚未锁定骰！`, 'info');
   this._afterRollLanded(p);
@@ -3307,6 +3426,7 @@ game._finishPlayerRoll = function() {
 // === 掷骰落地后的技能窗口 ===
 // 顺序：己方【碰墙二过一】(蓝骰 ±1) → 对方【一盯一】(锁进攻方 1 骰) → 正常重投面板
 game._afterRollLanded = function(p) {
+  sfx.land();
   this._rollLandedPlayer = p;
   if (this._openBlueAdjustIfNeeded(p)) return;
   this._afterBlueAdjust(p);
@@ -3367,6 +3487,7 @@ game._applyBlueAdjust = function(delta) {
     blue.value = Math.min(6, Math.max(1, from + delta));
     this._blueAdjustUsed[p] = true;
     this.addLog(`🔵 ${p}【碰墙二过一】蓝骰 ${from} → ${blue.value} 点`, 'info');
+    sfx.skill();
   }
   this.renderAll();
   this._afterBlueAdjust(p);
@@ -3451,6 +3572,7 @@ game._applyTackle = function(idx) {
     d.lockedByTackle = true;
     this._tackleUsed[this.defender] = true;
     this.addLog(`🟢 ${this.defender}【一盯一】锁定了 ${this.attacker} 的 ${d.value} 点骰子！`, 'danger');
+    sfx.skill();
   } else {
     this.addLog(`🟢 ${this.defender} 放弃【一盯一】`, 'info');
   }
@@ -3653,6 +3775,7 @@ game._applyGreenCancel = function(idx) {
       const d = q.cands[idx];
       d.defeated = true;
       this.addLog(`🟢 ${q.p}【精准铲断】取消了 ${q.opp} 一枚 ${d.value} 点骰子！`, 'danger');
+      sfx.skill();
     } else {
       this.addLog(`🟢 ${q.p} 放弃了【精准铲断】`, 'info');
     }
@@ -3737,6 +3860,7 @@ game._applyRedCancel = function(idx) {
       const d = q.cands[idx];
       d.defeated = true;
       this.addLog(`🔴 ${q.p}【灵巧过人】取消了 ${q.opp} 一枚 ${d.value} 点骰子！`, 'danger');
+      sfx.skill();
     } else {
       this.addLog(`🔴 ${q.p} 放弃了【灵巧过人】`, 'info');
     }
@@ -3985,6 +4109,13 @@ game.resolveDuel = function() {
 // 版图中央气泡 + 烟花 + 自动消失
 game._showResultBubble = function(winner, reason, opts) {
   opts = opts || {};
+  // 胜负音效（人机模式下以真人玩家视角判断输赢；双人模式双方都在场，胜方统一用胜利音）
+  if (winner) {
+    const humanWin = this.gameMode === 'pve' ? winner === this.humanPlayer : true;
+    if (humanWin) sfx.win(); else sfx.lose();
+  } else {
+    sfx.tie();
+  }
   const pitch = document.getElementById('pitch');
   if (!pitch) { if (opts.onDone) opts.onDone(); else this.continueRound(); return; }
 
@@ -4397,6 +4528,7 @@ game.buySkill = function(p, type, idx) {
   player.vp -= sk.cost;
   player.tech[type][idx] = true;
   this.addLog(`✨ ${p} 解锁了【${sk.name}】！`, 'win');
+  sfx.skill();
 
   // 检查是否全部解锁（条件B终局）
   const totalOwned = ['red', 'blue', 'green'].reduce((sum, t) => sum + player.tech[t].filter(Boolean).length, 0);
@@ -6159,6 +6291,29 @@ function startOnlineUI(){
   relayUI.onClose = onlineOnClose;
   relay.tryRestore();
 }
+
+// === 音效初始化 ===
+// 恢复上次的音效开关状态
+try { sfx.enabled = localStorage.getItem('sfx_enabled') !== '0'; } catch (e) {}
+// 浏览器自动播放策略：首次交互时解锁 AudioContext
+['pointerdown', 'keydown'].forEach(ev => {
+  window.addEventListener(ev, () => sfx._ensure(), { once: true });
+});
+// 全局按钮 / 技能点击音（静音按钮自己单独处理）
+document.addEventListener('click', (e) => {
+  if (!e.target || !e.target.closest) return;
+  if (e.target.closest('#sound-toggle')) return;
+  if (e.target.closest('button, .tech-skill')) sfx.click();
+}, true);
+const soundToggleBtn = document.getElementById('sound-toggle');
+if (soundToggleBtn) {
+  soundToggleBtn.addEventListener('click', () => {
+    sfx.setEnabled(!sfx.enabled);
+    updateSoundToggle();
+    if (sfx.enabled) sfx.click();
+  });
+}
+updateSoundToggle();
 
 // === 初始渲染 ===
 game.renderAll();
