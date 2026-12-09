@@ -24,7 +24,11 @@ const PUBLIC_FILES = new Map([
   ['/relay-client.js', ['relay-client.js', 'text/javascript; charset=utf-8']],
   ['/preview-board.jpg', ['preview-board.jpg', 'image/jpeg']],
   ['/preview-panels.jpg', ['preview-panels.jpg', 'image/jpeg']],
-  ['/player-a.png', ['player-a.png', 'image/png']]
+  ['/player-a.png', ['player-a.png', 'image/png']],
+  ['/1.mp3', ['1.mp3', 'audio/mpeg']],
+  ['/2.mp3', ['2.mp3', 'audio/mpeg']],
+  ['/3.mp3', ['3.mp3', 'audio/mpeg']],
+  ['/44.mp3', ['44.mp3', 'audio/mpeg']]
 ]);
 
 const server = http.createServer((req, res) => {
