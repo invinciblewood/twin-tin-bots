@@ -181,6 +181,23 @@
   .die.selected { outline: 3px solid #ffd700; outline-offset: 2px; }
   .die.wild { background: #9b59b6 !important; box-shadow: 0 0 12px #9b59b6; }
   .die.defeated { opacity: 0.3; text-decoration: line-through; }
+  /* 门将：沿用普通球员形象，只是躯干镂空处显示 GK 而不是骰子点数；
+     与己方球员排在同一行（A 方在禁区 A 行靠球门一侧，B 方在禁区 B 行靠球门一侧），纯展示，不参与骰子交互 */
+  .pitch .zone .die.gk-token {
+    --pw-h: 66px; /* 略小于普通球员，保证「门将 + 2 名球员」仍能挤在同一行 */
+    align-self: center;
+    flex: 0 0 auto;
+    pointer-events: none;
+    cursor: default;
+  }
+  .pitch .zone .die.gk-token:hover { transform: none; }
+  .pitch .zone .die.gk-token .pw-img {
+    filter: drop-shadow(0 0 6px rgba(255,215,0,0.75));
+  }
+  .pitch .zone .die.gk-token .pw-val {
+    font-size: calc(var(--pw-h) * 0.105);
+    letter-spacing: -0.3px;
+  }
   /* 锁定（不参与重投） */
   .die.locked { outline: 3px dashed #00d2ff; outline-offset: 1px; }
   .die.locked::after {
@@ -278,6 +295,12 @@
   }
   #skill-tip .st-name { color: #ffd700; font-weight: bold; margin-bottom: 4px; font-size: 13px; }
   #skill-tip .st-state { margin-top: 5px; opacity: 0.6; font-size: 11px; }
+  /* 特殊球员能力悬浮：未解锁技能暗淡显示，已解锁正常显示 */
+  #skill-tip .st-skill { margin-top: 6px; padding-top: 5px; border-top: 1px dashed rgba(255,255,255,0.15); }
+  #skill-tip .st-skill-name { font-size: 12px; font-weight: bold; color: #ffd700; }
+  #skill-tip .st-skill-desc { font-size: 11px; line-height: 1.5; opacity: 0.85; margin-top: 1px; }
+  #skill-tip .st-skill.locked { opacity: 0.42; filter: grayscale(0.85); }
+  #skill-tip .st-skill.locked .st-skill-name { color: #b9c2cf; }
 
   /* === 控制区 === */
   .control-area {
@@ -1562,6 +1585,9 @@ body { font-family: "Microsoft YaHei", "PingFang SC", sans-serif; background: li
 #main-action-btn.playing { background: linear-gradient(135deg, rgb(192, 57, 43), rgb(231, 76, 60)); }
 h1 { text-align: center; font-size: 22px; margin-bottom: 10px; text-shadow: rgba(0, 0, 0, 0.5) 2px 2px 4px; }
 .game-container { max-width: 1400px; margin: 0px auto; }
+/* 左侧主区 + 右侧行动记录栏 */
+.page-wrap { display: flex; align-items: flex-start; gap: 12px; max-width: 1780px; margin: 0px auto; }
+.page-wrap > .game-container { flex: 1 1 auto; min-width: 0px; }
 .player-panels { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
 .player-panel { background: rgba(255, 255, 255, 0.08); border-radius: 12px; padding: 10px; border: 2px solid rgba(255, 255, 255, 0.2); }
 .player-panel.active { border-color: rgb(255, 215, 0); box-shadow: rgba(255, 215, 0, 0.4) 0px 0px 15px; }
@@ -1636,6 +1662,10 @@ h1 { text-align: center; font-size: 22px; margin-bottom: 10px; text-shadow: rgba
 .goal-slot.goal-center { grid-column: 1 / span 2; }
 .goal-keeper { background: rgb(243, 156, 18); color: rgb(255, 255, 255); width: 38px; height: 38px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: bold; }
 .tech-panel { background: rgba(0, 0, 0, 0.3); border-radius: 10px; padding: 10px; margin-bottom: 10px; }
+.tech-panels { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tech-panels .tech-panel { margin-bottom: 10px; }
+.tech-panels .tech-panel:empty { display: none; }
+.tech-panel .tech-title .tn { font-size: 12px; font-weight: normal; opacity: 0.85; margin-left: 6px; }
 .tech-title { font-size: 14px; font-weight: bold; margin-bottom: 8px; }
 .tech-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .tech-group { background: rgba(255, 255, 255, 0.05); border-radius: 8px; padding: 8px; }
@@ -1666,7 +1696,12 @@ button.green { background: rgb(39, 174, 96); }
 button.red { background: rgb(231, 76, 60); }
 button.orange { background: rgb(230, 126, 34); }
 button.purple { background: rgb(155, 89, 182); }
-.log-area { background: rgba(0, 0, 0, 0.5); border-radius: 10px; padding: 10px; max-height: 180px; overflow-y: auto; font-size: 12px; font-family: Consolas, monospace; }
+.log-area { background: rgba(0, 0, 0, 0.5); border-radius: 10px; padding: 10px; overflow-y: auto; font-size: 12px; font-family: Consolas, monospace; flex: 0 0 340px; width: 340px; position: sticky; top: 70px; height: calc(100vh - 84px); max-height: none; }
+.log-area::before { content: '📜 行动记录'; display: block; position: sticky; top: -10px; margin: -10px -10px 8px; padding: 8px 10px; background: rgba(12, 20, 32, 0.96); border-bottom: 1px solid rgba(255, 215, 0, 0.35); color: #ffd700; font-weight: bold; font-size: 13px; font-family: "Microsoft YaHei", sans-serif; z-index: 1; }
+@media (max-width: 1180px) {
+  .page-wrap { flex-direction: column; }
+  .log-area { flex: none; width: 100%; position: static; height: auto; max-height: 200px; }
+}
 .log-entry { padding: 2px 0px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
 .log-entry.win { color: rgb(255, 215, 0); font-weight: bold; }
 .log-entry.info { color: rgb(52, 152, 219); }
@@ -1954,10 +1989,11 @@ button.purple { background: rgb(155, 89, 182); }
 @media (max-width: 640px) {
   .die.pw-player { --pw-h: 54px; }
   .die.pw-player.pw-sm { --pw-h: 44px; }
+  .pitch .zone .die.gk-token { --pw-h: 50px; }
 }
 /* 玩法说明 */
-#rules-btn { display: inline-block; margin: 0 0 8px 8px; padding: 7px 12px; color: #fff; background: rgba(0,0,0,.28); border: 1px solid rgba(255,255,255,.35); border-radius: 8px; font-size: 13px; cursor: pointer; }
-#rules-btn:hover { background: rgba(255,215,0,.25); }
+#rules-btn, #tut-btn { display: inline-block; margin: 0 0 8px 8px; padding: 7px 12px; color: #fff; background: rgba(0,0,0,.28); border: 1px solid rgba(255,255,255,.35); border-radius: 8px; font-size: 13px; cursor: pointer; }
+#rules-btn:hover, #tut-btn:hover { background: rgba(255,215,0,.25); }
 #rules-overlay { display: none; position: fixed; inset: 0; z-index: 200; background: rgba(8,12,20,.78); backdrop-filter: blur(4px); padding: 20px; overflow-y: auto; }
 #rules-overlay.active { display: block; }
 #rules-panel { position: relative; max-width: 760px; margin: 0 auto; background: #141e30; border: 2px solid #ffd700; border-radius: 14px; padding: 22px 24px 28px; color: #e9eef7; box-shadow: 0 12px 40px rgba(0,0,0,.6); }
@@ -1969,12 +2005,42 @@ button.purple { background: rgb(155, 89, 182); }
 #rules-panel .rp-tip { background: rgba(255,215,0,.12); border: 1px dashed rgba(255,215,0,.5); border-radius: 8px; padding: 8px 10px; font-size: 13px; }
 #rules-close { position: absolute; top: 12px; right: 12px; width: 30px; height: 30px; padding: 0; line-height: 1; border-radius: 50%; border: none; background: rgba(255,255,255,.15); color: #fff; font-size: 15px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
 #rules-close:hover { background: #e74c3c; }
+/* 新手教程 */
+#tut-menu, #tut-intro { display: none; position: fixed; inset: 0; z-index: 310; align-items: center; justify-content: center; background: rgba(8,12,20,.78); backdrop-filter: blur(4px); }
+#tut-menu.active, #tut-intro.active { display: flex; }
+#tut-menu .tut-card, #tut-intro .tut-card { width: min(420px, calc(100vw - 32px)); background: #141e30; border: 2px solid #ffd700; border-radius: 14px; padding: 22px; color: #e9eef7; text-align: center; box-shadow: 0 12px 40px rgba(0,0,0,.6); }
+#tut-menu h3, #tut-intro h3 { margin: 0 0 8px; color: #ffd700; font-size: 19px; }
+#tut-menu p, #tut-intro p { margin: 0 0 16px; font-size: 13px; line-height: 1.6; color: #c7d2e3; }
+#tut-menu button, #tut-intro button { display: block; width: 100%; margin: 8px 0 0; padding: 11px 12px; border: none; border-radius: 8px; font-size: 14px; cursor: pointer; }
+#tut-menu .tut-basic, #tut-intro .tut-basic { background: #ffd700; color: #1a2436; font-weight: bold; }
+#tut-menu .tut-adv, #tut-intro .tut-adv { background: #7fd1ff; color: #10202f; font-weight: bold; }
+#tut-menu .tut-cancel, #tut-intro .tut-cancel { background: rgba(255,255,255,.12); color: #cbd5e1; }
+#tut-layer { display: none; position: fixed; inset: 0; z-index: 300; pointer-events: none; }
+#tut-layer.active { display: block; }
+#tut-spot { display: none; position: fixed; border-radius: 12px; border: 3px solid #ffd700; box-shadow: 0 0 0 9999px rgba(0,0,0,.62), 0 0 18px rgba(255,215,0,.75); pointer-events: none; transition: left .18s ease, top .18s ease, width .18s ease, height .18s ease; z-index: 301; }
+#tut-spot.on { display: block; }
+#tut-spot::after { content: ''; position: absolute; inset: -8px; border: 2px dashed rgba(255,215,0,.55); border-radius: 16px; animation: tutPulse 1.4s ease-in-out infinite; }
+@keyframes tutPulse { 0%, 100% { opacity: .35; transform: scale(1); } 50% { opacity: 1; transform: scale(1.03); } }
+#tut-bubble { display: none; position: fixed; width: 330px; box-sizing: border-box; background: #141e30; border: 2px solid #ffd700; border-radius: 12px; padding: 14px 16px; color: #e9eef7; box-shadow: 0 10px 30px rgba(0,0,0,.55); z-index: 302; pointer-events: auto; }
+#tut-bubble.on { display: block; }
+#tut-progress { font-size: 11px; color: #7fd1ff; margin-bottom: 4px; }
+#tut-bubble h3 { margin: 0 0 6px; font-size: 15px; color: #ffd700; }
+#tut-bubble p { margin: 0; font-size: 13px; line-height: 1.6; color: #dfe6f2; }
+#tut-hint { display: none; margin-top: 8px; font-size: 11px; color: #ffd700; }
+#tut-hint.on { display: block; }
+#tut-actions { display: flex; gap: 8px; margin-top: 12px; justify-content: flex-end; }
+#tut-actions button { padding: 6px 10px; font-size: 12px; border-radius: 6px; border: none; cursor: pointer; }
+#tut-skip { background: rgba(255,255,255,.12); color: #cbd5e1; }
+#tut-prev { background: rgba(255,255,255,.2); color: #fff; }
+#tut-next { background: #ffd700; color: #1a2436; font-weight: bold; }
 </style></head>
 <body>
 
+<div class="page-wrap">
 <div class="game-container">
   <a href="./lobby.html" style="display:inline-block;margin:0 0 8px;padding:7px 12px;color:#fff;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.35);border-radius:8px;text-decoration:none;font-size:13px">返回游戏大厅</a>
   <button id="rules-btn" onclick="openRules()">📖 玩法说明</button>
+  <button id="tut-btn" onclick="openTutorialMenu()">🎓 新手教程</button>
   <h1>⚽ 骰动绿茵 · Dice Football ⚽</h1>
 
   <!-- 球员面板 -->
@@ -1987,7 +2053,6 @@ button.purple { background: rgb(155, 89, 182); }
           <span class="goal-badge" id="goal-a">进球: 0</span>
         </span>
       </div>
-      <div class="tech-panel" id="tech-a"></div>
     </div>
     <div class="player-panel" id="panel-b">
       <div class="player-header">
@@ -1997,7 +2062,6 @@ button.purple { background: rgb(155, 89, 182); }
           <span class="goal-badge" id="goal-b">进球: 0</span>
         </span>
       </div>
-      <div class="tech-panel" id="tech-b"></div>
     </div>
   </div>
 
@@ -2055,8 +2119,15 @@ button.purple { background: rgb(155, 89, 182); }
     <div class="combo-display" id="combo-display" style="display:none;"></div>
   </div>
 
-  <!-- 日志 -->
-  <div class="log-area" id="log-area"></div>
+  <!-- 球星科技面板（升级情况） -->
+  <div class="tech-panels">
+    <div class="tech-panel" id="tech-a"></div>
+    <div class="tech-panel" id="tech-b"></div>
+  </div>
+</div>
+
+<!-- 行动记录（屏幕右侧栏） -->
+<aside class="log-area" id="log-area"></aside>
 </div>
 
 <!-- 弹窗容器 -->
@@ -2071,8 +2142,12 @@ button.purple { background: rgb(155, 89, 182); }
     <h2>⚽ 骰动绿茵 · 玩法说明</h2>
 
     <h3>一、胜利目标</h3>
-    <p>每进一球得 1 分。整局共进行 <b>30 次区域对决</b>（足球上的倒计时数字），归零后<b>比分高者获胜</b>。</p>
-    <p>若倒计时归零时比分相同，进入<b>金球阶段</b>：足球回到中场，<b>下一粒进球直接绝杀</b>。</p>
+    <p><b>开局先选赛制：</b></p>
+    <ul>
+      <li><b>⚡ 闪电战</b>：任一玩家<b>先进 2 球立即获胜</b>，比赛直接结束，不设回合倒计时。</li>
+      <li><b>⏱️ 常规模式</b>：整局共进行 <b>30 次区域对决</b>（足球上的倒计时数字），归零后<b>比分高者获胜</b>。</li>
+    </ul>
+    <p>常规模式下若倒计时归零时比分相同，进入<b>金球阶段</b>：足球回到中场，<b>下一粒进球直接绝杀</b>。</p>
 
     <h3>二、球场与布阵</h3>
     <ul>
@@ -2115,6 +2190,44 @@ button.purple { background: rgb(155, 89, 182); }
     <p>点「🌐 联机对战」建房或输入 6 位房码加入。房主负责运行规则，双方实时同步；断线后可用同一房码重连。</p>
 
     <div class="rp-tip">💡 小贴士：注意各区生效色与剩余骰子数量；VP 很宝贵，重投、追跑、买技能都要花，别一次用光。</div>
+  </div>
+</div>
+
+<!-- 新手教程入口 -->
+<div id="tut-menu">
+  <div class="tut-card">
+    <h3>🎓 新手教程</h3>
+    <p>用高亮指引带你实际操作一遍，随时可以跳过。</p>
+    <button class="tut-basic" onclick="startTutorial('basic')">① 基础教程 · 拼点规则与回合流程</button>
+    <button class="tut-adv" onclick="startTutorial('advanced')">② 进阶教程 · VP 用法与特殊骰技能</button>
+    <button class="tut-cancel" onclick="closeTutorialMenu()">取消</button>
+  </div>
+</div>
+
+<!-- 新手教程 · 开局提问（进入界面时居中单独弹窗） -->
+<div id="tut-intro">
+  <div class="tut-card">
+    <h3>🎓 要不要先学一下新手教程？</h3>
+    <p>第一次玩的话，建议让高亮引导带你走完第一回合；教程随时可以跳过。</p>
+    <button class="tut-basic" onclick="startTutorial('basic')">① 基础教程 · 拼点规则与回合流程</button>
+    <button class="tut-adv" onclick="startTutorial('advanced')">② 进阶教程 · VP 用法与特殊骰技能</button>
+    <button class="tut-cancel" onclick="tutIntroSkip()">先不用，直接开始对局</button>
+  </div>
+</div>
+
+<!-- 新手教程高亮层 -->
+<div id="tut-layer">
+  <div id="tut-spot"></div>
+  <div id="tut-bubble">
+    <div id="tut-progress"></div>
+    <h3 id="tut-title"></h3>
+    <p id="tut-text"></p>
+    <div id="tut-hint"></div>
+    <div id="tut-actions">
+      <button id="tut-skip" onclick="endTutorial('已跳过教程')">跳过</button>
+      <button id="tut-prev" onclick="tutPrev()">上一步</button>
+      <button id="tut-next" onclick="tutNext()">下一步</button>
+    </div>
   </div>
 </div>
 
@@ -2178,25 +2291,50 @@ const game = {
   roundResult: null,
   // 禁区决战
   shootPhase: null,
+  // 赛制：normal=常规（30 回合）/ blitz=闪电战（先进 2 球获胜）
+  ruleMode: 'normal',
+};
+
+// 赛制标签：常规显示倒计时回合数，闪电战显示 ⚡
+game.cdLabel = function() {
+  return this.ruleMode === 'blitz' ? '⚡ 闪电战' : `⏱️${this.countdown}`;
 };
 
 // === 初始化 ===
 // === 开局模式选择 ===
 game.openSetup = function() {
+  const blitz = this.ruleMode === 'blitz';
+  const segOn = 'flex:1;padding:11px 8px;font-size:13px;border-radius:8px;border:2px solid #ffd700;background:rgba(255,215,0,.9);color:#1a2436;font-weight:bold;cursor:pointer;';
+  const segOff = 'flex:1;padding:11px 8px;font-size:13px;border-radius:8px;border:2px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#dfe6f2;cursor:pointer;';
   let html = `<h2>🎮 对局设置</h2>`;
-  html += `<p class="hint">请选择对局模式：</p>`;
+  html += `<p class="hint">① 选择赛制：</p>`;
+  html += `<div class="button-row" style="gap:8px;margin:8px 0 6px;">`;
+  html += `<button id="rule-normal" onclick="game.setRuleMode('normal')" style="${blitz ? segOff : segOn}">⏱️ 常规模式<br><span style="font-size:11px;font-weight:normal;">打满 ${COUNTDOWN_MAX} 回合</span></button>`;
+  html += `<button id="rule-blitz" onclick="game.setRuleMode('blitz')" style="${blitz ? segOn : segOff}">⚡ 闪电战<br><span style="font-size:11px;font-weight:normal;">先进 2 球者胜</span></button>`;
+  html += `</div>`;
+  html += `<p class="hint">当前赛制：<b>${blitz ? '⚡ 闪电战 — 先进 2 球直接获胜' : `⏱️ 常规 — ${COUNTDOWN_MAX} 回合后比进球数`}</b></p>`;
+  html += `<p class="hint" style="margin-top:10px;">② 选择对局模式：</p>`;
   html += `<div class="button-row" style="flex-direction:column;align-items:stretch;gap:8px;margin:12px 0;">`;
   html += `<button class="green" onclick="game.chooseHumanSide(null)" style="padding:14px;font-size:15px;">👥 双人对战（人类 VS 人类）</button>`;
-  html += `<button class="purple" onclick="game.chooseHumanSide('A')" style="padding:14px;font-size:15px;">🤖 人机对战 · 我是 🔴 玩家A</button>`;
+  html += `<button class="purple" id="setup-pve-a" onclick="game.chooseHumanSide('A')" style="padding:14px;font-size:15px;">🤖 人机对战 · 我是 🔴 玩家A</button>`;
   html += `<button class="purple" onclick="game.chooseHumanSide('B')" style="padding:14px;font-size:15px;">🤖 人机对战 · 我是 🔵 玩家B</button>`;
   html += `<button class="green" onclick="startOnlineUI()" style="padding:14px;font-size:15px;">🌐 联机对战（创建/加入房间，与好友远距对战）</button>`;
   html += `<button onclick="openRules()" style="padding:10px;font-size:14px;background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:8px;cursor:pointer;">📖 查看玩法说明</button>`;
+  html += `<button onclick="openTutorialMenu()" style="padding:10px;font-size:14px;background:rgba(255,215,0,.18);color:#ffd700;border:1px solid rgba(255,215,0,.55);border-radius:8px;cursor:pointer;">🎓 新手教程（高亮引导）</button>`;
   html += `</div>`;
   html += `<p class="hint">每次对决：进攻方先投（含最多2次免费重投），花VP可额外重投；全部完成后再换防守方。</p>`;
   html += `<p class="hint">战术跑位：双方每回合各有 1 次免费移动，可花 1VP/次额外追跑（只能朝对方球门方向）。</p>`;
   html += `<p class="hint">无人区：足球所在区没人时双方继续跑位抢球，先进球区的一方成为进攻方（无拼点、技能不触发）。</p>`;
-  html += `<p class="hint">终局：倒计时 ${COUNTDOWN_MAX} 次区域对决（足球上的数字），归零后比分高者胜；若平局进入<b>金球阶段</b>，下一粒进球直接定胜负。</p>`;
+  html += blitz
+    ? `<p class="hint">终局：<b>任一玩家先进 2 球立即获胜</b>，不设回合倒计时。</p>`
+    : `<p class="hint">终局：倒计时 ${COUNTDOWN_MAX} 次区域对决（足球上的数字），归零后比分高者胜；若平局进入<b>金球阶段</b>，下一粒进球直接定胜负。</p>`;
   this.showModal(html);
+};
+
+// 赛制：normal=常规（30 回合）/ blitz=闪电战（先进 2 球获胜）
+game.setRuleMode = function(mode) {
+  this.ruleMode = mode === 'blitz' ? 'blitz' : 'normal';
+  this.openSetup();
 };
 
 game.chooseHumanSide = function(humanSide) {
@@ -2463,7 +2601,7 @@ game.beginRound = function() {
   this._tackleUsed = { [PLAYER_A]: false, [PLAYER_B]: false };
   this._engineUsed = { [PLAYER_A]: false, [PLAYER_B]: false };
   this._engineFollow = null;
-  this.updatePhaseIndicator(`阶段1: 区域对决 — 【${ZONES[this.ballZone]}】${this.goldenGoal ? ' · ⚽金球' : ` · ⏱️${this.countdown}`}`);
+  this.updatePhaseIndicator(`阶段1: 区域对决 — 【${ZONES[this.ballZone]}】${this.goldenGoal ? ' · ⚽金球' : ` · ${this.cdLabel()}`}`);
   this.renderAll();
   this.promptRoll();
 };
@@ -2482,12 +2620,14 @@ game.promptRoll = function() {
     return;
   }
 
-  // 终局倒计时：仅在真正发生区域对决时消耗 1
+  // 终局倒计时：仅在真正发生区域对决时消耗 1（闪电战不设回合上限）
   if (!this.goldenGoal) {
-    if ((this.countdown || 0) <= 0) { this._endByTime(); return; }
-    this.countdown -= 1;
+    if (this.ruleMode !== 'blitz') {
+      if ((this.countdown || 0) <= 0) { this._endByTime(); return; }
+      this.countdown -= 1;
+    }
     this._chaseCount = 0;
-    this.updatePhaseIndicator(`阶段1: 区域对决 — 【${ZONES[z]}】 · ⏱️${this.countdown}`);
+    this.updatePhaseIndicator(`阶段1: 区域对决 — 【${ZONES[z]}】 · ${this.cdLabel()}`);
     this.renderAll();
   }
 
@@ -4125,6 +4265,8 @@ game._applyMove = function(p, id, from, to, paid) {
   // 疲劳判定：同一骰子本回合被移动第二次及以上 → 下回合疲劳（不可移动）
   if (!this._movedThisRound) this._movedThisRound = new Set();
   const die = player.dice.find(d => d.id === id);
+  // 记录移动前的屏幕坐标，渲染后让这枚球员从原位滑到新位，展示跑位过程
+  const fromRect = this._dieRect(id);
   if (this._movedThisRound.has(id)) {
     if (die) die.fatigueUntil = (this.moveTurnSeq || 0) + 1;
     this.addLog(`💤 ${id} 本回合被反复跑动，进入疲劳状态（下回合不可移动）`, 'info');
@@ -4142,7 +4284,41 @@ game._applyMove = function(p, id, from, to, paid) {
   this._movedAnyThisSegment = true;
   this._maybeEngineFollow(p, id, from, to);
   this.renderAll();
+  this._queueMoveAnim(id, fromRect);
   return true;
+};
+
+// 取某枚骰子当前在球场上的屏幕坐标（不在场上则返回 null）
+game._dieRect = function(dieId) {
+  const el = document.querySelector(`.pitch .die[data-id="${dieId}"]`);
+  return el ? el.getBoundingClientRect() : null;
+};
+
+// 跑位动画：等本轮渲染完成后，让被移动的球员从原坐标滑到新坐标（展示被移动球员的移动过程）
+game._queueMoveAnim = function(dieId, fromRect) {
+  if (!fromRect) return;
+  requestAnimationFrame(() => {
+    const el = document.querySelector(`.pitch .die[data-id="${dieId}"]`);
+    if (!el) return;
+    const to = el.getBoundingClientRect();
+    const dx = fromRect.left - to.left;
+    const dy = fromRect.top - to.top;
+    if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+    el.style.transition = 'none';
+    el.style.transform = `translate(${dx}px, ${dy}px)`;
+    el.style.zIndex = '25';
+    el.style.pointerEvents = 'none';
+    requestAnimationFrame(() => {
+      el.style.transition = 'transform 0.45s cubic-bezier(0.22, 0.9, 0.25, 1)';
+      el.style.transform = 'translate(0px, 0px)';
+    });
+    setTimeout(() => {
+      el.style.transition = '';
+      el.style.transform = '';
+      el.style.zIndex = '';
+      el.style.pointerEvents = '';
+    }, 520);
+  });
 };
 
 // 🔵 中场发动机：蓝骰向前移动时，同区另 1 枚骰子可跟随到落点（每回合 1 次，不耗免费/VP）
@@ -4192,6 +4368,7 @@ game._applyEngineFollow = function(dieId) {
   const player = this.players[f.p];
   if (!f.cands.some(d => d.id === dieId)) return;
   if (player.zones[f.to].length >= 5) { this.showToast('⚠️ 落点区已满，无法跟随'); return; }
+  const fromRect = this._dieRect(dieId);
   player.zones[f.from] = player.zones[f.from].filter(x => x !== dieId);
   player.zones[f.to].push(dieId);
   if (!this._movedThisRound) this._movedThisRound = new Set();
@@ -4200,6 +4377,7 @@ game._applyEngineFollow = function(dieId) {
   this.addLog(`🔵 ${f.p}【中场发动机】1 枚骰子跟随到【${ZONES[f.to]}】`, 'info');
   this._engineFollow = null;
   this.renderAll();
+  this._queueMoveAnim(dieId, fromRect);
 };
 
 game._skipEngineFollow = function() {
@@ -4723,15 +4901,24 @@ game._scoreGoal = function(scorer) {
   this.players[scorer].goals += 1;
   this.addLog(`⚽ ${scorer} 进球！当前比分 ${this.players[PLAYER_A].goals} : ${this.players[PLAYER_B].goals}`, 'win');
 
-  // 进球大号庆祝（彩屑 + 8连发烟花 + 超大气泡）
-  this._showGoalCelebration(scorer);
+  // 进球音效会立刻播放；庆祝动画延后约 1 秒再出现，避免动画抢在音效前面
+  setTimeout(() => this._showGoalCelebration(scorer), 1000);
 
   // 金球阶段：任何进球直接绝杀
   if (this.goldenGoal) {
     setTimeout(() => {
       this._cleanupGoalCelebration();
       this.finishGame('golden', scorer);
-    }, 2600);
+    }, 3600);
+    return;
+  }
+
+  // 闪电战：先进 2 球直接结束
+  if (this.ruleMode === 'blitz' && this.players[scorer].goals >= 2) {
+    setTimeout(() => {
+      this._cleanupGoalCelebration();
+      this.finishGame('blitz', scorer);
+    }, 3600);
     return;
   }
 
@@ -4740,7 +4927,7 @@ game._scoreGoal = function(scorer) {
     this._cleanupGoalCelebration();
     this.addLog('⚙️ 双方收回全部骰子，重新布阵！', 'info');
     this.resetAndReposition(def);
-  }, 2600);
+  }, 3600);
 };
 
 // 门将大脚开球通用流程（禁区防守成功 / 远射射失共用）：
@@ -4894,6 +5081,10 @@ game.finishGame = function(type, winner) {
     finalWinner = winner;
     html += `<p class="win" style="font-size:20px;">⏱️ 终场哨响！按进球数判定：${winner} 获胜！</p>`;
     html += `<p>最终比分：A ${this.players[PLAYER_A].goals} : ${this.players[PLAYER_B].goals} B</p>`;
+  } else if (type === 'blitz') {
+    finalWinner = winner;
+    html += `<p class="win" style="font-size:20px;">⚡ 闪电战结束！${winner} 先进 2 球，直接获胜！</p>`;
+    html += `<p>最终比分：A ${this.players[PLAYER_A].goals} : ${this.players[PLAYER_B].goals} B</p>`;
   } else {
     html += `<p class="info">🔬 终场哨响！科技满载，按顺位判定胜负：</p>`;
     const aGoals = this.players[PLAYER_A].goals;
@@ -4961,13 +5152,14 @@ game.renderAll = function() {
   // 更新分数/VP显示
   document.getElementById('vp-a').textContent = `VP: ${this.players[PLAYER_A].vp}`;
   document.getElementById('vp-b').textContent = `VP: ${this.players[PLAYER_B].vp}`;
-  document.getElementById('goal-a').textContent = `进球: ${this.players[PLAYER_A].goals}/2`;
-  document.getElementById('goal-b').textContent = `进球: ${this.players[PLAYER_B].goals}/2`;
+  const goalSuffix = this.ruleMode === 'blitz' ? '/2' : '';
+  document.getElementById('goal-a').textContent = `进球: ${this.players[PLAYER_A].goals}${goalSuffix}`;
+  document.getElementById('goal-b').textContent = `进球: ${this.players[PLAYER_B].goals}${goalSuffix}`;
 
   // 渲染科技面板
   ['A', 'B'].forEach(p => {
     const techEl = document.getElementById('tech-' + p.toLowerCase());
-    techEl.innerHTML = '<div class="tech-title">⭐ 球星科技面板</div>';
+    techEl.innerHTML = `<div class="tech-title">⭐ 球星科技面板<span class="tn">${p === PLAYER_A ? '🔴 玩家A' : '🔵 玩家B'} · VP ${this.players[p].vp}</span></div>`;
     ['red', 'blue', 'green'].forEach(t => {
       const names = { red: '🔴前锋', blue: '🔵中场', green: '🟢后卫' };
       techEl.innerHTML += `<div class="tech-group ${t}"><div class="tech-dice-name">${names[t]}</div>`;
@@ -4996,6 +5188,9 @@ game.renderAll = function() {
       const d = this.players[PLAYER_B].dice.find(x => x.id === did);
       if (d && rowB) rowB.appendChild(this.makeDieElement(d, true, zi));
     });
+    // 门将始终与己方球员排在同一行，并靠己方球门一侧：A 方在 0 号禁区 A 行最左，B 方在 4 号禁区 B 行最右
+    if (zi === 0 && rowA) rowA.insertBefore(this.makeGkElement(PLAYER_A), rowA.firstChild);
+    if (zi === 4 && rowB) rowB.appendChild(this.makeGkElement(PLAYER_B));
   }
 
   // 布阵阶段：决策面板直接渲染在球场版图内
@@ -5087,6 +5282,10 @@ game.renderAll = function() {
       cdBadge.classList.add('golden');
       cdBadge.classList.remove('urgent');
       cdBadge.title = '金球阶段：下一粒进球直接定胜负';
+    } else if (this.ruleMode === 'blitz') {
+      cdBadge.textContent = '⚡';
+      cdBadge.classList.remove('golden', 'urgent');
+      cdBadge.title = '闪电战：任一玩家先进 2 球即获胜';
     } else {
       const cd = (this.countdown != null) ? this.countdown : this.countdownMax;
       cdBadge.textContent = cd;
@@ -5143,6 +5342,24 @@ game.makeDieElement = function(die, showValue, zoneIdx) {
   const val = document.createElement('span');
   val.className = 'pw-val';
   val.textContent = (showValue && die.value) ? die.value : '?';
+  el.appendChild(img);
+  el.appendChild(val);
+  return el;
+};
+
+// 门将棋子：与普通球员同样的形象，躯干镂空处显示 GK；纯展示，不参与骰子交互
+game.makeGkElement = function(owner) {
+  const el = document.createElement('div');
+  el.className = `die pw-player gk-token normal-${owner === PLAYER_A ? 'a' : 'b'}`;
+  if (owner !== PLAYER_A) el.classList.add('pw-mirror');
+  const img = document.createElement('img');
+  img.className = 'pw-img';
+  img.src = 'player-a.png';
+  img.alt = '';
+  img.draggable = false;
+  const val = document.createElement('span');
+  val.className = 'pw-val';
+  val.textContent = 'GK';
   el.appendChild(img);
   el.appendChild(val);
   return el;
@@ -5215,8 +5432,35 @@ game.addLog = function(msg, type = '') {
     tip.style.top = Math.max(8, y) + 'px';
   };
 
+  // 特殊球员（红/蓝/绿骰）悬浮：显示该球员的两项能力，未解锁的暗淡显示
+  const TYPE_META = { red: { icon: '🔴', label: '前锋' }, blue: { icon: '🔵', label: '中场' }, green: { icon: '🟢', label: '后卫' } };
+  const showDieTip = (dieEl, e) => {
+    const type = dieEl.classList.contains('red') ? 'red' : dieEl.classList.contains('blue') ? 'blue' : 'green';
+    const owner = dieEl.dataset.owner;
+    const pl = (owner && game.players) ? game.players[owner] : null;
+    if (!pl || !pl.tech || !pl.tech[type]) return false;
+    const meta = TYPE_META[type];
+    const ownedList = pl.tech[type];
+    let h = `<div class="st-name">${meta.icon} ${meta.label} · 玩家${owner}</div>`;
+    TECH_SKILLS[type].forEach((sk, i) => {
+      const owned = !!ownedList[i];
+      h += `<div class="st-skill ${owned ? 'owned' : 'locked'}">`
+        + `<div class="st-skill-name">${owned ? '✅' : '🔒'} ${sk.name}（${sk.cost} VP）</div>`
+        + `<div class="st-skill-desc">${sk.desc}</div></div>`;
+    });
+    h += `<div class="st-state">已解锁 ${ownedList.filter(Boolean).length}/${TECH_SKILLS[type].length} · 阶段3 花 VP 升级</div>`;
+    tip.innerHTML = h;
+    tip.style.display = 'block';
+    place(e);
+    return true;
+  };
+
   document.addEventListener('mouseover', (e) => {
-    const el = e.target.closest && e.target.closest('.tech-skill[data-tip-name]');
+    const t = e.target;
+    if (!t || !t.closest) return;
+    const dieEl = t.closest('.die.red, .die.blue, .die.green');
+    if (dieEl && showDieTip(dieEl, e)) return;
+    const el = t.closest('.tech-skill[data-tip-name]');
     if (!el) return;
     const owned = el.dataset.tipOwned === '1';
     tip.innerHTML = `<div class="st-name">${el.dataset.tipName}（${el.dataset.tipCost} VP）</div>`
@@ -5231,7 +5475,9 @@ game.addLog = function(msg, type = '') {
   });
 
   document.addEventListener('mouseout', (e) => {
-    if (e.target.closest && e.target.closest('.tech-skill[data-tip-name]')) tip.style.display = 'none';
+    const t = e.target;
+    if (!t || !t.closest) return;
+    if (t.closest('.tech-skill[data-tip-name]') || t.closest('.die.red, .die.blue, .die.green')) tip.style.display = 'none';
   });
 })();
 
@@ -5563,6 +5809,375 @@ function startOnlineUI(){
   relay.tryRestore();
 }
 
+// === 新手教程（高亮引导） ===
+const tutZoneSel = () => `.pitch .zone[data-zone="${game.ballZone != null ? game.ballZone : 2}"]`;
+const TUT_BASIC_STEPS = [
+  {
+    sel: '#phase-indicator',
+    when: () => !!document.querySelector('#phase-indicator.ready'),
+    title: '① 开始一局',
+    text: '点击这条橙色横条开始人机对战，教程会带你走完第一回合。',
+    action: 'click',
+    autoNext: () => document.getElementById('modal-overlay').classList.contains('active'),
+    validate: () => document.getElementById('modal-overlay').classList.contains('active'),
+    failHint: '👆 请点击橙色横条开始游戏'
+  },
+  {
+    sel: '#setup-pve-a',
+    title: '② 选择人机对战',
+    text: '点「🤖 人机对战 · 我是 🔴 玩家A」，你会对阵电脑，教程带你走完第一回合。',
+    action: 'click',
+    autoNext: () => game.state === 'formation',
+    validate: () => game.state === 'formation',
+    failHint: '👆 请点击「🤖 人机对战 · 我是 🔴 玩家A」'
+  },
+  {
+    sel: '#pool-area',
+    when: () => game.state === 'formation',
+    autoNext: () => !document.getElementById('pool-area') || !document.getElementById('pool-area').children.length,
+    avoidSel: '#formation-panel',
+    allow: ['#formation-panel'],
+    title: '③ 布阵：先选骰子',
+    text: '这里是你的 10 枚骰子：7 枚普通骰 + 红/蓝/绿特殊骰各 1 枚。点一下骰子即可选中；也可以直接点「🎲 随机分配」快速布阵。'
+  },
+  {
+    sel: '.pitch .zone[data-zone="2"]',
+    when: () => game.state === 'formation',
+    autoNext: () => !document.getElementById('pool-area') || !document.getElementById('pool-area').children.length,
+    avoidSel: '#formation-panel',
+    allow: ['#formation-panel', '.pitch .zone'],
+    title: '④ 布阵：放进区域',
+    text: '再点球场上的区域把骰子放进去，每区最多 5 枚。足球在中场，建议先在中场放 3–5 枚，保证第一回合能拼点。'
+  },
+  {
+    sel: '#confirm-formation',
+    when: () => game.state === 'formation',
+    avoidSel: '#formation-panel',
+    allow: ['#formation-panel', '.pitch .zone'],
+    title: '⑤ 确认布阵',
+    text: '10 枚骰子全部放好后，「确认布阵」才会亮起，点击它开始比赛。',
+    action: 'click',
+    autoNext: () => game.state === 'round',
+    validate: () => game.state === 'round',
+    failHint: '⬆️ 还有骰子没放完：点「🎲 随机分配」或把骰子全部放进区域，再确认'
+  },
+  {
+    sel: '#ball-token',
+    ready: () => game.state === 'round',
+    title: '⑥ 找到对决区',
+    text: '⚽ 足球所在的区域就是本回合的对决区，进攻方先投骰子、防守方后投。'
+  },
+  {
+    sel: tutZoneSel,
+    ready: () => game.state === 'round',
+    title: '⑦ 拼点怎么比',
+    text: '先比骰子数量，再比组合类型（炸弹 ＞ 顺子 ＞ 单牌），最后比最大点数；完全相同时防守方获胜。'
+  },
+  {
+    sel: '.rp-free',
+    ready: () => !!document.querySelector('.rp-free'),
+    title: '⑧ 免费重投',
+    text: '投掷会自动完成。不满意就点这里重投「未锁定」的骰子，每回合有 2 次免费；用完后可花 1 VP 继续重投。点高亮按钮试试。',
+    action: 'click'
+  },
+  {
+    sel: '.rp-done',
+    ready: () => !!document.querySelector('.rp-done'),
+    allow: ['.pitch .zone .die'],
+    title: '⑨ 完成投掷',
+    text: '想保留的骰子先点一下锁定（🔒），再点「✅ 完成，换人」交给对手。',
+    action: 'click',
+    autoNext: () => game.currentPhase !== 'dice_roll',
+    validate: () => game.currentPhase !== 'dice_roll',
+    failHint: '👆 请点击「✅ 完成，换人」继续'
+  },
+  {
+    sel: '#move-panel',
+    ready: () => !!document.querySelector('#move-panel button.green'),
+    avoidSel: '#move-panel',
+    allow: ['#move-panel', '.pitch .zone'],
+    title: '⑩ 跑位阶段',
+    text: '双方各有 1 次免费移动，只能朝对方球门方向走一格；也可以花 1 VP 额外追跑。'
+  },
+  {
+    sel: '#move-panel button.green',
+    ready: () => !!document.querySelector('#move-panel button.green'),
+    avoidSel: '#move-panel',
+    autoNext: () => game.currentPhase !== 'movement',
+    title: '⑪ 完成回合',
+    text: '点「✅ 完成回合」结束本回合，然后进入下一次区域对决。',
+    action: 'click'
+  }
+];
+const TUT_ADV_STEPS = [
+  {
+    sel: '#vp-a',
+    title: '💎 VP 是什么',
+    text: 'VP 是战术点数，每回合开始双方各得 1 点。它有三个用途：额外重投、额外追跑、升级特殊骰技能。'
+  },
+  {
+    sel: '#move-panel button.purple',
+    fallbackSel: '#panel-a',
+    title: '用途①：额外追跑',
+    text: '跑位阶段除了 1 次免费移动，还能花 1 VP 再移动 1 枚骰子（同样只能向前）。'
+  },
+  {
+    sel: '.rp-paid',
+    fallbackSel: '#panel-a',
+    title: '用途②：付费重投',
+    text: '免费重投用完后，可花 1 VP 继续重投未锁定的骰子，关键时刻能救回一手烂牌。'
+  },
+  {
+    sel: '#move-panel button.blue',
+    fallbackSel: '#tech-a',
+    title: '用途③：升级技能',
+    text: '跑位阶段点「🔬 科技升级」花 VP 解锁特殊骰技能；先移动或先升级都可以，不点完成回合就能连续买。'
+  },
+  {
+    sel: '#tech-a',
+    title: '🔴 红骰 · 前锋',
+    text: '大力抽射：在对方禁区可跳过拼点直接远射（6 必进）。灵巧过人：取消对手 1 枚点数不高于红骰的骰子。'
+  },
+  {
+    sel: '#tech-a',
+    title: '🔵 蓝骰 · 中场',
+    text: '中场发动机：蓝骰向前移动时可带 1 枚同区骰子一起走。碰墙二过一：每次投掷后蓝骰点数 ±1，用来凑顺子或炸弹。'
+  },
+  {
+    sel: '#tech-a',
+    title: '🟢 绿骰 · 后卫',
+    text: '精准铲断：己方后场绿骰为 1/2 时可取消对手 1 枚骰子。一盯一：进攻方每次掷完，可锁定其 1 枚骰子不能再重投。'
+  }
+];
+
+let tutCtx = null;
+
+function openTutorialMenu() {
+  document.getElementById('tut-menu').classList.add('active');
+}
+function closeTutorialMenu() {
+  document.getElementById('tut-menu').classList.remove('active');
+}
+// 开局提问弹窗：进入界面时居中询问是否要新手教程
+function openTutIntro() {
+  document.getElementById('tut-intro').classList.add('active');
+}
+function closeTutIntro() {
+  document.getElementById('tut-intro').classList.remove('active');
+}
+function tutIntroSkip() {
+  closeTutIntro();
+  game.openSetup();
+}
+function startTutorial(kind) {
+  closeTutIntro();
+  closeTutorialMenu();
+  if (tutCtx && tutCtx.timer) clearInterval(tutCtx.timer);
+  tutCtx = { steps: kind === 'advanced' ? TUT_ADV_STEPS : TUT_BASIC_STEPS, i: 0, timer: null, lastAct: 0, target: null };
+  document.getElementById('tut-layer').classList.add('active');
+  document.getElementById('tut-bubble').classList.add('on');
+  tutGo(0, true);
+}
+function endTutorial(msg) {
+  if (tutCtx && tutCtx.timer) clearInterval(tutCtx.timer);
+  tutCtx = null;
+  const layer = document.getElementById('tut-layer');
+  layer.classList.remove('active');
+  document.getElementById('tut-spot').classList.remove('on');
+  document.getElementById('tut-bubble').classList.remove('on');
+  closeTutorialMenu();
+  if (msg) game.showToast(msg);
+}
+function tutFindTarget(step) {
+  if (!step) return null;
+  const sel = typeof step.sel === 'function' ? step.sel() : step.sel;
+  let el = sel ? document.querySelector(sel) : null;
+  if (!el && step.fallbackSel) el = document.querySelector(step.fallbackSel);
+  return el;
+}
+// 教程锁定判定：只有高亮目标本身（或该步骤显式允许的区域内）能点，其余按钮一律拦截
+function tutClickAllowed(target, step) {
+  if (!target || !target.closest) return false;
+  if (target.closest('#tut-bubble') || target.closest('#tut-menu')) return true;
+  const cached = tutCtx && tutCtx.target;
+  const el = (cached && cached.isConnected) ? cached : tutFindTarget(step);
+  if (el && (el === target || el.contains(target))) return true;
+  const allow = step.allow || [];
+  for (let i = 0; i < allow.length; i++) {
+    try { if (target.closest(allow[i])) return true; } catch (_) {}
+  }
+  return false;
+}
+function tutGo(index, skipWhen) {
+  if (!tutCtx) return;
+  let i = Math.max(0, index);
+  let guard = 0;
+  if (skipWhen) {
+    while (i < tutCtx.steps.length && tutCtx.steps[i].when && !tutCtx.steps[i].when() && guard++ < 20) i++;
+  }
+  if (i >= tutCtx.steps.length) { endTutorial('🎉 教程完成，祝你旗开得胜！'); return; }
+  tutCtx.i = i;
+  const step = tutCtx.steps[i];
+  document.getElementById('tut-progress').textContent = `教程 ${i + 1} / ${tutCtx.steps.length}`;
+  document.getElementById('tut-title').textContent = step.title;
+  document.getElementById('tut-text').textContent = step.text;
+  document.getElementById('tut-prev').style.display = i > 0 ? '' : 'none';
+  document.getElementById('tut-next').textContent = i === tutCtx.steps.length - 1 ? '完成' : '下一步';
+  const hint = document.getElementById('tut-hint');
+  hint.textContent = '⏳ 等待进行到这一步…';
+  hint.classList.remove('on');
+  tutCtx.hintSticky = false;
+  document.getElementById('tut-next').style.display = '';
+
+  tutPosition();
+  // 目标可能在折叠区域外，先滚动到可视区
+  const el = tutFindTarget(step);
+  if (el && el.scrollIntoView) {
+    try { el.scrollIntoView({ block: 'center', inline: 'nearest' }); } catch (_) {}
+  }
+  if (tutCtx.timer) clearInterval(tutCtx.timer);
+  tutCtx.timer = setInterval(tutPosition, 350);
+  setTimeout(tutPosition, 80);
+  setTimeout(tutPosition, 300);
+}
+function tutNext() {
+  if (tutCtx) tutGo(tutCtx.i + 1, false);
+}
+function tutPrev() {
+  if (tutCtx) tutGo(tutCtx.i - 1, false);
+}
+function tutPosition() {
+  if (!tutCtx) return;
+  const cur = tutCtx.steps[tutCtx.i];
+  if (cur && cur.autoNext && cur.autoNext()) { tutNext(); return; }
+  const step = tutCtx.steps[tutCtx.i];
+  const spot = document.getElementById('tut-spot');
+  const bubble = document.getElementById('tut-bubble');
+  const hint = document.getElementById('tut-hint');
+  const el = tutFindTarget(step);
+  const ready = !step.ready || step.ready();
+  tutCtx.target = el;
+  const bubbleW = 330;
+  const bubbleH = bubble.offsetHeight || 170;
+
+  if (el && ready) {
+    const r = el.getBoundingClientRect();
+    if (r.width > 0 || r.height > 0) {
+      spot.classList.add('on');
+      spot.style.left = Math.max(0, r.left - 4) + 'px';
+      spot.style.top = Math.max(0, r.top - 4) + 'px';
+      spot.style.width = (r.width + 8) + 'px';
+      spot.style.height = (r.height + 8) + 'px';
+      if (!tutCtx.hintSticky) hint.classList.remove('on');
+      const nextBtn = document.getElementById('tut-next');
+      const disabledTarget = el.tagName === 'BUTTON' && el.disabled;
+      nextBtn.style.display = (step.action === 'click' && !disabledTarget) ? 'none' : '';
+      const vw = window.innerWidth, vh = window.innerHeight, gap = 14;
+      // avoidSel：整块不能被气泡压住的面板（例如布阵/跑位面板里还有要点的按钮）
+      const avoidEl = step.avoidSel ? document.querySelector(step.avoidSel) : null;
+      const base = (avoidEl && avoidEl.getBoundingClientRect().height) ? avoidEl.getBoundingClientRect() : r;
+      const rects = [r, base];
+      const fits = p => p.x >= 12 && p.x + bubbleW <= vw - 12 && p.y >= 12 && p.y + bubbleH <= vh - 12;
+      const overlapArea = (p, t) => {
+        const w = Math.min(p.x + bubbleW, t.right) - Math.max(p.x, t.left);
+        const h = Math.min(p.y + bubbleH, t.bottom) - Math.max(p.y, t.top);
+        return (w > 0 && h > 0) ? w * h : 0;
+      };
+      const bad = p => rects.reduce((s, t) => s + overlapArea(p, t), 0);
+      let cand;
+      if (el.closest('#modal-overlay')) {
+        // 目标在右侧抽屉里：气泡固定放到抽屉左侧
+        const drawerLeft = vw - (document.getElementById('modal-overlay').offsetWidth || 380);
+        cand = [{ x: drawerLeft - bubbleW - gap, y: r.top + r.height / 2 - bubbleH / 2 }];
+      } else {
+        const cx = base.left + base.width / 2 - bubbleW / 2;
+        const cy = r.top + r.height / 2 - bubbleH / 2;
+        cand = [
+          { x: cx, y: base.bottom + gap },
+          { x: cx, y: base.top - bubbleH - gap },
+          { x: base.left - gap - bubbleW, y: cy },
+          { x: base.right + gap, y: cy },
+          { x: cx, y: r.bottom + gap },
+          { x: cx, y: r.top - bubbleH - gap }
+        ];
+      }
+      let pick = cand.find(p => fits(p) && bad(p) === 0);
+      if (!pick) {
+        const fitCand = cand.filter(fits);
+        if (fitCand.length) pick = fitCand.reduce((a, b) => bad(a) <= bad(b) ? a : b);
+      }
+      if (!pick) pick = cand[0];
+      bubble.style.left = Math.max(12, Math.min(pick.x, vw - bubbleW - 12)) + 'px';
+      bubble.style.top = Math.max(12, Math.min(pick.y, vh - bubbleH - 12)) + 'px';
+      return;
+    }
+  }
+  // 目标不存在或尚未进入该阶段：居中显示讲解，等待出现
+  spot.classList.remove('on');
+  document.getElementById('tut-next').style.display = '';
+  if (step.ready && !ready) hint.classList.add('on');
+  bubble.style.left = Math.max(12, (window.innerWidth - bubbleW) / 2) + 'px';
+  bubble.style.top = Math.max(12, (window.innerHeight - bubbleH) / 2) + 'px';
+}
+document.addEventListener('click', function (e) {
+  if (!tutCtx) return;
+  const tgt = e.target;
+  if (!tgt || !tgt.closest) return;
+  if (tgt.closest('#tut-bubble') || tgt.closest('#tut-menu')) return;
+  const step = tutCtx.steps[tutCtx.i];
+  if (!step) return;
+  const el = tutFindTarget(step);
+  const ready = !step.ready || step.ready();
+  const rect = el ? el.getBoundingClientRect() : null;
+  const focused = !!(el && ready && rect && (rect.width > 0 || rect.height > 0));
+  // 教程锁定：高亮目标出现后，其它按钮点击一律拦截（不生效、也不推进教程）
+  if (focused && !tutClickAllowed(tgt, step)) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+    const h = document.getElementById('tut-hint');
+    h.textContent = step.failHint || (step.action === 'click'
+      ? '👆 请点击高亮显示的按钮'
+      : '💡 本步骤为讲解：看懂后点「下一步」继续');
+    h.classList.add('on');
+    tutCtx.hintSticky = true;
+    return;
+  }
+  if (step.action !== 'click' || !focused) return;
+  const r = rect;
+  const pad = 10;
+  const inside = e.clientX >= r.left - pad && e.clientX <= r.right + pad
+    && e.clientY >= r.top - pad && e.clientY <= r.bottom + pad;
+  if (!inside) return;
+  const now = Date.now();
+  if (now - tutCtx.lastAct < 500) return;
+  tutCtx.lastAct = now;
+  const hint = document.getElementById('tut-hint');
+  if (step.validate) {
+    // 点击后轮询确认操作真的生效（有些流程有动画/延迟，例如确认布阵后 AI 布阵完才开始比赛）
+    const deadline = Date.now() + 12000;
+    const tick = () => {
+      if (!tutCtx || tutCtx.steps[tutCtx.i] !== step) return;
+      if (step.validate()) { tutNext(); return; }
+      if (Date.now() < deadline) { setTimeout(tick, 300); return; }
+      if (step.failHint) {
+        hint.textContent = step.failHint;
+        hint.classList.add('on');
+        tutCtx.hintSticky = true;
+      }
+    };
+    setTimeout(tick, 350);
+  } else {
+    setTimeout(() => {
+      if (tutCtx && tutCtx.steps[tutCtx.i] === step) tutNext();
+    }, 120);
+  }
+}, true);
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape' && tutCtx) endTutorial('已跳过教程');
+});
+window.addEventListener('resize', tutPosition);
+
 // === 背景音乐 ===
 // 1：初始界面与布阵；2/3：正式比赛交替循环；44：进球庆祝。
 // 优先读取与页面同源的音乐文件（部署后即仓库根目录的 1/2/3/44.mp3）；
@@ -5677,6 +6292,8 @@ document.addEventListener('keydown', unlockMusic);
 
 // === 初始渲染 ===
 game.renderAll();
+// 进入界面先居中询问是否要新手教程（独立弹窗）
+openTutIntro();
 
 </script><div id="skill-tip"></div>
 
