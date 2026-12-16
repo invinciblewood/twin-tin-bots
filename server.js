@@ -20,6 +20,8 @@ const PUBLIC_FILES = new Map([
   ['/spotlight.html', ['spotlight.html', 'text/html; charset=utf-8']],
   ['/glyph-chess.html', ['glyph-chess.html', 'text/html; charset=utf-8']],
   ['/century-spice-road.html', ['century-spice-road.html', 'text/html; charset=utf-8']],
+  ['/somino.html', ['somino.html', 'text/html; charset=utf-8']],
+  ['/penguin-go.html', ['penguin-go.html', 'text/html; charset=utf-8']],
   ['/client.js', ['client.js', 'text/javascript; charset=utf-8']],
   ['/relay-client.js', ['relay-client.js', 'text/javascript; charset=utf-8']],
   ['/preview-board.jpg', ['preview-board.jpg', 'image/jpeg']],
@@ -533,10 +535,24 @@ function relayStart(ws, room, msg) {
 
 function relaySnapshot(ws, room, msg) {
   if (room.seats[0] !== ws) return sendError(ws, '只有房主能同步状态。');
-  if (msg.state !== undefined) room.snapshot = msg.state;
-  if (msg.turn !== undefined) room.turn = msg.turn;
+  // msg.to 存在时只发给该座位（手牌等私有信息）；否则按公开快照广播
+  const targeted = msg.to !== undefined && msg.to !== null;
+  if (!targeted) {
+    if (msg.state !== undefined) room.snapshot = msg.state;
+    if (msg.turn !== undefined) room.turn = msg.turn;
+  }
+  const payload = {
+    type: 'snapshot',
+    state: msg.state !== undefined ? msg.state : room.snapshot,
+    turn: msg.turn !== undefined ? msg.turn : room.turn
+  };
+  if (targeted) {
+    const client = room.seats[Number(msg.to)];
+    if (client && client !== ws) send(client, payload);
+    return;
+  }
   for (const client of room.seats) {
-    if (client && client !== ws) send(client, { type: 'snapshot', state: room.snapshot, turn: room.turn });
+    if (client && client !== ws) send(client, payload);
   }
 }
 

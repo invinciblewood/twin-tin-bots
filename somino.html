@@ -1,0 +1,2462 @@
+<html lang="zh-CN" data-trae-theme="dark"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#f6f1e7">
+<title>数米诺 Sumino · 数字多米诺对战</title>
+<style>
+  :root{
+    --paper:#f7f3eb;
+    --table:#eee8da;
+    --white:#fffefa;
+    --ink:#30343b;
+    --muted:#83858a;
+    --line:#e5dfd4;
+    --blue:#4b8fd4;
+    --blue-dark:#3476b9;
+    --green:#55ad83;
+    --red:#d86363;
+    --shadow:0 12px 36px rgba(74,62,42,.12);
+    --cell:62px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;margin:0}
+  body{
+    overflow:hidden;background:var(--paper);color:var(--ink);
+    font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+    user-select:none;overscroll-behavior:none;
+  }
+  button{font:inherit;color:inherit;cursor:pointer}
+  button:focus-visible{outline:3px solid rgba(75,143,212,.32);outline-offset:2px}
+  .hidden{display:none!important}
+
+  #app{height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:var(--paper)}
+  .top-bar{
+    position:relative;z-index:20;display:flex;align-items:center;gap:18px;min-height:90px;
+    padding:14px 24px 12px;background:var(--white);border-bottom:1px solid var(--line);
+  }
+  .brand{display:flex;align-items:center;gap:12px;flex:0 0 auto}
+  .brand-logo{
+    width:50px;height:50px;display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:5px;
+    border-radius:13px;background:#fff;border:1px solid #e8e0d2;box-shadow:0 4px 12px rgba(70,55,30,.1);
+    transform:rotate(-3deg);
+  }
+  .brand-logo i{display:grid;place-items:center;border-radius:5px;color:#fff;font-size:12px;font-style:normal;font-weight:800}
+  .brand-logo i:nth-child(1){background:#df6565}.brand-logo i:nth-child(2){background:#59a6d5}
+  .brand-logo i:nth-child(3){background:#67b58d}.brand-logo i:nth-child(4){background:#e6ae4f}
+  .brand h1{margin:0;font-size:24px;letter-spacing:.06em;line-height:1.15}
+  .brand h1 span{margin-left:5px;font-size:11px;letter-spacing:.16em;color:#9b9b98;font-weight:600}
+  .mode-badge{display:block;margin-top:6px;font-size:12px;color:var(--blue);font-weight:600}
+  .ai-players-bar{display:flex;align-items:center;justify-content:center;gap:9px;flex:1;min-width:0;flex-wrap:wrap}
+  .ai-pill{
+    display:flex;align-items:center;gap:7px;padding:7px 12px;border:1px solid #e2ded6;border-radius:999px;
+    background:#fbfaf7;font-size:13px;transition:transform .2s,border-color .2s,box-shadow .2s;
+  }
+  .ai-pill.just-played{transform:translateY(-3px);border-color:#d99c9c;box-shadow:0 5px 14px rgba(199,93,93,.16)}
+  .ai-pill.finished{opacity:.65}
+  .avatar{
+    width:25px;height:25px;border-radius:50%;display:grid;place-items:center;flex:0 0 auto;
+    color:#fff;background:var(--avatar,#6c94bd);font-size:11px;font-weight:800;
+  }
+  .ai-count{padding:2px 7px;background:#f0ede7;border-radius:999px;color:#777;font-size:11px;white-space:nowrap}
+  .rank-badge{padding:3px 8px;border-radius:999px;background:#fff0d5;color:#a77320;font-size:11px;font-weight:700;white-space:nowrap}
+  .top-actions{display:flex;gap:8px;flex:0 0 auto}
+  .btn{
+    border:0;border-radius:10px;padding:10px 15px;background:#f1eee8;font-size:13px;font-weight:600;
+    transition:transform .15s,background .15s,box-shadow .15s;white-space:nowrap;
+  }
+  .btn:hover{transform:translateY(-1px);background:#e9e5dd}
+  .btn:active{transform:translateY(0) scale(.98)}
+  .btn-primary{background:var(--blue);color:#fff;box-shadow:0 5px 14px rgba(75,143,212,.22)}
+  .btn-primary:hover{background:var(--blue-dark)}
+  .btn-accent{background:#e9a84d;color:#fff;box-shadow:0 5px 14px rgba(201,138,46,.22)}
+  .btn-accent:hover{background:#d9993f}
+  .btn-outline{background:#fff;border:1px solid #dcd6cb}
+  .btn-lg{padding:13px 24px;font-size:15px;border-radius:12px}
+
+  .table-area{
+    position:relative;min-height:0;overflow:hidden;
+    background:repeating-linear-gradient(125deg,rgba(255,255,255,.23) 0 18px,rgba(255,255,255,0) 18px 36px),var(--table);
+  }
+  .board-viewport{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:18px;overflow:auto}
+  .board-canvas{position:relative;flex:0 0 auto;transition:width .2s,height .2s}
+  .board-cell-hit{position:absolute;width:var(--cell);height:var(--cell);z-index:1000;padding:0;border:0;background:transparent;border-radius:9px}
+  .board-cell-hit:hover{background:rgba(255,255,255,.06)}
+
+  .sumino-card{
+    --card-bg:#7b8da6;--card-shadow:#4c5b70;
+    position:relative;width:var(--cell);height:calc(var(--cell) * 2);display:flex;flex-direction:column;
+    border:3px solid rgba(255,255,255,.93);border-radius:11px;overflow:hidden;
+    background:var(--card-bg);color:#fff;box-shadow:0 4px 0 var(--card-shadow),0 7px 13px rgba(49,42,32,.2);
+  }
+  .sumino-card.is-horizontal{width:calc(var(--cell) * 2);height:var(--cell);flex-direction:row}
+  .board-card{position:absolute;transform-origin:center}
+  .card-half{position:relative;flex:1;min-width:0;min-height:0;display:grid;place-items:center;background:linear-gradient(145deg,rgba(255,255,255,.1),rgba(0,0,0,.04))}
+  .card-divider{height:2px;background:rgba(255,255,255,.6);flex:0 0 auto}
+  .is-horizontal .card-divider{width:2px;height:auto}
+  .center-num{font-family:Arial,"Helvetica Neue",sans-serif;font-size:calc(var(--cell) * .52);font-weight:900;line-height:1;text-shadow:0 2px 0 rgba(0,0,0,.17)}
+  .corner-num{position:absolute;left:5px;top:4px;font-family:Arial,sans-serif;font-size:calc(var(--cell) * .16);font-weight:700;opacity:.8}
+  .card-half-b .corner-num{left:auto;top:auto;right:5px;bottom:4px;transform:rotate(180deg)}
+  .board-card.just-placed{animation:cardPop .28s ease-out}
+  @keyframes cardPop{0%{transform:scale(.72);filter:brightness(1.5)}70%{transform:scale(1.06)}100%{transform:scale(1)}}
+
+  .placement-preview{
+    position:absolute;z-index:1200;pointer-events:none;border:3px dashed rgba(79,153,213,.85);border-radius:12px;
+    background:rgba(117,181,226,.17);box-shadow:inset 0 0 0 2px rgba(255,255,255,.45);
+  }
+  .placement-preview.is-valid{border-color:rgba(63,174,113,.9);background:rgba(89,191,133,.2)}
+  .placement-preview.is-invalid{border-color:rgba(213,92,92,.9);background:rgba(222,107,107,.17)}
+  .invalid-shake{animation:shake .28s linear}
+  @keyframes shake{25%{transform:translateX(-5px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}}
+  .equation-bubble{
+    position:absolute;z-index:1400;transform:translate(-50%,-50%);pointer-events:none;white-space:nowrap;
+    padding:7px 11px;border-radius:9px;background:rgba(43,45,50,.9);color:#fff;font-size:12px;font-weight:700;
+    animation:bubbleUp 1.75s ease forwards;box-shadow:0 5px 16px rgba(0,0,0,.18);
+  }
+  @keyframes bubbleUp{0%{opacity:0;margin-top:10px}15%,70%{opacity:1;margin-top:0}100%{opacity:0;margin-top:-18px}}
+
+  .play-feed{position:absolute;z-index:8;right:16px;top:14px;display:flex;flex-direction:column;align-items:flex-end;gap:7px;pointer-events:none;max-width:min(420px,62%)}
+  .feed-item{padding:7px 12px;border:1px solid rgba(217,210,197,.85);border-radius:10px;background:rgba(255,254,250,.9);box-shadow:0 3px 10px rgba(70,60,45,.06);font-size:12px;color:#5e6065;animation:feedIn .2s ease}
+  @keyframes feedIn{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
+  .toast-msg{
+    position:absolute;z-index:30;left:50%;bottom:18px;transform:translateX(-50%);max-width:88%;
+    padding:10px 17px;border-radius:999px;background:rgba(48,52,59,.92);color:#fff;font-size:13px;text-align:center;
+    box-shadow:0 7px 22px rgba(0,0,0,.18);pointer-events:none;animation:feedIn .2s ease;
+  }
+  .toast-msg.is-error{background:rgba(191,75,75,.95)}
+  .countdown-overlay{position:absolute;z-index:40;inset:0;display:grid;place-items:center;background:rgba(243,238,227,.7);backdrop-filter:blur(5px)}
+  .countdown-card{text-align:center;padding:30px 38px;border-radius:22px;background:rgba(255,254,250,.96);box-shadow:var(--shadow);border:1px solid rgba(255,255,255,.8)}
+  .countdown-title{font-size:15px;font-weight:700;color:#686a6d}
+  .countdown-number{font:900 76px/1.1 Arial,sans-serif;color:var(--blue);margin:8px 0}
+  .countdown-sub{font-size:13px;color:var(--muted);margin-bottom:20px}
+
+  .hand-dock{position:relative;z-index:20;padding:10px 22px 15px;background:var(--white);border-top:1px solid var(--line);box-shadow:0 -5px 20px rgba(66,55,38,.04)}
+  .hand-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:9px}
+  .player-status{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700}
+  .player-status .avatar{width:29px;height:29px;background:#6a9fc8}
+  .hand-count-badge{margin-left:4px;padding:4px 9px;background:#f2eee7;border-radius:999px;color:#777;font-size:11px;font-weight:500}
+  .hand-count-badge strong{color:#444;font-size:13px}
+  .hand-controls{display:flex;align-items:center;gap:12px}
+  .control-tip{font-size:11px;color:#9a9995}
+  .human-hand{display:flex;align-items:flex-end;justify-content:center;gap:11px;min-height:124px;overflow-x:auto;padding:7px 8px 5px;scrollbar-width:thin}
+  .hand-card-wrap{--cell:52px;position:relative;flex:0 0 auto;padding:0;border:0;background:none;transition:transform .16s,filter .16s;cursor:grab;touch-action:none}
+  .hand-card-wrap:hover{transform:translateY(-5px)}
+  .hand-card-wrap.selected{transform:translateY(-12px);filter:drop-shadow(0 0 5px rgba(75,143,212,.75))}
+  .hand-card-wrap.selected .sumino-card{outline:3px solid var(--blue);outline-offset:3px}
+  .hand-card-wrap.dragging{opacity:.35;cursor:grabbing}
+  .drag-ghost{position:fixed;z-index:2000;pointer-events:none;transform:translate(-50%,-70%);opacity:.9;filter:drop-shadow(0 14px 12px rgba(0,0,0,.22))}
+
+  .modal-backdrop{position:fixed;z-index:3000;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(43,43,42,.48);backdrop-filter:blur(5px)}
+  .modal-card{width:min(680px,100%);max-height:92dvh;overflow:auto;padding:24px;border-radius:20px;background:var(--white);box-shadow:0 24px 70px rgba(30,27,22,.25);border:1px solid rgba(255,255,255,.8);scrollbar-width:thin}
+  .modal-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}
+  .modal-header h2{margin:0;font-size:21px}
+  .icon-close{width:34px;height:34px;border:0;border-radius:50%;background:#f0ede8;font-size:18px;line-height:1}
+  .setup-section{margin:18px 0}
+  .setup-label{display:block;margin-bottom:9px;font-size:13px;font-weight:700;color:#64666b}
+  .option-grid{display:grid;gap:9px}.cols-3{grid-template-columns:repeat(3,1fr)}.cols-4{grid-template-columns:repeat(4,1fr)}
+  .option-card{padding:13px 11px;text-align:left;border:1.5px solid #e3ded5;border-radius:12px;background:#fbfaf7;transition:.16s}
+  .option-card:hover{border-color:#a9c8e3;background:#f7fbff}
+  .option-card.active{border-color:var(--blue);background:#f0f7fd;box-shadow:0 0 0 2px rgba(75,143,212,.09)}
+  .opt-title{font-size:14px;font-weight:800;margin-bottom:6px}.opt-desc{font-size:11px;line-height:1.65;color:#898a8c}
+  .tag{margin-left:4px;padding:2px 5px;border-radius:5px;background:#ece6dc;color:#8a765a;font-size:9px;font-weight:600;vertical-align:1px}
+  .tag-green{background:#e1f0e6;color:#4e8765}
+  .modal-footer{display:flex;justify-content:center;gap:10px;margin-top:22px;padding-top:18px;border-top:1px solid #eee9e1}
+  .rules-body{color:#5f6165;font-size:13px;line-height:1.8}
+  .rule-block{padding:13px 15px;margin:10px 0;border-radius:12px;background:#f8f6f1;border:1px solid #eee8de}
+  .rule-block h3{margin:0 0 5px;font-size:14px;color:#3d4147}.rule-block p{margin:0}.rule-block ul{margin:0;padding-left:20px}.rule-block li+li{margin-top:6px}
+  .example-text{color:#8d7350}
+  kbd{padding:1px 5px;border:1px solid #d5d0c7;border-bottom-width:2px;border-radius:4px;background:#fff;font:11px monospace}
+
+  .gameover-modal{width:min(520px,100%);text-align:center}
+  .result-medal{width:72px;height:72px;display:grid;place-items:center;margin:0 auto 12px;border-radius:50%;background:linear-gradient(145deg,#ffd976,#e9a84d);border:5px solid #fff3d5;box-shadow:0 8px 20px rgba(190,133,42,.22);color:#fff;font:900 30px Arial,sans-serif}
+  .gameover-header h2{margin:0 0 8px;font-size:26px}.gameover-header p{margin:0 0 20px;color:var(--muted);font-size:13px}
+  .ranking-list{display:grid;gap:8px;text-align:left}
+  .ranking-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;border:1px solid #e9e4dc;border-radius:11px;background:#faf8f4;font-size:13px}
+  .ranking-row.is-winner{border-color:#e9c875;background:#fff8e8}
+  .rank-detail{font-size:11px;color:#92918e;white-space:nowrap}
+
+  @media (max-width:900px){
+    .top-bar{gap:10px;padding:10px 14px;min-height:78px;flex-wrap:wrap}
+    .brand-logo{width:42px;height:42px}.brand h1{font-size:20px}.brand h1 span{display:none}
+    .mode-badge{margin-top:3px;font-size:10px}.ai-players-bar{order:3;flex-basis:100%;gap:5px}
+    .ai-pill{padding:4px 8px;font-size:11px}.avatar{width:20px;height:20px;font-size:9px}
+    .top-actions{margin-left:auto}.btn{padding:8px 10px;font-size:11px}
+    .hand-dock{padding:8px 10px 10px}.hand-toolbar{margin-bottom:4px}.control-tip{display:none}
+    .human-hand{justify-content:flex-start;gap:9px;min-height:108px}.hand-card-wrap{--cell:45px}
+    .hand-count-badge{font-size:10px}.player-status{font-size:12px}
+    .play-feed{right:9px;top:9px;max-width:78%}.feed-item{font-size:10px;padding:5px 8px}
+    .option-grid.cols-3{grid-template-columns:1fr}.option-grid.cols-4{grid-template-columns:repeat(2,1fr)}
+    .modal-card{padding:18px;border-radius:16px}.modal-header{margin-bottom:12px}.setup-section{margin:13px 0}
+  }
+  @media (max-height:680px) and (min-width:700px){
+    .top-bar{min-height:70px;padding-top:8px;padding-bottom:8px}.brand-logo{width:42px;height:42px}
+    .hand-card-wrap{--cell:42px}.human-hand{min-height:96px}.hand-dock{padding-top:6px;padding-bottom:7px}
+    .hand-toolbar{margin-bottom:2px}.modal-card{padding:18px}.setup-section{margin:10px 0}.option-card{padding:9px}
+  }
+</style>
+<style data-trae-edit-ui="true" id="trae-previewer-tools-styles">:root {
+  --trae-layer-image-download: 89990;
+  --trae-layer-browser-inspect-overlay: 90000;
+  --trae-layer-browser-inspect-highlight: 90010;
+  --trae-layer-browser-inspect-action: 90020;
+  --trae-layer-text-selection-action: 90030;
+  --trae-layer-edit-tooltip: 100095;
+}
+:root,
+[data-trae-theme='dark'] {
+  --trae-bg-base-default: #171717;
+  --trae-bg-menu: #222427;
+  --trae-bg-overlay-l1: rgba(255, 255, 255, 0.04);
+  --trae-bg-overlay-l2: rgba(255, 255, 255, 0.08);
+  --trae-bg-overlay-l3: rgba(255, 255, 255, 0.12);
+  --trae-bg-overlay-l4: rgba(255, 255, 255, 0.16);
+  --trae-bg-invert: #f5f9fe;
+  --trae-bg-invert-hover: #e8ecf0;
+  --trae-bg-invert-active: #dce0e4;
+  --trae-bg-invert-disabled: rgba(224, 226, 242, 0.12);
+  --bg-bg-brand-disabled: rgba(75, 63, 227, 0.35);
+  --bg-bg-brand-popup: rgba(106, 111, 255, 0.15);
+  --trae-border-l1: #e0e2f217;
+  --trae-border-l2: rgba(255, 255, 255, 0.12);
+  --trae-border-l3: rgba(255, 255, 255, 0.08);
+  --trae-border-neutral-l3: rgba(229, 229, 229, 0.20);
+  --trae-border-brand: #6a6fff;
+  --trae-text-default: #f5f9fe;
+  --trae-text-default-hover: #f5f9fe;
+  --trae-text-default-active: #f5f9fe;
+  --trae-text-secondary: rgba(245, 249, 254, 0.5);
+  --trae-text-tertiary: rgba(245, 249, 254, 0.4);
+  --trae-text-disabled: #666b75;
+  --trae-text-onaccent: #222427;
+  --trae-icon-default: #f5f9fe;
+  --trae-icon-secondary: rgba(245, 249, 254, 0.5);
+  --trae-icon-brand: #6a6fff;
+  --icon-icon-brand: var(--trae-icon-brand);
+  --trae-icon-onaccent: #222427;
+  --trae-status-success: #22c55e;
+  --trae-status-primary: #3b82f6;
+  --trae-status-primary-default: #387bff;
+  --trae-status-primary-surface-l1: rgba(53, 121, 255, 0.18);
+  --trae-status-success-default: #33c192;
+  --trae-status-success-surface-l1: rgba(0, 165, 110, 0.18);
+  --trae-status-error-default: #f65a5a;
+  --trae-status-error-surface-l1: rgba(246, 70, 70, 0.18);
+  --trae-annotation-marker-bg: #4b3fe3;
+  --trae-annotation-marker-text: #ffffff;
+  --trae-annotation-region-border: var(--trae-status-primary-default);
+  --trae-region-outside-mask-bg: rgba(0, 0, 0, 0.32);
+  --trae-panel-shadow: 0px 6px 24px -1px rgba(0, 0, 0, 0.16);
+  --trae-floating-shadow: 0px 2px 8px 0px rgba(0, 0, 0, 0.2);
+  --trae-shadow-elevation-50: 0 1px 2px -1px rgba(0, 0, 0, 0.45);
+  --text-text-default: var(--trae-text-default);
+  --text-text-onaccent: var(--trae-text-onaccent);
+  --bg-bg-menu: var(--trae-bg-menu);
+  --bg-bg-white: var(--trae-bg-menu);
+  --bg-bg-invert: var(--trae-bg-invert);
+  --bg-bg-invert-disabled: var(--trae-bg-invert-disabled);
+  --bg-bg-overlay-l1: var(--trae-bg-overlay-l1);
+  --bg-bg-overlay-l2: var(--trae-bg-overlay-l2);
+  --bg-bg-overlay-l3: var(--trae-bg-overlay-l3);
+  --border-border-neutral-l1: var(--trae-border-l1);
+  --border-border-brand: var(--trae-border-brand);
+  --border-border-brand-half: rgba(106, 111, 255, 0.4);
+  --status-error-default: var(--trae-status-error-default);
+  --status-error-surface-l1: var(--trae-status-error-surface-l1);
+  --radius-radius-md-12: 12px;
+  --spacers-spacer-0: 0;
+  --spacers-spacer-6: 6px;
+}
+
+[data-trae-theme='light'] {
+  --trae-bg-base-default: #fafafa;
+  --trae-bg-menu: #ffffff;
+  --trae-bg-overlay-l1: rgba(0, 0, 0, 0.04);
+  --trae-bg-overlay-l2: rgba(0, 0, 0, 0.06);
+  --trae-bg-overlay-l3: rgba(0, 0, 0, 0.08);
+  --trae-bg-overlay-l4: rgba(0, 0, 0, 0.12);
+  --trae-bg-invert: #1f2328;
+  --trae-bg-invert-hover: #32383f;
+  --trae-bg-invert-active: #444d56;
+  --trae-bg-invert-disabled: rgba(115, 115, 115, 0.20);
+  --bg-bg-brand-disabled: rgba(75, 63, 227, 0.22);
+  --bg-bg-brand-popup: rgba(170, 183, 255, 0.36);
+  --trae-border-l1: rgba(0, 0, 0, 0.1);
+  --trae-border-l2: rgba(0, 0, 0, 0.12);
+  --trae-border-l3: rgba(0, 0, 0, 0.08);
+  --trae-border-neutral-l3: rgba(115, 115, 115, 0.36);
+  --trae-border-brand: #4b3fe3;
+  --trae-text-default: #1f2328;
+  --trae-text-default-hover: #111214;
+  --trae-text-default-active: #111214;
+  --trae-text-secondary: rgba(31, 35, 40, 0.5);
+  --trae-text-tertiary: rgba(31, 35, 40, 0.4);
+  --trae-text-disabled: #a1a1a1;
+  --trae-text-onaccent: #ffffff;
+  --trae-icon-default: #1f2328;
+  --trae-icon-secondary: rgba(31, 35, 40, 0.5);
+  --trae-icon-brand: #4b3fe3;
+  --icon-icon-brand: var(--trae-icon-brand);
+  --trae-icon-onaccent: #ffffff;
+  --trae-status-success: #22c55e;
+  --trae-status-primary: #3b82f6;
+  --trae-status-primary-default: #2f74ff;
+  --trae-status-primary-surface-l1: rgba(47, 116, 255, 0.12);
+  --trae-status-success-default: #15a877;
+  --trae-status-success-surface-l1: rgba(64, 176, 139, 0.12);
+  --trae-status-error-default: #e8463a;
+  --trae-status-error-surface-l1: rgba(232, 70, 58, 0.12);
+  --trae-annotation-marker-bg: #4b3fe3;
+  --trae-annotation-marker-text: #ffffff;
+  --trae-annotation-region-border: var(--trae-status-primary-default);
+  --trae-region-outside-mask-bg: rgba(0, 0, 0, 0.18);
+  --trae-panel-shadow: 0px 6px 24px -1px rgba(24, 24, 24, 0.06);
+  --trae-floating-shadow: 0px 2px 8px 0px rgba(24, 24, 24, 0.2);
+  --trae-shadow-elevation-50: 0 1px 2px -1px rgba(24, 24, 24, 0.08);
+  --text-text-default: var(--trae-text-default);
+  --text-text-onaccent: var(--trae-text-onaccent);
+  --bg-bg-menu: var(--trae-bg-menu);
+  --bg-bg-white: var(--trae-bg-menu);
+  --bg-bg-invert: var(--trae-bg-invert);
+  --bg-bg-invert-disabled: var(--trae-bg-invert-disabled);
+  --bg-bg-overlay-l1: var(--trae-bg-overlay-l1);
+  --bg-bg-overlay-l2: var(--trae-bg-overlay-l2);
+  --bg-bg-overlay-l3: var(--trae-bg-overlay-l3);
+  --border-border-neutral-l1: var(--trae-border-l1);
+  --border-border-brand: var(--trae-border-brand);
+  --border-border-brand-half: rgba(75, 63, 227, 0.4);
+  --status-error-default: var(--trae-status-error-default);
+  --status-error-surface-l1: var(--trae-status-error-surface-l1);
+  --radius-radius-md-12: 12px;
+  --spacers-spacer-0: 0;
+  --spacers-spacer-6: 6px;
+}
+
+@keyframes trae-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes trae-edit-bar-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes trae-edit-bar-leave {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+
+  to {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+
+@keyframes trae-edit-panel-leave {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+
+  to {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+
+.trae-edit-mode-active:not(.trae-edit-mode-dragging) body *:not([data-trae-edit-ui]):not([data-trae-edit-ui] *) {
+  transition: none !important;
+  animation-play-state: paused !important;
+}
+
+.trae-edit-mode-reorder-hit-test [data-trae-edit-ui]:not(.trae-edit-pointer-shield):not(.trae-edit-panel),
+.trae-edit-mode-reorder-hit-test [data-trae-edit-ui]:not(.trae-edit-pointer-shield):not(.trae-edit-panel) * {
+  pointer-events: none !important;
+}
+
+.trae-browser-inspect-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: var(--trae-layer-browser-inspect-overlay);
+  pointer-events: auto;
+  background: transparent;
+}
+
+.trae-browser-inspect-highlight-box {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: var(--trae-layer-browser-inspect-highlight);
+  display: none;
+}
+
+.trae-browser-inspect-highlight-tag {
+  position: absolute;
+  left: 0px;
+  top: 0px;
+  height: 18px;
+  padding: 0 6px;
+  box-sizing: border-box;
+  border-radius: 4px;
+  background-color: var(--trae-status-success-default);
+  color: var(--trae-text-onaccent);
+  font-size: 12px;
+  font-weight: 400;
+  display: none;
+  align-items: center;
+  z-index: var(--trae-layer-browser-inspect-action);
+}
+
+.trae-browser-inspect-highlight-box-show {
+  display: flex;
+}
+
+.trae-browser-inspect-highlight-tag.trae-browser-inspect-highlight-box-show {
+  display: none;
+}
+
+.trae-browser-inspect-select-button.trae-browser-inspect-highlight-box-show {
+  display: block !important;
+}
+
+.trae-browser-inspect-select-button {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: none;
+  z-index: var(--trae-layer-browser-inspect-action);
+}
+
+.trae-browser-inspect-select-highlight-box {
+  background: transparent !important;
+}
+
+.trae-browser-inspect-select-highlight-box .trae-browser-inspect-highlight-tag {
+  background-color: var(--trae-status-success-default);
+}
+
+.trae-add-to-chat-card,
+.trae-add-to-chat-card *,
+.trae-add-to-chat-card *::before,
+.trae-add-to-chat-card *::after {
+  box-sizing: border-box !important;
+}
+
+.trae-add-to-chat-card {
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  display: block;
+  overflow: hidden !important;
+  background: var(--trae-bg-menu) !important;
+  border: 1px solid var(--trae-border-l1) !important;
+  border-radius: 8px !important;
+  box-shadow: var(--trae-floating-shadow) !important;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+  transition:
+    width 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+    height 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.trae-add-to-chat-content {
+  position: relative;
+  width: max-content !important;
+  min-width: 0 !important;
+  height: auto !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+.trae-fade-exit {
+  opacity: 0;
+  transition: opacity 0.15s ease-out;
+}
+
+.trae-fade-enter {
+  opacity: 1;
+  transition: opacity 0.2s ease-in;
+}
+
+.trae-buttons-view {
+  display: flex !important;
+  align-items: center;
+  width: max-content !important;
+  min-width: 0 !important;
+  height: auto !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  gap: 6px !important;
+  padding: 4px !important;
+  background: transparent !important;
+}
+
+.trae-add-to-chat-card button {
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  margin: 0 !important;
+  box-shadow: none !important;
+  font: inherit !important;
+  letter-spacing: 0 !important;
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  transform: none !important;
+  transition: none !important;
+  animation: none !important;
+}
+
+.trae-add-to-chat-card .trae-action-button {
+  display: inline-flex !important;
+  align-items: center;
+  height: 24px !important;
+  min-height: 24px !important;
+  max-height: 24px !important;
+  gap: 4px !important;
+  padding: 4px 8px !important;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 4px !important;
+  cursor: pointer;
+  transform: none !important;
+  transition: none !important;
+  animation: none !important;
+}
+
+.trae-add-to-chat-card .trae-action-button:hover {
+  background: var(--trae-bg-overlay-l2) !important;
+}
+
+.trae-add-to-chat-card .trae-action-button:active {
+  background: var(--trae-bg-overlay-l3) !important;
+}
+
+.trae-add-to-chat-card .trae-action-button:focus-visible {
+  outline: 2px solid var(--trae-status-primary);
+  outline-offset: 1px;
+}
+
+.trae-action-button-icon {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 16px !important;
+  min-width: 16px !important;
+  max-width: 16px !important;
+  height: 16px !important;
+  min-height: 16px !important;
+  max-height: 16px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  color: var(--trae-icon-default);
+  flex-shrink: 0;
+}
+
+.trae-action-button-icon > svg {
+  display: block !important;
+  width: 16px !important;
+  height: 16px !important;
+  max-width: none !important;
+  max-height: none !important;
+}
+
+.trae-action-button-title {
+  margin: 0 !important;
+  padding: 0 !important;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--trae-text-default);
+  white-space: nowrap;
+}
+
+.trae-edit-toolbar-button-active {
+  background: var(--bg-bg-brand-disabled, rgba(75, 63, 227, 0.22)) !important;
+  color: var(--icon-icon-brand, #4b3fe3) !important;
+  font-weight: bold !important;
+}
+
+.trae-edit-toolbar-button-active:hover {
+  background: var(--bg-bg-brand-popup, rgba(170, 183, 255, 0.36)) !important;
+}
+
+.trae-edit-toolbar button[data-action='alignment-dropdown']:hover,
+.trae-edit-toolbar button[data-action='text-align-dropdown']:hover,
+.trae-edit-toolbar button[data-action='font-decrease']:hover,
+.trae-edit-toolbar button[data-action='font-increase']:hover,
+.trae-edit-toolbar button[data-action^='align-']:hover {
+  border-radius: 8px;
+  background: var(--bg-bg-overlay-l1, rgba(115, 115, 115, 0.08)) !important;
+}
+
+.trae-edit-toolbar button[data-action='alignment-dropdown']:active,
+.trae-edit-toolbar button[data-action='text-align-dropdown']:active,
+.trae-edit-toolbar button[data-action='font-decrease']:active,
+.trae-edit-toolbar button[data-action='font-increase']:active,
+.trae-edit-toolbar button[data-action^='align-']:active {
+  border-radius: 8px;
+  background: var(--bg-bg-overlay-l2, rgba(115, 115, 115, 0.12)) !important;
+}
+
+.trae-comment-input {
+  background: transparent;
+  color: var(--trae-text-default);
+  caret-color: var(--trae-text-default);
+}
+
+.trae-comment-input::placeholder {
+  color: var(--trae-text-tertiary);
+}
+
+.trae-edit-panel,
+.trae-edit-panel *,
+.trae-edit-panel *::before,
+.trae-edit-panel *::after {
+  box-sizing: border-box !important;
+}
+
+.trae-edit-panel {
+  min-width: 0 !important;
+  max-width: none !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: var(--trae-bg-menu) !important;
+  border: 1px solid var(--trae-border-l1) !important;
+  border-radius: 12px !important;
+  box-shadow: var(--trae-panel-shadow) !important;
+}
+
+.trae-point-edit-bar {
+  width: max-content !important;
+  min-width: 0 !important;
+  height: auto !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 8px !important;
+  gap: 6px !important;
+  background: var(--trae-bg-menu) !important;
+}
+
+.trae-point-edit-actions {
+  width: max-content !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+.trae-edit-panel button {
+  margin: 0 !important;
+  box-shadow: none !important;
+  transform: none !important;
+  transition: none !important;
+  animation: none !important;
+  appearance: none !important;
+  -webkit-appearance: none !important;
+}
+
+.trae-point-edit-bar button {
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  height: 28px !important;
+  min-height: 28px !important;
+  max-height: 28px !important;
+  margin: 0 !important;
+  box-shadow: none !important;
+  font: inherit !important;
+  letter-spacing: 0 !important;
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  transform: none !important;
+  transition: none !important;
+  animation: none !important;
+}
+
+.trae-point-edit-bar button:not(.trae-edit-toolbar-button-active) {
+  background: transparent !important;
+  color: var(--trae-icon-default) !important;
+}
+
+.trae-point-edit-bar button:not(.trae-edit-toolbar-button-active):hover {
+  background: var(--trae-bg-overlay-l1) !important;
+}
+
+.trae-point-edit-bar button[data-action='font-decrease'],
+.trae-point-edit-bar button[data-action='font-increase'],
+.trae-point-edit-bar button[data-action='bold'],
+.trae-point-edit-bar .trae-btn-replace-image,
+.trae-point-edit-bar .trae-btn-regenerate-image,
+.trae-point-edit-bar .trae-btn-delete-element {
+  width: 28px !important;
+  min-width: 28px !important;
+  max-width: 28px !important;
+  padding: 0 !important;
+}
+
+.trae-point-edit-bar button[data-action='alignment-dropdown'],
+.trae-point-edit-bar button[data-action='text-align-dropdown'] {
+  padding: 0 6px 0 8px !important;
+}
+
+.trae-point-edit-bar .trae-btn-ai-edit {
+  padding: 0 6px !important;
+}
+
+.trae-font-size-display {
+  width: 32px !important;
+  min-width: 32px !important;
+  max-width: 32px !important;
+  height: 28px !important;
+  min-height: 28px !important;
+  max-height: 28px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+.trae-edit-panel svg[width='16'] {
+  width: 16px !important;
+  height: 16px !important;
+  max-width: none !important;
+  max-height: none !important;
+}
+
+.trae-edit-panel svg[width='12'] {
+  width: 12px !important;
+  height: 12px !important;
+  max-width: none !important;
+  max-height: none !important;
+}
+
+.trae-point-edit-bar,
+.trae-point-comment-input-bar,
+.trae-comment-only-panel {
+  transform-origin: top center;
+  will-change: opacity, transform;
+}
+
+.trae-edit-panel:not(.trae-edit-panel-leave) {
+  pointer-events: auto !important;
+}
+
+.trae-edit-bar-enter {
+  animation: trae-edit-bar-enter var(--transition-normal, 0.18s cubic-bezier(0.2, 0, 0, 1)) both;
+}
+
+.trae-edit-bar-leave {
+  pointer-events: none;
+  animation: trae-edit-bar-leave var(--transition-fast, 0.14s ease) both;
+}
+
+.trae-edit-panel-leave {
+  pointer-events: none;
+  animation: trae-edit-panel-leave var(--transition-fast, 0.14s ease) both;
+}
+
+.trae-edit-panel [data-trae-tooltip] {
+  position: relative;
+}
+
+.trae-edit-panel [data-trae-tooltip]::after {
+  content: attr(data-trae-tooltip);
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  z-index: var(--trae-layer-edit-tooltip);
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: var(--trae-bg-invert, var(--bg-bg-invert));
+  color: var(--trae-text-onaccent, var(--text-text-onaccent));
+  box-shadow: var(--trae-floating-shadow);
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+  letter-spacing: 0.039px;
+  white-space: nowrap;
+  pointer-events: none;
+  box-sizing: border-box;
+  opacity: 0;
+  transform: translateX(-50%);
+  visibility: hidden;
+}
+
+.trae-edit-panel [data-trae-tooltip]::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 5px);
+  z-index: var(--trae-layer-edit-tooltip);
+  width: 8px;
+  height: 4px;
+  background: var(--trae-bg-invert, var(--bg-bg-invert));
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  transform: translateX(-50%);
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+}
+
+.trae-edit-panel [data-trae-tooltip]:hover::after,
+.trae-edit-panel [data-trae-tooltip]:focus-visible::after,
+.trae-edit-panel [data-trae-tooltip]:hover::before,
+.trae-edit-panel [data-trae-tooltip]:focus-visible::before {
+  opacity: 1;
+  visibility: visible;
+}
+
+.trae-edit-panel .trae-comment-btn {
+  justify-content: center;
+  cursor: pointer;
+  font-family: 'SF Pro Text', 'PingFang SC', -apple-system, BlinkMacSystemFont, sans-serif !important;
+  font-size: 14px !important;
+  font-weight: 400 !important;
+  line-height: 20px !important;
+  letter-spacing: -0.02em !important;
+  transition: none !important;
+}
+
+.trae-comment-btn:disabled {
+  cursor: not-allowed;
+}
+
+.trae-comment-btn:focus-visible {
+  outline: 2px solid var(--trae-status-primary);
+  outline-offset: 1px;
+}
+
+.trae-comment-btn-primary {
+  background: var(--trae-bg-invert);
+  color: var(--trae-text-onaccent);
+}
+
+.trae-comment-btn-primary:hover:not(:disabled) {
+  background: var(--trae-bg-invert-hover);
+}
+
+.trae-comment-btn-primary:active:not(:disabled) {
+  background: var(--trae-bg-invert-active);
+}
+
+.trae-comment-btn-primary:disabled {
+  background: var(--trae-bg-invert-disabled);
+  color: var(--trae-text-disabled);
+}
+
+.trae-comment-btn-secondary {
+  background: var(--trae-bg-overlay-l2);
+  color: var(--trae-text-default);
+}
+
+.trae-comment-btn-secondary:hover:not(:disabled) {
+  background: var(--trae-bg-overlay-l3);
+}
+
+.trae-comment-btn-secondary:active:not(:disabled) {
+  background: var(--trae-bg-overlay-l4);
+}
+
+.trae-comment-btn-secondary:disabled {
+  background: var(--trae-bg-overlay-l2);
+  color: var(--trae-text-disabled);
+}
+
+.trae-comment-btn-text {
+  background: transparent;
+  color: var(--trae-text-default);
+}
+
+.trae-comment-btn-text:hover:not(:disabled) {
+  border-radius: 8px;
+  background: var(--bg-bg-overlay-l1, var(--trae-bg-overlay-l1));
+  color: var(--trae-text-default-hover);
+}
+
+.trae-comment-btn-text:active:not(:disabled) {
+  border-radius: 8px;
+  background: var(--trae-bg-overlay-l2);
+  color: var(--trae-text-default-active);
+}
+
+.trae-comment-btn-text:disabled {
+  background: transparent;
+  color: var(--trae-text-disabled);
+}
+
+.trae-marking-btn {
+  justify-content: center;
+}
+
+.trae-marking-btn:hover:not(:disabled) {
+  background: var(--trae-bg-overlay-l1) !important;
+}
+
+.trae-marking-btn-active {
+  background: var(--bg-bg-brand-disabled, rgba(75, 63, 227, 0.22)) !important;
+  color: var(--icon-icon-brand, var(--trae-icon-brand)) !important;
+}
+
+.trae-marking-btn-active:hover {
+  background: var(--bg-bg-brand-popup, rgba(170, 183, 255, 0.36)) !important;
+  color: var(--icon-icon-brand, var(--trae-icon-brand)) !important;
+}
+
+.trae-marking-btn:active:not(:disabled) {
+  background: var(--trae-bg-overlay-l2) !important;
+}
+
+.trae-marking-btn:disabled {
+  color: var(--trae-text-disabled) !important;
+  cursor: not-allowed !important;
+}
+
+.trae-action-button-shortcut {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--trae-icon-secondary);
+  flex-shrink: 0;
+}
+
+.trae-shortcut-container {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.trae-shortcut-container > svg {
+  display: block !important;
+  width: 12px !important;
+  height: 12px !important;
+  max-width: none !important;
+  max-height: none !important;
+}
+
+.trae-shortcut-key {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 12px;
+  color: var(--trae-icon-secondary);
+}
+
+.trae-add-to-chat-divider {
+  width: 2px;
+  height: 12px;
+  padding: 0 6px;
+  box-sizing: content-box;
+  background-clip: content-box;
+  background-color: var(--trae-border-l2);
+  flex-shrink: 0;
+}
+
+.trae-editor-view {
+  display: flex;
+  flex-direction: column;
+  width: 320px;
+  padding: 8px;
+  background: transparent;
+}
+
+.trae-editor-text-container {
+  display: flex;
+  align-items: center;
+  padding: 8px;
+  background: var(--trae-bg-overlay-l1);
+  border: 1px solid var(--trae-border-l3);
+  border-radius: 4px;
+  gap: 8px;
+}
+
+.trae-editor-textarea {
+  flex: 1;
+  padding: 0 2px;
+  border: none;
+  background: transparent;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 20px;
+  color: var(--trae-text-default);
+  resize: none;
+  outline: none;
+  overflow-y: auto;
+  max-height: 140px;
+}
+
+.trae-editor-textarea::placeholder {
+  color: var(--trae-text-tertiary);
+}
+
+.trae-editor-action-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  max-height: 0;
+  opacity: 0;
+  overflow: hidden;
+  transition:
+    max-height 0.2s ease-out,
+    opacity 0.2s ease-out,
+    margin-top 0.2s ease-out;
+}
+
+.trae-editor-action-bar-visible {
+  max-height: 32px !important;
+  opacity: 1 !important;
+  margin-top: 8px !important;
+}
+
+.trae-add-to-chat-card .trae-editor-cancel-button {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  width: auto !important;
+  height: 24px !important;
+  min-height: 24px !important;
+  max-height: 24px !important;
+  padding: 0 4px !important;
+  background: var(--trae-bg-overlay-l2) !important;
+  border: none !important;
+  border-radius: 4px !important;
+  box-shadow: none !important;
+  cursor: pointer;
+  transform: none !important;
+  transition: none !important;
+  animation: none !important;
+}
+
+.trae-add-to-chat-card .trae-editor-cancel-button:hover {
+  background: var(--trae-bg-overlay-l3) !important;
+}
+
+.trae-add-to-chat-card .trae-editor-cancel-button:active {
+  background: var(--trae-bg-overlay-l3) !important;
+}
+
+.trae-add-to-chat-card .trae-editor-cancel-button:focus-visible {
+  outline: 2px solid var(--trae-status-primary);
+  outline-offset: 1px;
+}
+
+.trae-editor-cancel-text {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--trae-text-default);
+  white-space: nowrap;
+  padding: 0 4px;
+}
+
+.trae-add-to-chat-card .trae-editor-submit-button {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  width: auto !important;
+  height: 24px !important;
+  min-height: 24px !important;
+  max-height: 24px !important;
+  padding: 0 8px !important;
+  background: var(--trae-bg-invert) !important;
+  border: none !important;
+  border-radius: 4px !important;
+  box-shadow: none !important;
+  cursor: pointer;
+  transform: none !important;
+  transition: none !important;
+  animation: none !important;
+}
+
+.trae-add-to-chat-card .trae-editor-submit-button:hover {
+  background: var(--trae-bg-invert-hover) !important;
+}
+
+.trae-add-to-chat-card .trae-editor-submit-button:active {
+  background: var(--trae-bg-invert-active) !important;
+}
+
+.trae-add-to-chat-card .trae-editor-submit-button:focus-visible {
+  outline: 2px solid var(--trae-status-primary);
+  outline-offset: 1px;
+}
+
+.trae-editor-submit-text {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--trae-text-onaccent);
+  white-space: nowrap;
+  padding: 0 4px;
+}
+
+.trae-editor-submit-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 12px;
+  height: 12px;
+  color: var(--trae-icon-onaccent);
+  flex-shrink: 0;
+}
+
+.trae-success-view {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 12px;
+  height: 32px;
+  white-space: nowrap;
+}
+
+.trae-success-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  color: var(--trae-status-success);
+  flex-shrink: 0;
+}
+
+.trae-success-text {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
+  color: var(--trae-text-default);
+  user-select: none;
+}
+</style><style data-trae-pptx-captured-css="true">:root { --paper: #f7f3eb; --table: #eee8da; --white: #fffefa; --ink: #30343b; --muted: #83858a; --line: #e5dfd4; --blue: #4b8fd4; --blue-dark: #3476b9; --green: #55ad83; --red: #d86363; --shadow: 0 12px 36px rgba(74,62,42,.12); --cell: 62px; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; margin: 0px; }
+body { overflow: hidden; background: var(--paper); color: var(--ink); font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif; user-select: none; overscroll-behavior: none; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible { outline: rgba(75, 143, 212, 0.32) solid 3px; outline-offset: 2px; }
+.hidden { display: none !important; }
+#app { height: 100dvh; display: grid; grid-template-rows: auto minmax(0px, 1fr) auto; background: var(--paper); }
+.top-bar { position: relative; z-index: 20; display: flex; align-items: center; gap: 18px; min-height: 90px; padding: 14px 24px 12px; background: var(--white); border-bottom: 1px solid var(--line); }
+.brand { display: flex; align-items: center; gap: 12px; flex: 0 0 auto; }
+.brand-logo { width: 50px; height: 50px; display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 5px; border-radius: 13px; background: rgb(255, 255, 255); border: 1px solid rgb(232, 224, 210); box-shadow: rgba(70, 55, 30, 0.1) 0px 4px 12px; transform: rotate(-3deg); }
+.brand-logo i { display: grid; place-items: center; border-radius: 5px; color: rgb(255, 255, 255); font-size: 12px; font-style: normal; font-weight: 800; }
+.brand-logo i:nth-child(1) { background: rgb(223, 101, 101); }
+.brand-logo i:nth-child(2) { background: rgb(89, 166, 213); }
+.brand-logo i:nth-child(3) { background: rgb(103, 181, 141); }
+.brand-logo i:nth-child(4) { background: rgb(230, 174, 79); }
+.brand h1 { margin: 0px; font-size: 24px; letter-spacing: 0.06em; line-height: 1.15; }
+.brand h1 span { margin-left: 5px; font-size: 11px; letter-spacing: 0.16em; color: rgb(155, 155, 152); font-weight: 600; }
+.mode-badge { display: block; margin-top: 6px; font-size: 12px; color: var(--blue); font-weight: 600; }
+.ai-players-bar { display: flex; align-items: center; justify-content: center; gap: 9px; flex: 1 1 0%; min-width: 0px; flex-wrap: wrap; }
+.ai-pill { display: flex; align-items: center; gap: 7px; padding: 7px 12px; border: 1px solid rgb(226, 222, 214); border-radius: 999px; background: rgb(251, 250, 247); font-size: 13px; transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s; }
+.ai-pill.just-played { transform: translateY(-3px); border-color: rgb(217, 156, 156); box-shadow: rgba(199, 93, 93, 0.16) 0px 5px 14px; }
+.ai-pill.finished { opacity: 0.65; }
+.avatar { width: 25px; height: 25px; border-radius: 50%; display: grid; place-items: center; flex: 0 0 auto; color: rgb(255, 255, 255); background: var(--avatar,#6c94bd); font-size: 11px; font-weight: 800; }
+.ai-count { padding: 2px 7px; background: rgb(240, 237, 231); border-radius: 999px; color: rgb(119, 119, 119); font-size: 11px; white-space: nowrap; }
+.rank-badge { padding: 3px 8px; border-radius: 999px; background: rgb(255, 240, 213); color: rgb(167, 115, 32); font-size: 11px; font-weight: 700; white-space: nowrap; }
+.top-actions { display: flex; gap: 8px; flex: 0 0 auto; }
+.btn { border: 0px; border-radius: 10px; padding: 10px 15px; background: rgb(241, 238, 232); font-size: 13px; font-weight: 600; transition: transform 0.15s, background 0.15s, box-shadow 0.15s; white-space: nowrap; }
+.btn:hover { transform: translateY(-1px); background: rgb(233, 229, 221); }
+.btn:active { transform: translateY(0px) scale(0.98); }
+.btn-primary { background: var(--blue); color: rgb(255, 255, 255); box-shadow: rgba(75, 143, 212, 0.22) 0px 5px 14px; }
+.btn-primary:hover { background: var(--blue-dark); }
+.btn-accent { background: rgb(233, 168, 77); color: rgb(255, 255, 255); box-shadow: rgba(201, 138, 46, 0.22) 0px 5px 14px; }
+.btn-accent:hover { background: rgb(217, 153, 63); }
+.btn-outline { background: rgb(255, 255, 255); border: 1px solid rgb(220, 214, 203); }
+.btn-lg { padding: 13px 24px; font-size: 15px; border-radius: 12px; }
+.table-area { position: relative; min-height: 0px; overflow: hidden; background: repeating-linear-gradient(125deg,rgba(255,255,255,.23) 0 18px,rgba(255,255,255,0) 18px 36px),var(--table); }
+.board-viewport { position: absolute; inset: 0px; display: flex; align-items: center; justify-content: center; padding: 18px; overflow: auto; }
+.board-canvas { position: relative; flex: 0 0 auto; transition: width 0.2s, height 0.2s; }
+.board-cell-hit { position: absolute; width: var(--cell); height: var(--cell); z-index: 1000; padding: 0px; border: 0px; background: transparent; border-radius: 9px; }
+.board-cell-hit:hover { background: rgba(255, 255, 255, 0.06); }
+.sumino-card { --card-bg: #7b8da6; --card-shadow: #4c5b70; position: relative; width: var(--cell); height: calc(var(--cell) * 2); display: flex; flex-direction: column; border: 3px solid rgba(255, 255, 255, 0.93); border-radius: 11px; overflow: hidden; background: var(--card-bg); color: rgb(255, 255, 255); box-shadow: 0 4px 0 var(--card-shadow),0 7px 13px rgba(49,42,32,.2); }
+.sumino-card.is-horizontal { width: calc(var(--cell) * 2); height: var(--cell); flex-direction: row; }
+.board-card { position: absolute; transform-origin: center center; }
+.card-half { position: relative; flex: 1 1 0%; min-width: 0px; min-height: 0px; display: grid; place-items: center; background: linear-gradient(145deg, rgba(255, 255, 255, 0.1), rgba(0, 0, 0, 0.04)); }
+.card-divider { height: 2px; background: rgba(255, 255, 255, 0.6); flex: 0 0 auto; }
+.is-horizontal .card-divider { width: 2px; height: auto; }
+.center-num { font-family: Arial, "Helvetica Neue", sans-serif; font-size: calc(var(--cell) * .52); font-weight: 900; line-height: 1; text-shadow: rgba(0, 0, 0, 0.17) 0px 2px 0px; }
+.corner-num { position: absolute; left: 5px; top: 4px; font-family: Arial, sans-serif; font-size: calc(var(--cell) * .16); font-weight: 700; opacity: 0.8; }
+.card-half-b .corner-num { inset: auto 5px 4px auto; transform: rotate(180deg); }
+.board-card.just-placed { animation: 0.28s ease-out 0s 1 normal none running cardPop; }
+@keyframes cardPop { 
+  0% { transform: scale(0.72); filter: brightness(1.5); }
+  70% { transform: scale(1.06); }
+  100% { transform: scale(1); }
+}
+.placement-preview { position: absolute; z-index: 1200; pointer-events: none; border: 3px dashed rgba(79, 153, 213, 0.85); border-radius: 12px; background: rgba(117, 181, 226, 0.17); box-shadow: rgba(255, 255, 255, 0.45) 0px 0px 0px 2px inset; }
+.placement-preview.is-valid { border-color: rgba(63, 174, 113, 0.9); background: rgba(89, 191, 133, 0.2); }
+.placement-preview.is-invalid { border-color: rgba(213, 92, 92, 0.9); background: rgba(222, 107, 107, 0.17); }
+.invalid-shake { animation: 0.28s linear 0s 1 normal none running shake; }
+@keyframes shake { 
+  25% { transform: translateX(-5px); }
+  50% { transform: translateX(5px); }
+  75% { transform: translateX(-3px); }
+}
+.equation-bubble { position: absolute; z-index: 1400; transform: translate(-50%, -50%); pointer-events: none; white-space: nowrap; padding: 7px 11px; border-radius: 9px; background: rgba(43, 45, 50, 0.9); color: rgb(255, 255, 255); font-size: 12px; font-weight: 700; animation: 1.75s ease 0s 1 normal forwards running bubbleUp; box-shadow: rgba(0, 0, 0, 0.18) 0px 5px 16px; }
+@keyframes bubbleUp { 
+  0% { opacity: 0; margin-top: 10px; }
+  15%, 70% { opacity: 1; margin-top: 0px; }
+  100% { opacity: 0; margin-top: -18px; }
+}
+.play-feed { position: absolute; z-index: 8; right: 16px; top: 14px; display: flex; flex-direction: column; align-items: flex-end; gap: 7px; pointer-events: none; max-width: min(420px, 62%); }
+.feed-item { padding: 7px 12px; border: 1px solid rgba(217, 210, 197, 0.85); border-radius: 10px; background: rgba(255, 254, 250, 0.9); box-shadow: rgba(70, 60, 45, 0.06) 0px 3px 10px; font-size: 12px; color: rgb(94, 96, 101); animation: 0.2s ease 0s 1 normal none running feedIn; }
+@keyframes feedIn { 
+  0% { opacity: 0; transform: translateY(-5px); }
+  100% { opacity: 1; transform: translateY(0px); }
+}
+.toast-msg { position: absolute; z-index: 30; left: 50%; bottom: 18px; transform: translateX(-50%); max-width: 88%; padding: 10px 17px; border-radius: 999px; background: rgba(48, 52, 59, 0.92); color: rgb(255, 255, 255); font-size: 13px; text-align: center; box-shadow: rgba(0, 0, 0, 0.18) 0px 7px 22px; pointer-events: none; animation: 0.2s ease 0s 1 normal none running feedIn; }
+.toast-msg.is-error { background: rgba(191, 75, 75, 0.95); }
+.countdown-overlay { position: absolute; z-index: 40; inset: 0px; display: grid; place-items: center; background: rgba(243, 238, 227, 0.7); backdrop-filter: blur(5px); }
+.countdown-card { text-align: center; padding: 30px 38px; border-radius: 22px; background: rgba(255, 254, 250, 0.96); box-shadow: var(--shadow); border: 1px solid rgba(255, 255, 255, 0.8); }
+.countdown-title { font-size: 15px; font-weight: 700; color: rgb(104, 106, 109); }
+.countdown-number { font: 900 76px / 1.1 Arial, sans-serif; color: var(--blue); margin: 8px 0px; }
+.countdown-sub { font-size: 13px; color: var(--muted); margin-bottom: 20px; }
+.hand-dock { position: relative; z-index: 20; padding: 10px 22px 15px; background: var(--white); border-top: 1px solid var(--line); box-shadow: rgba(66, 55, 38, 0.04) 0px -5px 20px; }
+.hand-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 9px; }
+.player-status { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; }
+.player-status .avatar { width: 29px; height: 29px; background: rgb(106, 159, 200); }
+.hand-count-badge { margin-left: 4px; padding: 4px 9px; background: rgb(242, 238, 231); border-radius: 999px; color: rgb(119, 119, 119); font-size: 11px; font-weight: 500; }
+.hand-count-badge strong { color: rgb(68, 68, 68); font-size: 13px; }
+.hand-controls { display: flex; align-items: center; gap: 12px; }
+.control-tip { font-size: 11px; color: rgb(154, 153, 149); }
+.human-hand { display: flex; align-items: flex-end; justify-content: center; gap: 11px; min-height: 124px; overflow-x: auto; padding: 7px 8px 5px; scrollbar-width: thin; }
+.hand-card-wrap { --cell: 52px; position: relative; flex: 0 0 auto; padding: 0px; border: 0px; background: none; transition: transform 0.16s, filter 0.16s; cursor: grab; touch-action: none; }
+.hand-card-wrap:hover { transform: translateY(-5px); }
+.hand-card-wrap.selected { transform: translateY(-12px); filter: drop-shadow(rgba(75, 143, 212, 0.75) 0px 0px 5px); }
+.hand-card-wrap.selected .sumino-card { outline: 3px solid var(--blue); outline-offset: 3px; }
+.hand-card-wrap.dragging { opacity: 0.35; cursor: grabbing; }
+.drag-ghost { position: fixed; z-index: 2000; pointer-events: none; transform: translate(-50%, -70%); opacity: 0.9; filter: drop-shadow(rgba(0, 0, 0, 0.22) 0px 14px 12px); }
+.modal-backdrop { position: fixed; z-index: 3000; inset: 0px; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(43, 43, 42, 0.48); backdrop-filter: blur(5px); }
+.modal-card { width: min(680px, 100%); max-height: 92dvh; overflow: auto; padding: 24px; border-radius: 20px; background: var(--white); box-shadow: rgba(30, 27, 22, 0.25) 0px 24px 70px; border: 1px solid rgba(255, 255, 255, 0.8); scrollbar-width: thin; }
+.modal-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+.modal-header h2 { margin: 0px; font-size: 21px; }
+.icon-close { width: 34px; height: 34px; border: 0px; border-radius: 50%; background: rgb(240, 237, 232); font-size: 18px; line-height: 1; }
+.setup-section { margin: 18px 0px; }
+.setup-label { display: block; margin-bottom: 9px; font-size: 13px; font-weight: 700; color: rgb(100, 102, 107); }
+.option-grid { display: grid; gap: 9px; }
+.cols-3 { grid-template-columns: repeat(3, 1fr); }
+.cols-4 { grid-template-columns: repeat(4, 1fr); }
+.option-card { padding: 13px 11px; text-align: left; border: 1.5px solid rgb(227, 222, 213); border-radius: 12px; background: rgb(251, 250, 247); transition: 0.16s; }
+.option-card:hover { border-color: rgb(169, 200, 227); background: rgb(247, 251, 255); }
+.option-card.active { border-color: var(--blue); background: rgb(240, 247, 253); box-shadow: rgba(75, 143, 212, 0.09) 0px 0px 0px 2px; }
+.opt-title { font-size: 14px; font-weight: 800; margin-bottom: 6px; }
+.opt-desc { font-size: 11px; line-height: 1.65; color: rgb(137, 138, 140); }
+.tag { margin-left: 4px; padding: 2px 5px; border-radius: 5px; background: rgb(236, 230, 220); color: rgb(138, 118, 90); font-size: 9px; font-weight: 600; vertical-align: 1px; }
+.tag-green { background: rgb(225, 240, 230); color: rgb(78, 135, 101); }
+.modal-footer { display: flex; justify-content: center; gap: 10px; margin-top: 22px; padding-top: 18px; border-top: 1px solid rgb(238, 233, 225); }
+.rules-body { color: rgb(95, 97, 101); font-size: 13px; line-height: 1.8; }
+.rule-block { padding: 13px 15px; margin: 10px 0px; border-radius: 12px; background: rgb(248, 246, 241); border: 1px solid rgb(238, 232, 222); }
+.rule-block h3 { margin: 0px 0px 5px; font-size: 14px; color: rgb(61, 65, 71); }
+.rule-block p { margin: 0px; }
+.rule-block ul { margin: 0px; padding-left: 20px; }
+.rule-block li + li { margin-top: 6px; }
+.example-text { color: rgb(141, 115, 80); }
+kbd { padding: 1px 5px; border-width: 1px 1px 2px; border-style: solid; border-color: rgb(213, 208, 199); border-image: initial; border-radius: 4px; background: rgb(255, 255, 255); font: 11px monospace; }
+.gameover-modal { width: min(520px, 100%); text-align: center; }
+.result-medal { width: 72px; height: 72px; display: grid; place-items: center; margin: 0px auto 12px; border-radius: 50%; background: linear-gradient(145deg, rgb(255, 217, 118), rgb(233, 168, 77)); border: 5px solid rgb(255, 243, 213); box-shadow: rgba(190, 133, 42, 0.22) 0px 8px 20px; color: rgb(255, 255, 255); font: 900 30px Arial, sans-serif; }
+.gameover-header h2 { margin: 0px 0px 8px; font-size: 26px; }
+.gameover-header p { margin: 0px 0px 20px; color: var(--muted); font-size: 13px; }
+.ranking-list { display: grid; gap: 8px; text-align: left; }
+.ranking-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid rgb(233, 228, 220); border-radius: 11px; background: rgb(250, 248, 244); font-size: 13px; }
+.ranking-row.is-winner { border-color: rgb(233, 200, 117); background: rgb(255, 248, 232); }
+.rank-detail { font-size: 11px; color: rgb(146, 145, 142); white-space: nowrap; }
+@media (max-width: 900px) {
+  .top-bar { gap: 10px; padding: 10px 14px; min-height: 78px; flex-wrap: wrap; }
+  .brand-logo { width: 42px; height: 42px; }
+  .brand h1 { font-size: 20px; }
+  .brand h1 span { display: none; }
+  .mode-badge { margin-top: 3px; font-size: 10px; }
+  .ai-players-bar { order: 3; flex-basis: 100%; gap: 5px; }
+  .ai-pill { padding: 4px 8px; font-size: 11px; }
+  .avatar { width: 20px; height: 20px; font-size: 9px; }
+  .top-actions { margin-left: auto; }
+  .btn { padding: 8px 10px; font-size: 11px; }
+  .hand-dock { padding: 8px 10px 10px; }
+  .hand-toolbar { margin-bottom: 4px; }
+  .control-tip { display: none; }
+  .human-hand { justify-content: flex-start; gap: 9px; min-height: 108px; }
+  .hand-card-wrap { --cell: 45px; }
+  .hand-count-badge { font-size: 10px; }
+  .player-status { font-size: 12px; }
+  .play-feed { right: 9px; top: 9px; max-width: 78%; }
+  .feed-item { font-size: 10px; padding: 5px 8px; }
+  .option-grid.cols-3 { grid-template-columns: 1fr; }
+  .option-grid.cols-4 { grid-template-columns: repeat(2, 1fr); }
+  .modal-card { padding: 18px; border-radius: 16px; }
+  .modal-header { margin-bottom: 12px; }
+  .setup-section { margin: 13px 0px; }
+}
+@media (max-height: 680px) and (min-width: 700px) {
+  .top-bar { min-height: 70px; padding-top: 8px; padding-bottom: 8px; }
+  .brand-logo { width: 42px; height: 42px; }
+  .hand-card-wrap { --cell: 42px; }
+  .human-hand { min-height: 96px; }
+  .hand-dock { padding-top: 6px; padding-bottom: 7px; }
+  .hand-toolbar { margin-bottom: 2px; }
+  .modal-card { padding: 18px; }
+  .setup-section { margin: 10px 0px; }
+  .option-card { padding: 9px; }
+}
+:root { --trae-layer-image-download: 89990; --trae-layer-browser-inspect-overlay: 90000; --trae-layer-browser-inspect-highlight: 90010; --trae-layer-browser-inspect-action: 90020; --trae-layer-text-selection-action: 90030; --trae-layer-edit-tooltip: 100095; }
+:root, [data-trae-theme="dark"] { --trae-bg-base-default: #171717; --trae-bg-menu: #222427; --trae-bg-overlay-l1: rgba(255, 255, 255, 0.04); --trae-bg-overlay-l2: rgba(255, 255, 255, 0.08); --trae-bg-overlay-l3: rgba(255, 255, 255, 0.12); --trae-bg-overlay-l4: rgba(255, 255, 255, 0.16); --trae-bg-invert: #f5f9fe; --trae-bg-invert-hover: #e8ecf0; --trae-bg-invert-active: #dce0e4; --trae-bg-invert-disabled: rgba(224, 226, 242, 0.12); --bg-bg-brand-disabled: rgba(75, 63, 227, 0.35); --bg-bg-brand-popup: rgba(106, 111, 255, 0.15); --trae-border-l1: #e0e2f217; --trae-border-l2: rgba(255, 255, 255, 0.12); --trae-border-l3: rgba(255, 255, 255, 0.08); --trae-border-neutral-l3: rgba(229, 229, 229, 0.20); --trae-border-brand: #6a6fff; --trae-text-default: #f5f9fe; --trae-text-default-hover: #f5f9fe; --trae-text-default-active: #f5f9fe; --trae-text-secondary: rgba(245, 249, 254, 0.5); --trae-text-tertiary: rgba(245, 249, 254, 0.4); --trae-text-disabled: #666b75; --trae-text-onaccent: #222427; --trae-icon-default: #f5f9fe; --trae-icon-secondary: rgba(245, 249, 254, 0.5); --trae-icon-brand: #6a6fff; --icon-icon-brand: var(--trae-icon-brand); --trae-icon-onaccent: #222427; --trae-status-success: #22c55e; --trae-status-primary: #3b82f6; --trae-status-primary-default: #387bff; --trae-status-primary-surface-l1: rgba(53, 121, 255, 0.18); --trae-status-success-default: #33c192; --trae-status-success-surface-l1: rgba(0, 165, 110, 0.18); --trae-status-error-default: #f65a5a; --trae-status-error-surface-l1: rgba(246, 70, 70, 0.18); --trae-annotation-marker-bg: #4b3fe3; --trae-annotation-marker-text: #ffffff; --trae-annotation-region-border: var(--trae-status-primary-default); --trae-region-outside-mask-bg: rgba(0, 0, 0, 0.32); --trae-panel-shadow: 0px 6px 24px -1px rgba(0, 0, 0, 0.16); --trae-floating-shadow: 0px 2px 8px 0px rgba(0, 0, 0, 0.2); --trae-shadow-elevation-50: 0 1px 2px -1px rgba(0, 0, 0, 0.45); --text-text-default: var(--trae-text-default); --text-text-onaccent: var(--trae-text-onaccent); --bg-bg-menu: var(--trae-bg-menu); --bg-bg-white: var(--trae-bg-menu); --bg-bg-invert: var(--trae-bg-invert); --bg-bg-invert-disabled: var(--trae-bg-invert-disabled); --bg-bg-overlay-l1: var(--trae-bg-overlay-l1); --bg-bg-overlay-l2: var(--trae-bg-overlay-l2); --bg-bg-overlay-l3: var(--trae-bg-overlay-l3); --border-border-neutral-l1: var(--trae-border-l1); --border-border-brand: var(--trae-border-brand); --border-border-brand-half: rgba(106, 111, 255, 0.4); --status-error-default: var(--trae-status-error-default); --status-error-surface-l1: var(--trae-status-error-surface-l1); --radius-radius-md-12: 12px; --spacers-spacer-0: 0; --spacers-spacer-6: 6px; }
+[data-trae-theme="light"] { --trae-bg-base-default: #fafafa; --trae-bg-menu: #ffffff; --trae-bg-overlay-l1: rgba(0, 0, 0, 0.04); --trae-bg-overlay-l2: rgba(0, 0, 0, 0.06); --trae-bg-overlay-l3: rgba(0, 0, 0, 0.08); --trae-bg-overlay-l4: rgba(0, 0, 0, 0.12); --trae-bg-invert: #1f2328; --trae-bg-invert-hover: #32383f; --trae-bg-invert-active: #444d56; --trae-bg-invert-disabled: rgba(115, 115, 115, 0.20); --bg-bg-brand-disabled: rgba(75, 63, 227, 0.22); --bg-bg-brand-popup: rgba(170, 183, 255, 0.36); --trae-border-l1: rgba(0, 0, 0, 0.1); --trae-border-l2: rgba(0, 0, 0, 0.12); --trae-border-l3: rgba(0, 0, 0, 0.08); --trae-border-neutral-l3: rgba(115, 115, 115, 0.36); --trae-border-brand: #4b3fe3; --trae-text-default: #1f2328; --trae-text-default-hover: #111214; --trae-text-default-active: #111214; --trae-text-secondary: rgba(31, 35, 40, 0.5); --trae-text-tertiary: rgba(31, 35, 40, 0.4); --trae-text-disabled: #a1a1a1; --trae-text-onaccent: #ffffff; --trae-icon-default: #1f2328; --trae-icon-secondary: rgba(31, 35, 40, 0.5); --trae-icon-brand: #4b3fe3; --icon-icon-brand: var(--trae-icon-brand); --trae-icon-onaccent: #ffffff; --trae-status-success: #22c55e; --trae-status-primary: #3b82f6; --trae-status-primary-default: #2f74ff; --trae-status-primary-surface-l1: rgba(47, 116, 255, 0.12); --trae-status-success-default: #15a877; --trae-status-success-surface-l1: rgba(64, 176, 139, 0.12); --trae-status-error-default: #e8463a; --trae-status-error-surface-l1: rgba(232, 70, 58, 0.12); --trae-annotation-marker-bg: #4b3fe3; --trae-annotation-marker-text: #ffffff; --trae-annotation-region-border: var(--trae-status-primary-default); --trae-region-outside-mask-bg: rgba(0, 0, 0, 0.18); --trae-panel-shadow: 0px 6px 24px -1px rgba(24, 24, 24, 0.06); --trae-floating-shadow: 0px 2px 8px 0px rgba(24, 24, 24, 0.2); --trae-shadow-elevation-50: 0 1px 2px -1px rgba(24, 24, 24, 0.08); --text-text-default: var(--trae-text-default); --text-text-onaccent: var(--trae-text-onaccent); --bg-bg-menu: var(--trae-bg-menu); --bg-bg-white: var(--trae-bg-menu); --bg-bg-invert: var(--trae-bg-invert); --bg-bg-invert-disabled: var(--trae-bg-invert-disabled); --bg-bg-overlay-l1: var(--trae-bg-overlay-l1); --bg-bg-overlay-l2: var(--trae-bg-overlay-l2); --bg-bg-overlay-l3: var(--trae-bg-overlay-l3); --border-border-neutral-l1: var(--trae-border-l1); --border-border-brand: var(--trae-border-brand); --border-border-brand-half: rgba(75, 63, 227, 0.4); --status-error-default: var(--trae-status-error-default); --status-error-surface-l1: var(--trae-status-error-surface-l1); --radius-radius-md-12: 12px; --spacers-spacer-0: 0; --spacers-spacer-6: 6px; }
+@keyframes trae-spin { 
+  100% { transform: rotate(360deg); }
+}
+@keyframes trae-edit-bar-enter { 
+  0% { opacity: 0; transform: translateY(-4px) scale(0.98); }
+  100% { opacity: 1; transform: translateY(0px) scale(1); }
+}
+@keyframes trae-edit-bar-leave { 
+  0% { opacity: 1; transform: translateY(0px) scale(1); }
+  100% { opacity: 0; transform: translateY(-4px) scale(0.98); }
+}
+@keyframes trae-edit-panel-leave { 
+  0% { opacity: 1; transform: translateY(0px) scale(1); }
+  100% { opacity: 0; transform: translateY(-4px) scale(0.98); }
+}
+.trae-edit-mode-active:not(.trae-edit-mode-dragging) body :not([data-trae-edit-ui]):not([data-trae-edit-ui] *) { transition: none !important; animation-play-state: paused !important; }
+.trae-edit-mode-reorder-hit-test [data-trae-edit-ui]:not(.trae-edit-pointer-shield):not(.trae-edit-panel), .trae-edit-mode-reorder-hit-test [data-trae-edit-ui]:not(.trae-edit-pointer-shield):not(.trae-edit-panel) * { pointer-events: none !important; }
+.trae-browser-inspect-overlay { position: fixed; top: 0px; left: 0px; width: 100%; height: 100%; z-index: var(--trae-layer-browser-inspect-overlay); pointer-events: auto; background: transparent; }
+.trae-browser-inspect-highlight-box { position: absolute; top: 0px; left: 0px; z-index: var(--trae-layer-browser-inspect-highlight); display: none; }
+.trae-browser-inspect-highlight-tag { position: absolute; left: 0px; top: 0px; height: 18px; padding: 0px 6px; box-sizing: border-box; border-radius: 4px; background-color: var(--trae-status-success-default); color: var(--trae-text-onaccent); font-size: 12px; font-weight: 400; display: none; align-items: center; z-index: var(--trae-layer-browser-inspect-action); }
+.trae-browser-inspect-highlight-box-show { display: flex; }
+.trae-browser-inspect-highlight-tag.trae-browser-inspect-highlight-box-show { display: none; }
+.trae-browser-inspect-select-button.trae-browser-inspect-highlight-box-show { display: block !important; }
+.trae-browser-inspect-select-button { position: absolute; top: 0px; left: 0px; display: none; z-index: var(--trae-layer-browser-inspect-action); }
+.trae-browser-inspect-select-highlight-box { background: transparent !important; }
+.trae-browser-inspect-select-highlight-box .trae-browser-inspect-highlight-tag { background-color: var(--trae-status-success-default); }
+.trae-add-to-chat-card, .trae-add-to-chat-card *, .trae-add-to-chat-card ::before, .trae-add-to-chat-card ::after { box-sizing: border-box !important; }
+.trae-add-to-chat-card { display: block; transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1), height 0.25s cubic-bezier(0.4, 0, 0.2, 1); width: auto !important; min-width: 0px !important; max-width: none !important; height: auto !important; min-height: 0px !important; max-height: none !important; margin: 0px !important; padding: 0px !important; overflow: hidden !important; background: var(--trae-bg-menu) !important; border: 1px solid var(--trae-border-l1) !important; border-radius: 8px !important; box-shadow: var(--trae-floating-shadow) !important; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important; }
+.trae-add-to-chat-content { position: relative; width: max-content !important; min-width: 0px !important; height: auto !important; min-height: 0px !important; margin: 0px !important; padding: 0px !important; }
+.trae-fade-exit { opacity: 0; transition: opacity 0.15s ease-out; }
+.trae-fade-enter { opacity: 1; transition: opacity 0.2s ease-in; }
+.trae-buttons-view { align-items: center; display: flex !important; width: max-content !important; min-width: 0px !important; height: auto !important; min-height: 0px !important; margin: 0px !important; gap: 6px !important; padding: 4px !important; background: transparent !important; }
+.trae-add-to-chat-card button { width: auto !important; min-width: 0px !important; max-width: none !important; height: auto !important; min-height: 0px !important; max-height: none !important; margin: 0px !important; box-shadow: none !important; font: inherit !important; letter-spacing: 0px !important; appearance: none !important; transform: none !important; transition: none !important; animation: auto ease 0s 1 normal none running none !important; }
+.trae-add-to-chat-card .trae-action-button { align-items: center; cursor: pointer; display: inline-flex !important; height: 24px !important; min-height: 24px !important; max-height: 24px !important; gap: 4px !important; padding: 4px 8px !important; background: transparent !important; border: none !important; border-radius: 4px !important; transform: none !important; transition: none !important; animation: auto ease 0s 1 normal none running none !important; }
+.trae-add-to-chat-card .trae-action-button:hover { background: var(--trae-bg-overlay-l2) !important; }
+.trae-add-to-chat-card .trae-action-button:active { background: var(--trae-bg-overlay-l3) !important; }
+.trae-add-to-chat-card .trae-action-button:focus-visible { outline: 2px solid var(--trae-status-primary); outline-offset: 1px; }
+.trae-action-button-icon { align-items: center; justify-content: center; color: var(--trae-icon-default); flex-shrink: 0; display: flex !important; width: 16px !important; min-width: 16px !important; max-width: 16px !important; height: 16px !important; min-height: 16px !important; max-height: 16px !important; margin: 0px !important; padding: 0px !important; }
+.trae-action-button-icon > svg { display: block !important; width: 16px !important; height: 16px !important; max-width: none !important; max-height: none !important; }
+.trae-action-button-title { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 11px; font-weight: 500; line-height: 16px; color: var(--trae-text-default); white-space: nowrap; margin: 0px !important; padding: 0px !important; }
+.trae-edit-toolbar-button-active { background: var(--bg-bg-brand-disabled, rgba(75, 63, 227, 0.22)) !important; color: var(--icon-icon-brand, #4b3fe3) !important; font-weight: bold !important; }
+.trae-edit-toolbar-button-active:hover { background: var(--bg-bg-brand-popup, rgba(170, 183, 255, 0.36)) !important; }
+.trae-edit-toolbar button[data-action="alignment-dropdown"]:hover, .trae-edit-toolbar button[data-action="text-align-dropdown"]:hover, .trae-edit-toolbar button[data-action="font-decrease"]:hover, .trae-edit-toolbar button[data-action="font-increase"]:hover, .trae-edit-toolbar button[data-action^="align-"]:hover { border-radius: 8px; background: var(--bg-bg-overlay-l1, rgba(115, 115, 115, 0.08)) !important; }
+.trae-edit-toolbar button[data-action="alignment-dropdown"]:active, .trae-edit-toolbar button[data-action="text-align-dropdown"]:active, .trae-edit-toolbar button[data-action="font-decrease"]:active, .trae-edit-toolbar button[data-action="font-increase"]:active, .trae-edit-toolbar button[data-action^="align-"]:active { border-radius: 8px; background: var(--bg-bg-overlay-l2, rgba(115, 115, 115, 0.12)) !important; }
+.trae-comment-input { background: transparent; color: var(--trae-text-default); caret-color: var(--trae-text-default); }
+.trae-comment-input::placeholder { color: var(--trae-text-tertiary); }
+.trae-edit-panel, .trae-edit-panel *, .trae-edit-panel ::before, .trae-edit-panel ::after { box-sizing: border-box !important; }
+.trae-edit-panel { min-width: 0px !important; max-width: none !important; min-height: 0px !important; max-height: none !important; margin: 0px !important; padding: 0px !important; background: var(--trae-bg-menu) !important; border: 1px solid var(--trae-border-l1) !important; border-radius: 12px !important; box-shadow: var(--trae-panel-shadow) !important; }
+.trae-point-edit-bar { width: max-content !important; min-width: 0px !important; height: auto !important; min-height: 0px !important; margin: 0px !important; padding: 8px !important; gap: 6px !important; background: var(--trae-bg-menu) !important; }
+.trae-point-edit-actions { width: max-content !important; min-width: 0px !important; min-height: 0px !important; margin: 0px !important; padding: 0px !important; }
+.trae-edit-panel button { margin: 0px !important; box-shadow: none !important; transform: none !important; transition: none !important; animation: auto ease 0s 1 normal none running none !important; appearance: none !important; }
+.trae-point-edit-bar button { width: auto !important; min-width: 0px !important; max-width: none !important; height: 28px !important; min-height: 28px !important; max-height: 28px !important; margin: 0px !important; box-shadow: none !important; font: inherit !important; letter-spacing: 0px !important; appearance: none !important; transform: none !important; transition: none !important; animation: auto ease 0s 1 normal none running none !important; }
+.trae-point-edit-bar button:not(.trae-edit-toolbar-button-active) { background: transparent !important; color: var(--trae-icon-default) !important; }
+.trae-point-edit-bar button:not(.trae-edit-toolbar-button-active):hover { background: var(--trae-bg-overlay-l1) !important; }
+.trae-point-edit-bar button[data-action="font-decrease"], .trae-point-edit-bar button[data-action="font-increase"], .trae-point-edit-bar button[data-action="bold"], .trae-point-edit-bar .trae-btn-replace-image, .trae-point-edit-bar .trae-btn-regenerate-image, .trae-point-edit-bar .trae-btn-delete-element { width: 28px !important; min-width: 28px !important; max-width: 28px !important; padding: 0px !important; }
+.trae-point-edit-bar button[data-action="alignment-dropdown"], .trae-point-edit-bar button[data-action="text-align-dropdown"] { padding: 0px 6px 0px 8px !important; }
+.trae-point-edit-bar .trae-btn-ai-edit { padding: 0px 6px !important; }
+.trae-font-size-display { width: 32px !important; min-width: 32px !important; max-width: 32px !important; height: 28px !important; min-height: 28px !important; max-height: 28px !important; margin: 0px !important; padding: 0px !important; }
+.trae-edit-panel svg[width="16"] { width: 16px !important; height: 16px !important; max-width: none !important; max-height: none !important; }
+.trae-edit-panel svg[width="12"] { width: 12px !important; height: 12px !important; max-width: none !important; max-height: none !important; }
+.trae-point-edit-bar, .trae-point-comment-input-bar, .trae-comment-only-panel { transform-origin: center top; will-change: opacity, transform; }
+.trae-edit-panel:not(.trae-edit-panel-leave) { pointer-events: auto !important; }
+.trae-edit-bar-enter { animation: trae-edit-bar-enter var(--transition-normal, 0.18s cubic-bezier(0.2, 0, 0, 1)) both; }
+.trae-edit-bar-leave { pointer-events: none; animation: trae-edit-bar-leave var(--transition-fast, 0.14s ease) both; }
+.trae-edit-panel-leave { pointer-events: none; animation: trae-edit-panel-leave var(--transition-fast, 0.14s ease) both; }
+.trae-edit-panel [data-trae-tooltip] { position: relative; }
+.trae-edit-panel [data-trae-tooltip]::after { content: attr(data-trae-tooltip); position: absolute; left: 50%; bottom: calc(100% + 8px); z-index: var(--trae-layer-edit-tooltip); padding: 6px 10px; border-radius: 6px; background: var(--trae-bg-invert, var(--bg-bg-invert)); color: var(--trae-text-onaccent, var(--text-text-onaccent)); box-shadow: var(--trae-floating-shadow); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif; font-size: 11px; font-weight: 500; line-height: 16px; letter-spacing: 0.039px; white-space: nowrap; pointer-events: none; box-sizing: border-box; opacity: 0; transform: translateX(-50%); visibility: hidden; }
+.trae-edit-panel [data-trae-tooltip]::before { content: ""; position: absolute; left: 50%; bottom: calc(100% + 5px); z-index: var(--trae-layer-edit-tooltip); width: 8px; height: 4px; background: var(--trae-bg-invert, var(--bg-bg-invert)); clip-path: polygon(0px 0px, 100% 0px, 50% 100%); transform: translateX(-50%); pointer-events: none; opacity: 0; visibility: hidden; }
+.trae-edit-panel [data-trae-tooltip]:hover::after, .trae-edit-panel [data-trae-tooltip]:focus-visible::after, .trae-edit-panel [data-trae-tooltip]:hover::before, .trae-edit-panel [data-trae-tooltip]:focus-visible::before { opacity: 1; visibility: visible; }
+.trae-edit-panel .trae-comment-btn { justify-content: center; cursor: pointer; font-family: "SF Pro Text", "PingFang SC", -apple-system, BlinkMacSystemFont, sans-serif !important; font-size: 14px !important; font-weight: 400 !important; line-height: 20px !important; letter-spacing: -0.02em !important; transition: none !important; }
+.trae-comment-btn:disabled { cursor: not-allowed; }
+.trae-comment-btn:focus-visible { outline: 2px solid var(--trae-status-primary); outline-offset: 1px; }
+.trae-comment-btn-primary { background: var(--trae-bg-invert); color: var(--trae-text-onaccent); }
+.trae-comment-btn-primary:hover:not(:disabled) { background: var(--trae-bg-invert-hover); }
+.trae-comment-btn-primary:active:not(:disabled) { background: var(--trae-bg-invert-active); }
+.trae-comment-btn-primary:disabled { background: var(--trae-bg-invert-disabled); color: var(--trae-text-disabled); }
+.trae-comment-btn-secondary { background: var(--trae-bg-overlay-l2); color: var(--trae-text-default); }
+.trae-comment-btn-secondary:hover:not(:disabled) { background: var(--trae-bg-overlay-l3); }
+.trae-comment-btn-secondary:active:not(:disabled) { background: var(--trae-bg-overlay-l4); }
+.trae-comment-btn-secondary:disabled { background: var(--trae-bg-overlay-l2); color: var(--trae-text-disabled); }
+.trae-comment-btn-text { background: transparent; color: var(--trae-text-default); }
+.trae-comment-btn-text:hover:not(:disabled) { border-radius: 8px; background: var(--bg-bg-overlay-l1, var(--trae-bg-overlay-l1)); color: var(--trae-text-default-hover); }
+.trae-comment-btn-text:active:not(:disabled) { border-radius: 8px; background: var(--trae-bg-overlay-l2); color: var(--trae-text-default-active); }
+.trae-comment-btn-text:disabled { background: transparent; color: var(--trae-text-disabled); }
+.trae-marking-btn { justify-content: center; }
+.trae-marking-btn:hover:not(:disabled) { background: var(--trae-bg-overlay-l1) !important; }
+.trae-marking-btn-active { background: var(--bg-bg-brand-disabled, rgba(75, 63, 227, 0.22)) !important; color: var(--icon-icon-brand, var(--trae-icon-brand)) !important; }
+.trae-marking-btn-active:hover { background: var(--bg-bg-brand-popup, rgba(170, 183, 255, 0.36)) !important; color: var(--icon-icon-brand, var(--trae-icon-brand)) !important; }
+.trae-marking-btn:active:not(:disabled) { background: var(--trae-bg-overlay-l2) !important; }
+.trae-marking-btn:disabled { color: var(--trae-text-disabled) !important; cursor: not-allowed !important; }
+.trae-action-button-shortcut { display: flex; align-items: center; gap: 2px; color: var(--trae-icon-secondary); flex-shrink: 0; }
+.trae-shortcut-container { display: flex; align-items: center; gap: 2px; }
+.trae-shortcut-container > svg { display: block !important; width: 12px !important; height: 12px !important; max-width: none !important; max-height: none !important; }
+.trae-shortcut-key { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 11px; font-weight: 500; line-height: 12px; color: var(--trae-icon-secondary); }
+.trae-add-to-chat-divider { width: 2px; height: 12px; padding: 0px 6px; box-sizing: content-box; background-clip: content-box; background-color: var(--trae-border-l2); flex-shrink: 0; }
+.trae-editor-view { display: flex; flex-direction: column; width: 320px; padding: 8px; background: transparent; }
+.trae-editor-text-container { display: flex; align-items: center; padding: 8px; background: var(--trae-bg-overlay-l1); border: 1px solid var(--trae-border-l3); border-radius: 4px; gap: 8px; }
+.trae-editor-textarea { flex: 1 1 0%; padding: 0px 2px; border: none; background: transparent; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 13px; font-weight: 400; line-height: 20px; color: var(--trae-text-default); resize: none; outline: none; overflow-y: auto; max-height: 140px; }
+.trae-editor-textarea::placeholder { color: var(--trae-text-tertiary); }
+.trae-editor-action-bar { display: flex; align-items: center; justify-content: flex-end; gap: 4px; max-height: 0px; opacity: 0; overflow: hidden; transition: max-height 0.2s ease-out, opacity 0.2s ease-out, margin-top 0.2s ease-out; }
+.trae-editor-action-bar-visible { max-height: 32px !important; opacity: 1 !important; margin-top: 8px !important; }
+.trae-add-to-chat-card .trae-editor-cancel-button { align-items: center; justify-content: center; cursor: pointer; display: flex !important; width: auto !important; height: 24px !important; min-height: 24px !important; max-height: 24px !important; padding: 0px 4px !important; background: var(--trae-bg-overlay-l2) !important; border: none !important; border-radius: 4px !important; box-shadow: none !important; transform: none !important; transition: none !important; animation: auto ease 0s 1 normal none running none !important; }
+.trae-add-to-chat-card .trae-editor-cancel-button:hover { background: var(--trae-bg-overlay-l3) !important; }
+.trae-add-to-chat-card .trae-editor-cancel-button:active { background: var(--trae-bg-overlay-l3) !important; }
+.trae-add-to-chat-card .trae-editor-cancel-button:focus-visible { outline: 2px solid var(--trae-status-primary); outline-offset: 1px; }
+.trae-editor-cancel-text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 11px; font-weight: 500; line-height: 16px; color: var(--trae-text-default); white-space: nowrap; padding: 0px 4px; }
+.trae-add-to-chat-card .trae-editor-submit-button { align-items: center; justify-content: center; cursor: pointer; display: flex !important; width: auto !important; height: 24px !important; min-height: 24px !important; max-height: 24px !important; padding: 0px 8px !important; background: var(--trae-bg-invert) !important; border: none !important; border-radius: 4px !important; box-shadow: none !important; transform: none !important; transition: none !important; animation: auto ease 0s 1 normal none running none !important; }
+.trae-add-to-chat-card .trae-editor-submit-button:hover { background: var(--trae-bg-invert-hover) !important; }
+.trae-add-to-chat-card .trae-editor-submit-button:active { background: var(--trae-bg-invert-active) !important; }
+.trae-add-to-chat-card .trae-editor-submit-button:focus-visible { outline: 2px solid var(--trae-status-primary); outline-offset: 1px; }
+.trae-editor-submit-text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 11px; font-weight: 500; line-height: 16px; color: var(--trae-text-onaccent); white-space: nowrap; padding: 0px 4px; }
+.trae-editor-submit-icon { display: flex; align-items: center; justify-content: center; width: 12px; height: 12px; color: var(--trae-icon-onaccent); flex-shrink: 0; }
+.trae-success-view { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0px 12px; height: 32px; white-space: nowrap; }
+.trae-success-icon { display: flex; align-items: center; justify-content: center; width: 16px; height: 16px; color: var(--trae-status-success); flex-shrink: 0; }
+.trae-success-text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 12px; font-weight: 400; line-height: 18px; color: var(--trae-text-default); user-select: none; }  .online-join{display:flex;gap:8px;align-items:center}
+  .online-input{flex:1;min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fbfaf7;font:inherit;font-size:15px;letter-spacing:3px;color:var(--ink)}
+  .online-input:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(75,143,212,.18)}
+  .online-code{margin:4px 0 6px;padding:12px;border:1px dashed #d8d1c4;border-radius:12px;background:#fbfaf7;text-align:center;font-family:"Songti SC","Noto Serif SC",serif;font-size:30px;letter-spacing:8px;color:var(--blue-dark);font-weight:700}
+  .online-meta{text-align:center;font-size:12px;color:var(--muted);margin-bottom:10px}
+  .online-seats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 14px}
+  .online-seat{padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:#fbfaf7;font-size:13px;color:var(--muted)}
+  .online-seat.is-on{border-color:#bfe0cd;background:#eef8f2;color:#3d7d5f;font-weight:600}
+  .online-hint{margin:6px 0 0;font-size:12px;line-height:1.7;color:var(--muted)}
+</style></head>
+<body>
+<div id="app">
+  <header class="top-bar">
+    <div class="brand">
+      <div class="brand-logo" aria-hidden="true"><i>3</i><i>5</i><i>8</i><i>+</i></div>
+      <div><h1>数米诺 <span>SUMINO</span></h1><span id="mode-badge" class="mode-badge">入门级 (1~12) · 初级 AI</span></div>
+    </div>
+    <div id="ai-players-bar" class="ai-players-bar"></div>
+    <div class="top-actions">
+      <button id="btn-online" class="btn">联机</button>
+      <button id="btn-rules" class="btn">规则</button>
+      <button id="btn-sound" class="btn">音效 开</button>
+      <button id="btn-setup" class="btn btn-primary">新开一局</button>
+    </div>
+  </header>
+
+  <main class="table-area">
+    <div class="board-viewport" id="board-viewport"><div class="board-canvas" id="board-canvas"></div></div>
+    <div class="play-feed" id="play-feed"></div>
+    <div id="toast-msg" class="toast-msg hidden"></div>
+    <div id="countdown-overlay" class="countdown-overlay hidden">
+      <div class="countdown-card">
+        <div class="countdown-title">观察桌面牌阵与手牌</div>
+        <div class="countdown-number" id="countdown-num">5</div>
+        <div class="countdown-sub">倒计时结束后，所有玩家同时抢牌</div>
+        <button id="btn-skip-countdown" class="btn btn-accent">准备好了，立即开始</button>
+      </div>
+    </div>
+  </main>
+
+  <footer class="hand-dock">
+    <div class="hand-toolbar">
+      <div class="player-status"><span class="avatar">你</span><span>你</span><span class="hand-count-badge">剩余 <strong id="human-hand-count">0</strong> 张</span><span id="human-rank-badge" class="rank-badge hidden"></span></div>
+      <div class="hand-controls"><button id="btn-rotate" class="btn btn-outline">方向：<strong id="rotate-label">竖放</strong> <kbd>R</kbd></button><span class="control-tip">点选卡牌再点桌面，或直接拖拽</span></div>
+    </div>
+    <div id="human-hand" class="human-hand"></div>
+  </footer>
+</div>
+
+<div id="drag-ghost" class="drag-ghost hidden"></div>
+
+<div id="setup-modal" class="modal-backdrop">
+  <div class="modal-card">
+    <div class="modal-header"><h2>开始数米诺对战</h2><button id="btn-close-setup" class="icon-close hidden" aria-label="返回对局">×</button></div>
+    <div class="setup-section">
+      <label class="setup-label">1. 选择卡牌难度</label>
+      <div class="option-grid cols-3" id="opt-card-diff">
+        <button class="option-card active" data-value="beginner"><div class="opt-title">入门级 <span class="tag">5岁+</span></div><div class="opt-desc">数字 1~12 · 44 张<br>桌面 7 张 · 每人 7 张</div></button>
+        <button class="option-card" data-value="normal"><div class="opt-title">普通级 <span class="tag">7岁+</span></div><div class="opt-desc">数字 1~24 · 62 张<br>桌面 10 张 · 每人 10 张</div></button>
+        <button class="option-card" data-value="advanced"><div class="opt-title">进阶级 <span class="tag">9岁+</span></div><div class="opt-desc">数字 1~60 · 82 张<br>桌面 12 张 · 每人 12 张</div></button>
+      </div>
+    </div>
+    <div class="setup-section">
+      <label class="setup-label">2. 选择 AI 对手难度</label>
+      <div class="option-grid cols-3" id="opt-ai-diff">
+        <button class="option-card active" data-value="easy"><div class="opt-title">初级 AI <span class="tag tag-green">新手推荐</span></div><div class="opt-desc">反应较慢，适合熟悉规则和心算练习</div></button>
+        <button class="option-card" data-value="medium"><div class="opt-title">中级 AI</div><div class="opt-desc">节奏适中，会优先清理较大的数字</div></button>
+        <button class="option-card" data-value="hard"><div class="opt-title">高级 AI</div><div class="opt-desc">快速心算，优先处理难出的大牌</div></button>
+      </div>
+    </div>
+    <div class="setup-section">
+      <label class="setup-label">3. 选择对战人数</label>
+      <div class="option-grid cols-4" id="opt-player-count">
+        <button class="option-card" data-value="1">1 人</button><button class="option-card active" data-value="2">2 人</button><button class="option-card" data-value="3">3 人</button><button class="option-card" data-value="4">4 人</button>
+      </div>
+    </div>
+    <div class="modal-footer"><button id="btn-start-game" class="btn btn-accent btn-lg">开始游戏</button></div>
+  </div>
+</div>
+
+<div id="online-modal" class="modal-backdrop hidden">
+  <div class="modal-card">
+    <div class="modal-header"><h2>联机对战</h2><button id="btn-close-online" class="icon-close" aria-label="关闭">×</button></div>
+    <div id="online-lobby">
+      <div class="setup-section">
+        <label class="setup-label">1. 创建房间（空位由 AI 补位，总数 1-4）</label>
+        <div class="option-grid cols-4" id="opt-net-capacity">
+          <button class="option-card active" data-value="2">2 人</button>
+          <button class="option-card" data-value="3">3 人</button>
+          <button class="option-card" data-value="4">4 人</button>
+        </div>
+      </div>
+      <div class="modal-footer" style="justify-content:flex-start">
+        <button id="btn-create-room" class="btn btn-primary">创建房间</button>
+      </div>
+      <div class="setup-section">
+        <label class="setup-label">2. 加入好友房间</label>
+        <div class="online-join">
+          <input id="room-code-input" class="online-input" inputmode="numeric" maxlength="6" placeholder="输入 6 位房间码">
+          <button id="btn-join-room" class="btn btn-accent">加入</button>
+        </div>
+      </div>
+      <p class="online-hint">建房后把房间码发给好友；1-4 人即可开局，空位由 AI 补齐。</p>
+    </div>
+    <div id="online-room" class="hidden">
+      <div class="online-code" id="online-code">------</div>
+      <div class="online-meta" id="online-meta"></div>
+      <div class="online-seats" id="online-seats"></div>
+      <div class="modal-footer" style="justify-content:flex-start">
+        <button id="btn-net-start" class="btn btn-primary">开始对局</button>
+        <button id="btn-net-leave" class="btn btn-outline">离开房间</button>
+      </div>
+    </div>
+    <p class="online-hint" id="online-tip"></p>
+  </div>
+</div>
+
+<div id="rules-modal" class="modal-backdrop hidden">
+  <div class="modal-card">
+    <div class="modal-header"><h2>《数米诺》规则说明</h2><button id="btn-close-rules" class="icon-close" aria-label="关闭规则">×</button></div>
+    <div class="rules-body">
+      <div class="rule-block"><h3>获胜目标</h3><p>所有玩家实时抢牌，无需等待回合。率先把自己的手牌全部叠放到桌面者获胜；其他玩家继续决出名次。</p></div>
+      <div class="rule-block"><h3>叠放规则</h3><ul><li>卡牌只能横向或纵向完整覆盖两个相邻格子，不能斜放或只盖半格。</li><li>被覆盖的两个数字必须来自两张不同的卡牌，不能完全覆盖同一张牌。</li><li>两个被覆盖的数字，必须能通过加、减、乘、除算出你打出的数字。<br><span class="example-text">例如：覆盖 15 和 5，可以打出 3；覆盖 5 和 3，可以打出 8。</span></li></ul></div>
+      <div class="rule-block"><h3>僵局结算</h3><p>所有未完成的玩家都无牌可出时自动结算：剩余张数最少者胜；张数相同则比较剩余数字总和，总和更小者胜；仍相同则共享名次。</p></div>
+      <div class="rule-block"><h3>操作方式</h3><p>点击手牌后再点击桌面，或把手牌拖到桌面。点击方向按钮、按 <kbd>R</kbd> 键或在桌面点击右键，可切换横放与竖放。预览变绿表示可以叠放。</p></div>
+    </div>
+    <div class="modal-footer"><button id="btn-rules-ok" class="btn btn-primary">明白了</button></div>
+  </div>
+</div>
+
+<div id="gameover-modal" class="modal-backdrop hidden">
+  <div class="modal-card gameover-modal">
+    <div class="gameover-header"><div class="result-medal" id="gameover-icon">1</div><h2 id="gameover-title">对局结束</h2><p id="gameover-subtitle"></p></div>
+    <div id="ranking-list" class="ranking-list"></div>
+    <div class="modal-footer"><button id="btn-play-again" class="btn btn-accent btn-lg">再来一局</button><button id="btn-change-settings" class="btn btn-outline">更改设置</button></div>
+  </div>
+</div>
+
+<script src="./relay-client.js"></script>
+<script>
+(() => {
+  'use strict';
+
+  const $ = id => document.getElementById(id);
+  const els = {
+    modeBadge: $('mode-badge'), aiBar: $('ai-players-bar'), viewport: $('board-viewport'), board: $('board-canvas'),
+    feed: $('play-feed'), toast: $('toast-msg'), countdown: $('countdown-overlay'), countdownNum: $('countdown-num'),
+    hand: $('human-hand'), handCount: $('human-hand-count'), humanRank: $('human-rank-badge'),
+    rotateLabel: $('rotate-label'), ghost: $('drag-ghost'), setup: $('setup-modal'), rules: $('rules-modal'),
+    gameover: $('gameover-modal'), gameoverIcon: $('gameover-icon'), gameoverTitle: $('gameover-title'),
+    gameoverSubtitle: $('gameover-subtitle'), rankings: $('ranking-list'), closeSetup: $('btn-close-setup'),
+    online: $('online-modal'), onlineLobby: $('online-lobby'), onlineRoom: $('online-room'),
+    onlineCode: $('online-code'), onlineMeta: $('online-meta'), onlineSeats: $('online-seats'),
+    onlineTip: $('online-tip'), skipCountdown: $('btn-skip-countdown')
+  };
+
+  const CONFIGS = {
+    beginner: { name: '入门级', max: 12, board: 7, hand: 7 },
+    normal: { name: '普通级', max: 24, board: 10, hand: 10 },
+    advanced: { name: '进阶级', max: 60, board: 12, hand: 12 }
+  };
+  const COUNTS = {
+    1:3,2:5,3:5,4:4,5:5,6:4,7:3,8:4,9:3,10:3,11:2,12:3,
+    13:1,14:2,15:2,16:2,17:1,18:2,19:1,20:2,21:2,22:1,24:2,
+    25:1,27:1,28:2,30:2,32:1,35:1,36:2,40:2,42:1,45:1,48:1,49:1,50:1,54:1,56:1,60:1
+  };
+  const COLORS = {
+    1:'#b58d6b',2:'#c172aa',3:'#d15555',4:'#5c698f',5:'#65bdc5',6:'#ce5096',7:'#62a858',8:'#848688',9:'#d79e3b',10:'#3e8ec7',11:'#817e71',12:'#b54e9b',
+    13:'#736c6e',14:'#45944d',15:'#7d519b',16:'#57595b',17:'#717870',18:'#bc6648',19:'#797761',20:'#2658a2',21:'#74633a',22:'#555759',24:'#8b2e8a',
+    25:'#2d8b8b',27:'#9f373b',28:'#357458',30:'#602b8a',32:'#444647',35:'#24756f',36:'#bd462e',40:'#154c8b',42:'#624829',45:'#6e2984',48:'#84246c',49:'#387d3e',50:'#276561',54:'#7e2b2f',56:'#285a34',60:'#492e67'
+  };
+  const AI_LEVELS = {
+    easy: { name: '初级 AI', min: 4800, max: 8200, grace: 1600 },
+    medium: { name: '中级 AI', min: 2400, max: 4500, grace: 800 },
+    hard: { name: '高级 AI', min: 1100, max: 2200, grace: 350 }
+  };
+  const AI_NAMES = ['小智', '阿狸', '小博', '小速'];
+  const AI_COLORS = ['#d28484', '#7a9fc4', '#8d80b5', '#69a890'];
+  const MAX_PLAYERS = 4;
+  const key = (r, c) => `${r},${c}`;
+  const rand = (min, max) => min + Math.random() * (max - min);
+
+  const state = {
+    cardDifficulty: 'beginner', aiDifficulty: 'easy', playerCount: 2, phase: 'setup',
+    board: null, bounds: { minR:0, maxR:0, minC:0, maxC:0 }, cellSize: 62,
+    players: [], myIndex: 0,
+    human: { id:'human', name:'你', hand:[], finished:false, rank:null }, ais: [],
+    selectedCardId: null, orientation: 'V', hoverAnchor: null, drag: null,
+    finishOrder: [], aiTimers: new Map(), countdownTimer: null, muted: false,
+    gameoverInfo: null
+  };
+
+  /* ---------------- 联机状态 ---------------- */
+  const NET = {
+    active: false, connecting: false, room: null, seat: null, gameSeat: 0,
+    capacity: 2, isHost: false, started: false, occupied: [], activeCount: 0, aiCount: 0,
+    gameSeats: null
+  };
+  let netClient = null;
+
+  let audioContext = null;
+  function tone(freq, duration = .12, type = 'sine', volume = .06, delay = 0) {
+    if (state.muted) return;
+    try {
+      audioContext ||= new (window.AudioContext || window.webkitAudioContext)();
+      if (audioContext.state === 'suspended') audioContext.resume();
+      const t = audioContext.currentTime + delay;
+      const oscillator = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+      oscillator.type = type;
+      oscillator.frequency.value = freq;
+      gain.gain.setValueAtTime(.0001, t);
+      gain.gain.exponentialRampToValueAtTime(volume, t + .012);
+      gain.gain.exponentialRampToValueAtTime(.0001, t + duration);
+      oscillator.connect(gain).connect(audioContext.destination);
+      oscillator.start(t); oscillator.stop(t + duration + .02);
+    } catch (_) {}
+  }
+  const sfx = {
+    select: () => tone(520,.07,'sine',.035),
+    rotate: () => tone(390,.07,'triangle',.035),
+    place: human => { tone(human ? 660 : 480,.12,'sine',.055); tone(human ? 880 : 600,.16,'sine',.035,.055); },
+    invalid: () => tone(170,.2,'sawtooth',.035),
+    count: last => tone(last ? 760 : 430,last ? .28 : .08,'sine',.05),
+    win: () => [523,659,784,1047].forEach((f,i) => tone(f,.35,'sine',.05,i*.11)),
+    lose: () => [392,330,262].forEach((f,i) => tone(f,.32,'sine',.045,i*.12))
+  };
+
+  let toastTimer;
+  function toast(message, error = false) {
+    clearTimeout(toastTimer);
+    els.toast.textContent = message;
+    els.toast.classList.toggle('is-error', error);
+    els.toast.classList.remove('hidden');
+    toastTimer = setTimeout(() => els.toast.classList.add('hidden'), 2300);
+  }
+  function addFeed(text) {
+    const item = document.createElement('div');
+    item.className = 'feed-item'; item.textContent = text;
+    els.feed.prepend(item);
+    while (els.feed.children.length > 5) els.feed.lastChild.remove();
+  }
+  function shuffle(array) {
+    const copy = [...array];
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+  function buildDeck(difficulty) {
+    const max = CONFIGS[difficulty].max;
+    const deck = []; let uid = 1;
+    Object.entries(COUNTS).forEach(([number, count]) => {
+      if (+number <= max) for (let i = 0; i < count; i++) deck.push({ id:`card-${uid++}`, value:+number });
+    });
+    return shuffle(deck);
+  }
+  function shade(hex) {
+    const n = parseInt(hex.slice(1),16);
+    return `rgb(${Math.round(((n>>16)&255)*.58)},${Math.round(((n>>8)&255)*.58)},${Math.round((n&255)*.58)})`;
+  }
+  function cardElement(value, orientation = 'V', extra = '') {
+    const card = document.createElement('div');
+    card.className = `sumino-card ${orientation === 'H' ? 'is-horizontal' : 'is-vertical'} ${extra}`;
+    const bg = COLORS[value] || '#6f7f91';
+    card.style.setProperty('--card-bg', bg);
+    card.style.setProperty('--card-shadow', shade(bg));
+    const label = value === 6 ? '6.' : value === 9 ? '9.' : String(value);
+    card.innerHTML = `<div class="card-half"><span class="corner-num">${label}</span><span class="center-num">${label}</span></div><div class="card-divider"></div><div class="card-half card-half-b"><span class="corner-num">${label}</span><span class="center-num">${label}</span></div>`;
+    return card;
+  }
+
+  function equations(a, b, target) {
+    const result = [];
+    if (a + b === target) result.push(`${a} + ${b} = ${target}`);
+    if (a - b === target) result.push(`${a} - ${b} = ${target}`);
+    if (b - a === target && a !== b) result.push(`${b} - ${a} = ${target}`);
+    if (a * b === target) result.push(`${a} × ${b} = ${target}`);
+    if (b && a % b === 0 && a / b === target) result.push(`${a} ÷ ${b} = ${target}`);
+    if (a && b % a === 0 && b / a === target && a !== b) result.push(`${b} ÷ ${a} = ${target}`);
+    return result;
+  }
+  function validate(grid, value, r1, c1, r2, c2) {
+    if (Math.abs(r1-r2) + Math.abs(c1-c2) !== 1) return { valid:false, reason:'必须完整覆盖横平竖直的相邻两格' };
+    const a = grid.get(key(r1,c1)), b = grid.get(key(r2,c2));
+    if (!a || !b) return { valid:false, reason:'必须完整盖住桌面上的两个数字格' };
+    if (a.cardId === b.cardId) return { valid:false, reason:'两个数字必须来自不同卡牌，不能完整盖住同一张牌' };
+    const matches = equations(a.value,b.value,value);
+    if (!matches.length) return { valid:false, reason:`${a.value} 与 ${b.value} 无法通过加减乘除得到 ${value}` };
+    return { valid:true, equation:matches[0] };
+  }
+  function allMoves(grid, hand) {
+    const moves = [];
+    for (const [cellKey, a] of grid) {
+      const [r,c] = cellKey.split(',').map(Number);
+      for (const [nr,nc,orientation] of [[r,c+1,'H'],[r+1,c,'V']]) {
+        const b = grid.get(key(nr,nc));
+        if (!b || a.cardId === b.cardId) continue;
+        const seen = new Set();
+        for (const card of hand) {
+          if (seen.has(card.value)) continue;
+          seen.add(card.value);
+          const matches = equations(a.value,b.value,card.value);
+          if (matches.length) moves.push({ card, r1:r, c1:c, r2:nr, c2:nc, orientation, equation:matches[0] });
+        }
+      }
+    }
+    return moves;
+  }
+  function applyPlacement(card, r1, c1, r2, c2, ownerId) {
+    const a = state.board.grid.get(key(r1,c1)), b = state.board.grid.get(key(r2,c2));
+    const layer = Math.max(a?.layer || 0, b?.layer || 0) + 1;
+    const record = {
+      cardId:card.id, value:card.value, r1:Math.min(r1,r2), c1:Math.min(c1,c2),
+      r2:Math.max(r1,r2), c2:Math.max(c1,c2), orientation:r1 === r2 ? 'H' : 'V', layer, ownerId
+    };
+    state.board.history.push(record);
+    state.board.grid.set(key(r1,c1), { cardId:card.id, value:card.value, layer });
+    state.board.grid.set(key(r2,c2), { cardId:card.id, value:card.value, layer });
+    return record;
+  }
+
+  function validInitialLayout(placements) {
+    const cells = new Map();
+    let minR=Infinity,maxR=-Infinity,minC=Infinity,maxC=-Infinity;
+    placements.forEach(p => [[p.r1,p.c1],[p.r2,p.c2]].forEach(([r,c]) => {
+      cells.set(key(r,c),p.cardId); minR=Math.min(minR,r); maxR=Math.max(maxR,r); minC=Math.min(minC,c); maxC=Math.max(maxC,c);
+    }));
+    for (const p of placements) {
+      const adjacent = new Set();
+      [[p.r1,p.c1],[p.r2,p.c2]].forEach(([r,c]) => [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dr,dc]) => {
+        const other = cells.get(key(r+dr,c+dc)); if (other && other !== p.cardId) adjacent.add(other);
+      }));
+      if (adjacent.size < 2) return false;
+    }
+    minR--; minC--; maxR++; maxC++;
+    const emptyTotal = (maxR-minR+1)*(maxC-minC+1)-cells.size;
+    const visited = new Set([key(minR,minC)]), queue = [[minR,minC]];
+    while (queue.length) {
+      const [r,c] = queue.shift();
+      [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dr,dc]) => {
+        const nr=r+dr,nc=c+dc,k=key(nr,nc);
+        if (nr<minR||nr>maxR||nc<minC||nc>maxC||visited.has(k)||cells.has(k)) return;
+        visited.add(k); queue.push([nr,nc]);
+      });
+    }
+    return visited.size === emptyTotal;
+  }
+  function generateBoard(cards) {
+    for (let attempt=0; attempt<160; attempt++) {
+      const occupied = new Set(), placements = [];
+      const firstHorizontal = Math.random() < .5;
+      const first = { card:cards[0], cardId:cards[0].id, r1:0,c1:0,r2:firstHorizontal?0:1,c2:firstHorizontal?1:0 };
+      placements.push(first); occupied.add('0,0'); occupied.add(key(first.r2,first.c2));
+      let failed = false;
+      for (let i=1;i<cards.length;i++) {
+        const candidates = [], seen = new Set();
+        for (const occupiedKey of occupied) {
+          const [r,c] = occupiedKey.split(',').map(Number);
+          for (const [dr,dc] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+            const sr=r+dr,sc=c+dc;
+            if (occupied.has(key(sr,sc))) continue;
+            const shapes = [[sr,sc,sr,sc+1],[sr,sc-1,sr,sc],[sr,sc,sr+1,sc],[sr-1,sc,sr,sc]];
+            for (const [r1,c1,r2,c2] of shapes) {
+              if (occupied.has(key(r1,c1))||occupied.has(key(r2,c2))) continue;
+              const signature = `${r1},${c1}|${r2},${c2}`;
+              if (seen.has(signature)) continue; seen.add(signature);
+              let contact = 0;
+              [[r1,c1],[r2,c2]].forEach(([cr,cc]) => [[1,0],[-1,0],[0,1],[0,-1]].forEach(([ar,ac]) => { if (occupied.has(key(cr+ar,cc+ac))) contact++; }));
+              const distance = Math.abs(r1)+Math.abs(c1)+Math.abs(r2)+Math.abs(c2);
+              candidates.push({r1,c1,r2,c2,score:contact*10-distance+Math.random()*4});
+            }
+          }
+        }
+        if (!candidates.length) { failed=true; break; }
+        candidates.sort((a,b)=>b.score-a.score);
+        const chosen = candidates[Math.floor(Math.random()*Math.min(3,candidates.length))];
+        placements.push({ card:cards[i],cardId:cards[i].id,...chosen });
+        occupied.add(key(chosen.r1,chosen.c1)); occupied.add(key(chosen.r2,chosen.c2));
+      }
+      if (!failed && validInitialLayout(placements)) return boardFromPlacements(placements);
+    }
+    return boardFromPlacements(cards.map((card,i) => ({ card,cardId:card.id,r1:Math.floor(i/2),c1:(i%2)*2,r2:Math.floor(i/2),c2:(i%2)*2+1 })));
+  }
+  function boardFromPlacements(placements) {
+    let minR=Infinity,minC=Infinity;
+    placements.forEach(p => { minR=Math.min(minR,p.r1,p.r2); minC=Math.min(minC,p.c1,p.c2); });
+    const grid = new Map(), history = [];
+    placements.forEach(p => {
+      const r1=p.r1-minR,c1=p.c1-minC,r2=p.r2-minR,c2=p.c2-minC;
+      history.push({ cardId:p.cardId,value:p.card.value,r1,c1,r2,c2,orientation:r1===r2?'H':'V',layer:1,ownerId:'board' });
+      grid.set(key(r1,c1),{cardId:p.cardId,value:p.card.value,layer:1});
+      grid.set(key(r2,c2),{cardId:p.cardId,value:p.card.value,layer:1});
+    });
+    return { grid, history };
+  }
+
+  function computeBounds() {
+    let minR=Infinity,maxR=-Infinity,minC=Infinity,maxC=-Infinity;
+    for (const k of state.board.grid.keys()) {
+      const [r,c]=k.split(',').map(Number);
+      minR=Math.min(minR,r);maxR=Math.max(maxR,r);minC=Math.min(minC,c);maxC=Math.max(maxC,c);
+    }
+    state.bounds={minR,maxR,minC,maxC};
+  }
+  function renderBoard(justPlacedId = null) {
+    computeBounds();
+    const {minR,maxR,minC,maxC}=state.bounds;
+    const cols=maxC-minC+1,rows=maxR-minR+1;
+    const rect=els.viewport.getBoundingClientRect();
+    const size=Math.max(36,Math.min(66,Math.floor((rect.width-42)/cols),Math.floor((rect.height-42)/rows)));
+    state.cellSize=size;
+    els.board.style.setProperty('--cell',`${size}px`);
+    els.board.style.width=`${cols*size}px`;els.board.style.height=`${rows*size}px`;
+    els.board.innerHTML='';
+    state.board.history.forEach(record => {
+      const card=cardElement(record.value,record.orientation,`board-card${record.cardId===justPlacedId?' just-placed':''}`);
+      card.style.left=`${(record.c1-minC)*size}px`;card.style.top=`${(record.r1-minR)*size}px`;card.style.zIndex=String(record.layer*10);
+      els.board.appendChild(card);
+    });
+    for (const k of state.board.grid.keys()) {
+      const [r,c]=k.split(',').map(Number);
+      const hit=document.createElement('button');
+      hit.type='button';hit.setAttribute('aria-label',`桌面格子 ${r+1} 行 ${c+1} 列`);
+      hit.className='board-cell-hit';hit.style.left=`${(c-minC)*size}px`;hit.style.top=`${(r-minR)*size}px`;
+      hit.addEventListener('mouseenter',()=>{ if(state.selectedCardId&&!state.drag?.active){state.hoverAnchor={r,c};renderPreview();} });
+      hit.addEventListener('click',()=>{
+        if(state.phase!=='playing'){ if(state.phase==='countdown') toast('请等待倒计时结束，或点击立即开始'); return; }
+        if(!state.selectedCardId) return;
+        const card=state.human.hand.find(c=>c.id===state.selectedCardId); if(!card)return;
+        state.hoverAnchor={r,c}; attemptHuman(card,r,c);
+      });
+      els.board.appendChild(hit);
+    }
+    renderPreview();
+  }
+  function targetPair(r,c) { return state.orientation==='H'?[r,c,r,c+1]:[r,c,r+1,c]; }
+  function renderPreview(shake=false) {
+    els.board.querySelector('.placement-preview')?.remove();
+    if((!state.selectedCardId&&!state.drag?.active)||!state.hoverAnchor)return;
+    const {r,c}=state.hoverAnchor,{minR,minC}=state.bounds,cs=state.cellSize;
+    const preview=document.createElement('div');
+    preview.className=`placement-preview${shake?' invalid-shake':''}`;
+    preview.style.left=`${(c-minC)*cs}px`;preview.style.top=`${(r-minR)*cs}px`;
+    preview.style.width=state.orientation==='H'?`${cs*2}px`:`${cs}px`;
+    preview.style.height=state.orientation==='V'?`${cs*2}px`:`${cs}px`;
+    const card=state.human.hand.find(c=>c.id===state.selectedCardId);
+    if(card){const check=validate(state.board.grid,card.value,...targetPair(r,c));preview.classList.add(check.valid?'is-valid':'is-invalid');}
+    els.board.appendChild(preview);
+  }
+  function equationBubble(r1,c1,r2,c2,text) {
+    const {minR,minC}=state.bounds,cs=state.cellSize;
+    const bubble=document.createElement('div');bubble.className='equation-bubble';bubble.textContent=text;
+    bubble.style.left=`${((c1+c2)/2-minC+.5)*cs}px`;bubble.style.top=`${((r1+r2)/2-minR+.5)*cs}px`;
+    els.board.appendChild(bubble);setTimeout(()=>bubble.remove(),1800);
+  }
+
+  function renderHand() {
+    els.handCount.textContent=state.human.hand.length;
+    els.hand.innerHTML='';
+    [...state.human.hand].sort((a,b)=>a.value-b.value).forEach(card=>{
+      const wrap=document.createElement('button');
+      wrap.type='button';wrap.setAttribute('aria-label',`手牌 ${card.value}`);
+      wrap.className=`hand-card-wrap${card.id===state.selectedCardId?' selected':''}`;
+      wrap.dataset.cardId=card.id;wrap.appendChild(cardElement(card.value));
+      wrap.addEventListener('pointerdown',event=>startDrag(event,card,wrap));
+      els.hand.appendChild(wrap);
+    });
+  }
+  function renderAI(justPlayedId=null) {
+    els.aiBar.innerHTML='';
+    state.ais.forEach((ai,index)=>{
+      const pill=document.createElement('div');pill.className=`ai-pill${ai.id===justPlayedId?' just-played':''}${ai.finished?' finished':''}`;
+      const count = ai.hand && ai.hand.length ? ai.hand.length : (ai.handCount || 0);
+      const tag = ai.kind === 'remote' ? '联机' : '';
+      pill.innerHTML=`<span class="avatar" style="--avatar:${AI_COLORS[index % AI_COLORS.length]}">${index+1}</span><strong>${ai.name}${tag?`<span class="ai-count" style="margin-left:6px">${tag}</span>`:''}</strong>${ai.finished?`<span class="rank-badge">第 ${ai.rank} 名</span>`:`<span class="ai-count">${count} 张</span>`}`;
+      els.aiBar.appendChild(pill);
+    });
+  }
+
+  function startDrag(event,card,wrap) {
+    if(event.pointerType==='mouse'&&event.button!==0)return;
+    if(state.phase==='gameover'||state.phase==='setup')return;
+    event.preventDefault();
+    state.drag={card,wrap,pointerId:event.pointerId,pointerType:event.pointerType,startX:event.clientX,startY:event.clientY,active:false};
+  }
+  function updateDrag(event) {
+    const drag=state.drag;
+    if(!drag||event.pointerId!==drag.pointerId)return;
+    const dx=event.clientX-drag.startX,dy=event.clientY-drag.startY;
+    if(!drag.active){
+      if(Math.hypot(dx,dy)<8)return;
+      drag.active=true;state.selectedCardId=drag.card.id;drag.wrap.classList.add('dragging');
+      els.ghost.innerHTML='';els.ghost.style.setProperty('--cell',`${state.cellSize}px`);els.ghost.appendChild(cardElement(drag.card.value,state.orientation));
+      els.ghost.classList.remove('hidden');
+    }
+    event.preventDefault();
+    els.ghost.style.left=`${event.clientX}px`;els.ghost.style.top=`${event.clientY}px`;
+    const y=event.clientY-(drag.pointerType==='touch'?46:0);
+    updateHoverFromPointer(event.clientX,y);
+  }
+  function updateHoverFromPointer(x,y) {
+    const rect=els.board.getBoundingClientRect(),cs=state.cellSize;
+    if(x<rect.left-cs||x>rect.right+cs||y<rect.top-cs||y>rect.bottom+cs){state.hoverAnchor=null;renderPreview();return;}
+    const lx=x-rect.left,ly=y-rect.top,{minR,minC}=state.bounds;
+    const c=(state.orientation==='H'?Math.floor((lx-cs*.5)/cs):Math.floor(lx/cs))+minC;
+    const r=(state.orientation==='V'?Math.floor((ly-cs*.5)/cs):Math.floor(ly/cs))+minR;
+    state.hoverAnchor={r,c};renderPreview();
+  }
+  function endDrag(event,cancelled=false) {
+    const drag=state.drag;if(!drag||event.pointerId!==drag.pointerId)return;
+    state.drag=null;
+    if(drag.active){
+      drag.wrap.classList.remove('dragging');els.ghost.classList.add('hidden');
+      if(!cancelled&&state.phase==='playing'&&state.hoverAnchor)attemptHuman(drag.card,state.hoverAnchor.r,state.hoverAnchor.c);
+      else{state.hoverAnchor=null;renderPreview();}
+    }else if(!cancelled){
+      sfx.select();state.selectedCardId=state.selectedCardId===drag.card.id?null:drag.card.id;
+      state.hoverAnchor=null;renderHand();renderPreview();
+    }
+  }
+  window.addEventListener('pointermove',updateDrag,{passive:false});
+  window.addEventListener('pointerup',event=>endDrag(event));
+  window.addEventListener('pointercancel',event=>endDrag(event,true));
+
+  function toggleOrientation() {
+    if(!['playing','countdown'].includes(state.phase))return;
+    state.orientation=state.orientation==='V'?'H':'V';els.rotateLabel.textContent=state.orientation==='V'?'竖放':'横放';
+    sfx.rotate();
+    if(state.drag?.active){els.ghost.innerHTML='';els.ghost.appendChild(cardElement(state.drag.card.value,state.orientation));}
+    renderPreview();
+  }
+
+  /* ---------------- 出牌 ---------------- */
+  function playCard(player, card, r1, c1, r2, c2, opts = {}) {
+    const check = validate(state.board.grid, card.value, r1, c1, r2, c2);
+    if (!check.valid) return null;
+    const isMe = player === state.human;
+    sfx.place(isMe);
+    applyPlacement(card, r1, c1, r2, c2, player.id);
+    player.hand = player.hand.filter(c => c.id !== card.id);
+    player.handCount = player.hand.length;
+    if (isMe) { state.selectedCardId = null; state.hoverAnchor = null; }
+    renderBoard(card.id);
+    if (isMe) renderHand();
+    renderAI(player.id);
+    equationBubble(r1, c1, r2, c2, `${isMe ? '你' : player.name}：${check.equation}`);
+    addFeed(`${isMe ? '你' : player.name}打出 ${card.value}（${check.equation}）`);
+    if (opts.optimistic) return check;
+    if (!player.hand.length) finishPlayer(player);
+    else checkDeadlock();
+    return check;
+  }
+
+  function attemptHuman(card,anchorR,anchorC) {
+    if(state.phase!=='playing'||state.human.finished)return;
+    const pair=targetPair(anchorR,anchorC),check=validate(state.board.grid,card.value,...pair);
+    if(!check.valid){sfx.invalid();toast(check.reason,true);renderPreview(true);return;}
+    if(NET.active && !NET.isHost){
+      // 客人：先把操作发给房主裁决，本地乐观先行（收到快照后自动对齐）
+      if (netClient) netClient.sendAction({ g:'place', cardId:card.id, r1:pair[0], c1:pair[1], r2:pair[2], c2:pair[3] });
+      playCard(state.human, card, pair[0], pair[1], pair[2], pair[3], { optimistic:true });
+      return;
+    }
+    playCard(state.human, card, pair[0], pair[1], pair[2], pair[3]);
+  }
+
+  function pickAIMove(ai) {
+    const moves=allMoves(state.board.grid,ai.hand);if(!moves.length)return null;
+    if(state.aiDifficulty==='easy'){
+      const simple=moves.filter(m=>m.equation.includes('+')||m.equation.includes('-'));
+      const pool=simple.length&&Math.random()<.72?simple:moves;return pool[Math.floor(Math.random()*pool.length)];
+    }
+    moves.sort((a,b)=>b.card.value-a.card.value);
+    if(state.aiDifficulty==='medium')return moves[Math.floor(Math.random()*Math.min(3,moves.length))];
+    return moves[0];
+  }
+  function stopAI(){state.aiTimers.forEach(clearTimeout);state.aiTimers.clear();}
+  function scheduleAI(ai,delay=null) {
+    if(ai.kind!=='ai'||state.phase!=='playing'||ai.finished)return;
+    clearTimeout(state.aiTimers.get(ai.id));
+    const cfg=AI_LEVELS[state.aiDifficulty];
+    const timer=setTimeout(()=>{
+      if(ai.kind!=='ai'||state.phase!=='playing'||ai.finished)return;
+      const move=pickAIMove(ai);
+      if(move){
+        const placed=playCard(ai, move.card, move.r1, move.c1, move.r2, move.c2);
+        if(placed && NET.active && NET.isHost) netBroadcast();
+      }
+      scheduleAI(ai);
+    },delay??rand(cfg.min,cfg.max));
+    state.aiTimers.set(ai.id,timer);
+  }
+  function startAI(){stopAI();const cfg=AI_LEVELS[state.aiDifficulty];state.ais.forEach((ai,index)=>{if(ai.kind==='ai'&&!ai.finished)scheduleAI(ai,cfg.grace+rand(cfg.min,cfg.max)+index*420);});}
+
+  function finishPlayer(player) {
+    if(player.finished)return;
+    player.finished=true;player.rank=state.finishOrder.length+1;
+    state.finishOrder.push({id:player.id,name:player.name,rank:player.rank,remainingCount:0,remainingSum:0});
+    if(player===state.human){
+      els.humanRank.textContent=`第 ${player.rank} 名`;els.humanRank.classList.remove('hidden');
+    }
+    renderAI();
+    if (NET.active){
+      toast(player===state.human?`你出完手牌，获得第 ${player.rank} 名`:`${player.name} 出完手牌，获得第 ${player.rank} 名`);
+      checkNetEnd();
+      return;
+    }
+    if(player===state.human){
+      endGame(player.rank===1?'你率先出完所有手牌，获得胜利！':`你已完成全部出牌，获得第 ${player.rank} 名。`);return;
+    }
+    toast(`${player.name} 出完手牌，获得第 ${player.rank} 名`);
+    const active=state.players.filter(p=>!p.finished).length;
+    if(active<=1)endGame('所有对手均已出完手牌，对局结束。');else checkDeadlock();
+  }
+  function checkNetEnd() {
+    if (NET.active && !NET.isHost) return;
+    const active = state.players.filter(p => !p.finished);
+    if (!active.length) { endGame('全部玩家出完手牌，对局结束。'); return; }
+    if (active.length <= 1) { endGame(`其他玩家均已出完手牌，${active[0].name} 还剩 ${active[0].hand ? active[0].hand.length : (active[0].handCount || 0)} 张。`); return; }
+    checkDeadlock();
+  }
+  function checkDeadlock() {
+    if(state.phase!=='playing')return;
+    if (NET.active && !NET.isHost) return;
+    const active=state.players.filter(p=>!p.finished);
+    if(active.length&&!active.some(p=>allMoves(state.board.grid,p.hand).length))endGame('所有玩家均无牌可出，按剩余手牌结算。',true);
+  }
+  function endGame(subtitle,deadlock=false) {
+    if(state.phase==='gameover')return;
+    if (NET.active && !NET.isHost) return;
+    state.phase='gameover';stopAI();clearInterval(state.countdownTimer);els.countdown.classList.add('hidden');
+    state.selectedCardId=null;state.hoverAnchor=null;
+    if(state.drag?.wrap)state.drag.wrap.classList.remove('dragging');
+    state.drag=null;els.ghost.classList.add('hidden');
+    els.board.querySelector('.placement-preview')?.remove();els.toast.classList.add('hidden');
+    const unfinished=state.players.filter(p=>!p.finished).map(p=>({
+      id:p.id,name:p.name,
+      remainingCount:p.hand?p.hand.length:(p.handCount||0),
+      remainingSum:(p.hand||[]).reduce((sum,c)=>sum+c.value,0)
+    })).sort((a,b)=>a.remainingCount-b.remainingCount||a.remainingSum-b.remainingSum);
+    const rankings=[...state.finishOrder],base=rankings.length;
+    unfinished.forEach((p,index)=>{
+      const previous=unfinished[index-1];
+      p.rank=index>0&&previous.remainingCount===p.remainingCount&&previous.remainingSum===p.remainingSum?previous.rank:base+index+1;
+      rankings.push(p);
+    });
+    state.gameoverInfo={rankings,subtitle,deadlock};
+    renderGameoverInfo();
+    if (NET.active && NET.isHost) netBroadcast();
+  }
+  function renderGameoverInfo() {
+    const info = state.gameoverInfo; if (!info) return;
+    const mineId = state.human ? state.human.id : 'human';
+    const mine = info.rankings.find(r => r.id === mineId);
+    const won = mine?.rank === 1;
+    els.gameoverIcon.textContent = mine ? String(mine.rank) : '-';
+    els.gameoverTitle.textContent = won ? (info.deadlock ? '僵局获胜' : '恭喜夺冠') : `获得第 ${mine?.rank ?? '-'} 名`;
+    els.gameoverSubtitle.textContent = info.subtitle || '';
+    els.rankings.innerHTML = '';
+    info.rankings.forEach(r => {
+      const row = document.createElement('div');
+      row.className = `ranking-row${r.rank === 1 ? ' is-winner' : ''}`;
+      row.innerHTML = `<div><strong>第 ${r.rank} 名</strong> · ${r.name}</div><div class="rank-detail">${r.remainingCount === 0 ? '已清空手牌' : `剩 ${r.remainingCount} 张 · 总和 ${r.remainingSum}`}</div>`;
+      els.rankings.appendChild(row);
+    });
+    won ? sfx.win() : sfx.lose();
+    els.gameover.classList.remove('hidden');
+  }
+
+  /* ---------------- 开局 ---------------- */
+  function syncPlayers() {
+    state.human = state.players[state.myIndex] || state.players[0] ||
+      { id:'human', name:'你', hand:[], handCount:0, finished:false, rank:null };
+    state.ais = state.players.filter((p, i) => i !== state.myIndex);
+  }
+  function updateModeBadge() {
+    const cfg = CONFIGS[state.cardDifficulty];
+    if (NET.active) {
+      els.modeBadge.textContent = `${cfg.name} (1~${cfg.max}) · 联机 ${state.players.length} 人 · ${NET.isHost ? '房主' : '客人'}`;
+    } else {
+      els.modeBadge.textContent = `${cfg.name} (1~${cfg.max}) · ${AI_LEVELS[state.aiDifficulty].name}`;
+    }
+  }
+  function buildRound(seats) {
+    const cfg = CONFIGS[state.cardDifficulty];
+    let board = null, hands = null;
+    for (let attempt = 0; attempt < 24; attempt++) {
+      const deck = buildDeck(state.cardDifficulty);
+      board = generateBoard(deck.slice(0, cfg.board));
+      let cursor = cfg.board; hands = [];
+      for (let i = 0; i < seats.length; i++) { hands.push(deck.slice(cursor, cursor + cfg.hand)); cursor += cfg.hand; }
+      if (hands.some(hand => allMoves(board.grid, hand).length)) break;
+    }
+    state.board = board;
+    state.players = seats.map((s, i) => ({
+      id: s.id, name: s.name, kind: s.kind,
+      hand: hands[i].map(c => ({ id:c.id, value:c.value })), handCount: hands[i].length,
+      finished: false, rank: null
+    }));
+    state.myIndex = seats.findIndex(s => s.me);
+    if (state.myIndex < 0) state.myIndex = 0;
+    syncPlayers();
+    state.finishOrder = []; state.gameoverInfo = null;
+    state.selectedCardId = null; state.hoverAnchor = null; state.drag = null; state.orientation = 'V';
+    els.rotateLabel.textContent = '竖放';
+    els.feed.innerHTML = ''; els.humanRank.classList.add('hidden');
+    els.gameover.classList.add('hidden'); els.countdown.classList.add('hidden');
+    els.toast.classList.add('hidden');
+    updateModeBadge(); renderAI(); renderBoard(); renderHand();
+  }
+  function startLocalGame() {
+    stopAI(); clearInterval(state.countdownTimer);
+    const total = Math.max(1, Math.min(MAX_PLAYERS, Number(state.playerCount) || 1));
+    const seats = [];
+    for (let i = 0; i < total; i++) {
+      seats.push(i === 0
+        ? { id:'human', name:'你', kind:'local', me:true }
+        : { id:'ai-' + (i-1), name: AI_NAMES[i-1] || ('AI ' + i), kind:'ai' });
+    }
+    buildRound(seats);
+    startCountdown();
+  }
+  function startCountdown() {
+    if (NET.active && !NET.isHost) return;
+    state.phase = 'countdown';
+    let seconds = 5;
+    els.countdownNum.textContent = seconds;
+    els.skipCountdown.classList.remove('hidden');
+    els.countdown.classList.remove('hidden');
+    sfx.count(false);
+    clearInterval(state.countdownTimer);
+    state.countdownTimer = setInterval(() => {
+      seconds--;
+      if (seconds > 0) { els.countdownNum.textContent = seconds; sfx.count(false); }
+      else beginPlaying();
+    }, 1000);
+    if (NET.active) netBroadcast();
+  }
+  function showNetCountdown() {
+    els.countdownNum.textContent = '…';
+    els.skipCountdown.classList.add('hidden');
+    els.countdown.classList.remove('hidden');
+  }
+  function beginPlaying() {
+    if (state.phase === 'playing') return;
+    if (NET.active && !NET.isHost) return;
+    clearInterval(state.countdownTimer);els.countdown.classList.add('hidden');state.phase='playing';sfx.count(true);
+    toast('开始抢牌！点选手牌，再点击桌面上的两个相邻数字');
+    startAI(); checkDeadlock();
+    if (NET.active) netBroadcast();
+  }
+
+  /* ---------------- 联机（房主权威） ---------------- */
+  function netBroadcast() {
+    if (!NET.active || !NET.isHost || !netClient || !state.board) return;
+    netClient.sendSnapshot(serializeForSeat(null), null);
+    const map = NET.gameSeats || {};
+    Object.keys(map).forEach(seatKey => {
+      const seat = Number(seatKey);
+      const gameSeat = map[seatKey];
+      if (netClient.sendSnapshotTo) netClient.sendSnapshotTo(serializeForSeat(gameSeat), seat, null);
+    });
+  }
+  function serializeForSeat(gameSeat) {
+    const board = state.board;
+    return {
+      cardDifficulty: state.cardDifficulty,
+      aiDifficulty: state.aiDifficulty,
+      phase: state.phase,
+      cells: [...board.grid.entries()].map(([k, v]) => [k, v.cardId, v.value, v.layer]),
+      history: board.history.map(r => [r.cardId, r.value, r.r1, r.c1, r.r2, r.c2, r.orientation, r.layer, r.ownerId]),
+      players: state.players.map((p, i) => ({
+        id: p.id, name: p.name, kind: p.kind, finished: p.finished, rank: p.rank,
+        handCount: p.hand ? p.hand.length : (p.handCount || 0),
+        hand: (gameSeat !== null && i === gameSeat && p.hand) ? p.hand.map(c => [c.id, c.value]) : null
+      })),
+      finishOrder: state.finishOrder,
+      gameover: state.gameoverInfo
+    };
+  }
+  function applyNetSnapshot(msg) {
+    const s = msg && msg.state;
+    if (!s) return;
+    const grid = new Map();
+    (s.cells || []).forEach(([k, cardId, value, layer]) => grid.set(k, { cardId, value, layer }));
+    state.board = {
+      grid,
+      history: (s.history || []).map(r => ({ cardId:r[0], value:r[1], r1:r[2], c1:r[3], r2:r[4], c2:r[5], orientation:r[6], layer:r[7], ownerId:r[8] }))
+    };
+    state.cardDifficulty = s.cardDifficulty || state.cardDifficulty;
+    state.aiDifficulty = s.aiDifficulty || state.aiDifficulty;
+    state.players = (s.players || []).map(p => ({
+      id: p.id, name: p.hand ? '你' : p.name, kind: p.kind, finished: p.finished, rank: p.rank,
+      hand: (p.hand || []).map(c => ({ id:c[0], value:c[1] })),
+      handCount: p.handCount
+    }));
+    state.myIndex = Math.min(Math.max(0, NET.gameSeat), Math.max(0, state.players.length - 1));
+    syncPlayers();
+    state.finishOrder = s.finishOrder || [];
+    state.gameoverInfo = s.gameover || null;
+    state.phase = s.phase || state.phase;
+    if (state.selectedCardId && !state.human.hand.some(c => c.id === state.selectedCardId)) state.selectedCardId = null;
+    updateModeBadge(); renderAI(); renderBoard(); renderHand();
+    if (state.phase === 'countdown') showNetCountdown();
+    else { clearInterval(state.countdownTimer); els.countdown.classList.add('hidden'); }
+    if (state.phase === 'gameover') renderGameoverInfo();
+  }
+
+  function updateOnlineUI() {
+    const on = NET.active;
+    els.onlineLobby.classList.toggle('hidden', on);
+    els.onlineRoom.classList.toggle('hidden', !on);
+    if (!on) return;
+    els.onlineCode.textContent = NET.room || '------';
+    els.onlineMeta.textContent = `${NET.isHost ? '房主' : '客人'} · 第 ${(NET.seat ?? 0) + 1} 号座位 · ${NET.capacity} 人房 · ${NET.started ? '对局中' : '等待开始'}`;
+    const seats = [];
+    for (let i = 0; i < NET.capacity; i++) {
+      const taken = NET.occupied.includes(i);
+      const label = taken ? (i === NET.seat ? '你' : (i === 0 ? '房主' : '玩家 ' + (i + 1))) : '空位（AI 补位）';
+      seats.push(`<div class="online-seat${taken ? ' is-on' : ''}">${i + 1}. ${label}</div>`);
+    }
+    els.onlineSeats.innerHTML = seats.join('');
+    const startBtn = $('btn-net-start');
+    startBtn.classList.toggle('hidden', !NET.isHost);
+    startBtn.disabled = !!NET.started;
+    els.onlineTip.textContent = NET.isHost
+      ? (NET.started ? '对局已开始；需要重开可点「新开一局」。' : '点「开始对局」，空位自动由 AI 补齐（总数 1-4）。')
+      : (NET.started ? '对局进行中。' : '等待房主开始对局。');
+  }
+
+  function ensureClient() {
+    if (netClient) return netClient;
+    netClient = new RelayClient({ game: 'somino' });
+    netClient.onWelcome = msg => {
+      NET.active = true; NET.connecting = false;
+      NET.room = msg.room; NET.seat = msg.seat;
+      NET.gameSeat = (typeof msg.gameSeat === 'number') ? msg.gameSeat : 0;
+      NET.capacity = msg.capacity || 2;
+      NET.occupied = Array.isArray(msg.occupied) ? msg.occupied.slice() : [];
+      NET.started = !!msg.started;
+      NET.isHost = msg.seat === 0;
+      NET.activeCount = msg.activeCount || 0;
+      NET.aiCount = msg.aiCount || 0;
+      NET.gameSeats = msg.gameSeats || null;
+      updateOnlineUI();
+      toast(`已进入房间 ${msg.room}`);
+      if (msg.snapshot) applyNetSnapshot({ state: msg.snapshot });
+    };
+    netClient.onPeer = msg => {
+      NET.occupied = Array.isArray(msg.occupied) ? msg.occupied.slice() : NET.occupied;
+      NET.capacity = msg.capacity || NET.capacity;
+      if (msg.started) NET.started = true;
+      if (msg.activeCount) NET.activeCount = msg.activeCount;
+      if (typeof msg.aiCount === 'number') NET.aiCount = msg.aiCount;
+      updateOnlineUI();
+      if (NET.isHost && NET.started && state.board) netBroadcast();
+    };
+    netClient.onStarted = msg => {
+      NET.started = true;
+      NET.activeCount = msg.activeCount || NET.activeCount;
+      NET.aiCount = typeof msg.aiCount === 'number' ? msg.aiCount : NET.aiCount;
+      NET.occupied = Array.isArray(msg.occupied) ? msg.occupied.slice() : NET.occupied;
+      if (msg.gameSeats) NET.gameSeats = msg.gameSeats;
+      if (typeof msg.gameSeat === 'number') NET.gameSeat = msg.gameSeat;
+      updateOnlineUI();
+      els.online.classList.add('hidden');
+      if (NET.isHost) hostStartGame();
+    };
+    netClient.onAction = msg => { if (NET.isHost) hostHandleAction(msg); };
+    netClient.onSnapshot = msg => { if (!NET.isHost) applyNetSnapshot(msg); };
+    netClient.onError = text => { NET.connecting = false; toast(text, true); };
+    netClient.onClose = () => {
+      if (!NET.active) return;
+      NET.active = false; NET.started = false; NET.connecting = false;
+      updateOnlineUI(); toast('联机已断开，可用房间码重连', true);
+    };
+    return netClient;
+  }
+
+  function createNetRoom() {
+    const activeCard = $('opt-net-capacity').querySelector('.option-card.active');
+    const capacity = Math.max(2, Math.min(MAX_PLAYERS, Number(activeCard?.dataset.value || 2)));
+    const client = ensureClient();
+    NET.active = false; NET.connecting = true;
+    client.create(capacity);
+    toast('正在创建房间…');
+  }
+  function joinNetRoom() {
+    const input = $('room-code-input');
+    const code = String(input.value || '').trim();
+    if (!/^\d{6}$/.test(code)) { toast('请输入 6 位数字房间码', true); return; }
+    const client = ensureClient();
+    NET.connecting = true;
+    client.join(code);
+    toast('正在加入房间…');
+  }
+  function leaveNetRoom() {
+    if (netClient) netClient.close();
+    netClient = null;
+    NET.active = false; NET.started = false; NET.room = null; NET.seat = null;
+    NET.occupied = []; NET.gameSeats = null; NET.isHost = false; NET.connecting = false;
+    updateOnlineUI(); toast('已离开房间');
+  }
+  function requestNetStart() {
+    if (!NET.active) return false;
+    if (!NET.isHost) { toast('只有房主可以开始对局'); return true; }
+    if (NET.started) { hostStartGame(); return true; }
+    const occupied = NET.occupied.length ? NET.occupied.length : 1;
+    const aiCount = Math.max(0, Math.min(MAX_PLAYERS - occupied, NET.capacity - occupied));
+    netClient.sendStart(aiCount);
+    return true;
+  }
+  function hostStartGame() {
+    const active = Math.max(1, Math.min(MAX_PLAYERS, NET.activeCount || NET.occupied.length || 1));
+    const aiCount = Math.max(0, Math.min(MAX_PLAYERS - active, NET.aiCount || 0));
+    const total = active + aiCount;
+    const seatOfGameSeat = {};
+    Object.entries(NET.gameSeats || {}).forEach(([seat, gs]) => { seatOfGameSeat[gs] = Number(seat); });
+    const seats = [];
+    for (let gi = 0; gi < active; gi++) {
+      const physical = (seatOfGameSeat[gi] !== undefined) ? seatOfGameSeat[gi] : gi;
+      const isMe = physical === NET.seat;
+      seats.push({
+        id: 'p' + gi,
+        name: isMe ? '你' : (physical === 0 ? '房主' : '玩家 ' + (physical + 1)),
+        kind: isMe ? 'local' : 'remote',
+        me: isMe
+      });
+    }
+    for (let a = 0; a < aiCount; a++) seats.push({ id:'ai-' + a, name: AI_NAMES[a] || ('AI ' + (a + 1)), kind:'ai' });
+    stopAI(); clearInterval(state.countdownTimer);
+    buildRound(seats);
+    startCountdown();
+    netBroadcast();
+  }
+  function hostHandleAction(msg) {
+    const action = (msg && msg.action) || {};
+    if (state.phase !== 'playing') return;
+    const gi = (typeof msg.gameSeat === 'number') ? msg.gameSeat : msg.seat;
+    const player = state.players[gi];
+    if (!player || player.kind !== 'remote' || player.finished) return;
+    if (action.g === 'place') {
+      const card = (player.hand || []).find(c => c.id === action.cardId);
+      if (!card) { netBroadcast(); return; }
+      const check = validate(state.board.grid, card.value, action.r1, action.c1, action.r2, action.c2);
+      if (!check.valid) { netBroadcast(); return; }   // 冲突或非法：回推权威状态，客人端自动回滚
+      playCard(player, card, action.r1, action.c1, action.r2, action.c2);
+      netBroadcast();
+    } else if (action.g === 'again') {
+      if (NET.isHost) hostStartGame();
+    }
+  }
+
+  /* ---------------- 交互绑定 ---------------- */
+  function bindOptions(id, keyName, numeric = false) {
+    const container = $(id);
+    container.querySelectorAll('.option-card').forEach(button => button.addEventListener('click', () => {
+      container.querySelectorAll('.option-card').forEach(b => b.classList.remove('active'));
+      button.classList.add('active');
+      if (keyName) state[keyName] = numeric ? Number(button.dataset.value) : button.dataset.value;
+      sfx.select();
+    }));
+  }
+  bindOptions('opt-card-diff','cardDifficulty');
+  bindOptions('opt-ai-diff','aiDifficulty');
+  bindOptions('opt-player-count','playerCount',true);
+  bindOptions('opt-net-capacity', null);
+
+  $('btn-start-game').addEventListener('click', () => {
+    els.setup.classList.add('hidden');
+    if (requestNetStart()) return;
+    startLocalGame();
+  });
+  $('btn-setup').addEventListener('click', () => {
+    if (NET.active && !NET.isHost) { toast('联机时由房主调整设置'); return; }
+    els.closeSetup.classList.toggle('hidden', state.phase==='setup');
+    els.setup.classList.remove('hidden');
+  });
+  els.closeSetup.addEventListener('click', () => els.setup.classList.add('hidden'));
+  $('btn-rules').addEventListener('click', () => els.rules.classList.remove('hidden'));
+  $('btn-close-rules').addEventListener('click', () => els.rules.classList.add('hidden'));
+  $('btn-rules-ok').addEventListener('click', () => els.rules.classList.add('hidden'));
+  $('btn-sound').addEventListener('click', event => { state.muted=!state.muted;event.currentTarget.textContent=state.muted?'音效 关':'音效 开';if(!state.muted)sfx.select(); });
+  $('btn-rotate').addEventListener('click', toggleOrientation);
+  els.skipCountdown.addEventListener('click', () => {
+    if (NET.active && !NET.isHost) { toast('由房主开始对局'); return; }
+    beginPlaying();
+  });
+  $('btn-play-again').addEventListener('click', () => {
+    els.gameover.classList.add('hidden');
+    if (NET.active) {
+      if (NET.isHost) hostStartGame();
+      else { if (netClient) netClient.sendAction({ g:'again' }); toast('已请求房主重开一局'); }
+      return;
+    }
+    startLocalGame();
+  });
+  $('btn-change-settings').addEventListener('click', () => {
+    els.gameover.classList.add('hidden'); els.closeSetup.classList.add('hidden'); els.setup.classList.remove('hidden');
+  });
+  $('btn-online').addEventListener('click', () => { updateOnlineUI(); els.online.classList.remove('hidden'); });
+  $('btn-close-online').addEventListener('click', () => els.online.classList.add('hidden'));
+  $('btn-create-room').addEventListener('click', createNetRoom);
+  $('btn-join-room').addEventListener('click', joinNetRoom);
+  $('btn-net-start').addEventListener('click', requestNetStart);
+  $('btn-net-leave').addEventListener('click', leaveNetRoom);
+  $('room-code-input').addEventListener('keydown', event => { if (event.key === 'Enter') joinNetRoom(); });
+
+  window.addEventListener('keydown',event=>{if(event.key.toLowerCase()==='r')toggleOrientation();if(event.key==='Escape'){els.rules.classList.add('hidden');if(state.phase!=='setup')els.setup.classList.add('hidden');}});
+  els.viewport.addEventListener('contextmenu',event=>{event.preventDefault();toggleOrientation();});
+  window.addEventListener('resize',()=>{if(state.board)renderBoard();});
+
+  updateOnlineUI();
+  updateModeBadge();
+})();
+</script>
+
+
+</body></html>

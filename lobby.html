@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
@@ -46,6 +46,8 @@
   .game-card.spotlight { --accent: #8ed8cf; }
   .game-card.glyph { --accent: #c3a0e8; }
   .game-card.spice { --accent: #e2b476; }
+  .game-card.sumino { --accent: #7fb2e6; }
+  .game-card.penguin { --accent: #6fb3d9; }
   .game-art {
     height: 150px;
     display: grid;
@@ -58,6 +60,8 @@
   .spotlight .game-art { background: linear-gradient(135deg, rgba(93, 190, 181, .24), rgba(31, 35, 59, .55)); }
   .glyph .game-art { background: linear-gradient(135deg, rgba(153, 111, 202, .25), rgba(29, 20, 50, .6)); }
   .spice .game-art { background: linear-gradient(135deg, rgba(202, 143, 69, .25), rgba(66, 39, 22, .5)); }
+  .sumino .game-art { background: linear-gradient(135deg, rgba(96, 163, 226, .25), rgba(24, 44, 68, .5)); }
+  .penguin .game-art { background: linear-gradient(135deg, rgba(122, 196, 236, .28), rgba(18, 48, 74, .52)); }
   .game-art::before, .game-art::after {
     content: "";
     position: absolute;
@@ -107,7 +111,7 @@
       <h1>游戏大厅</h1>
       <p class="subtitle">选择一款游戏，马上开始游玩。</p>
     </div>
-    <div class="count">5 款游戏</div>
+    <div class="count">7 款游戏</div>
   </header>
 
   <section class="games" aria-label="游戏列表">
@@ -160,9 +164,27 @@
         <a class="play" href="./century-spice-road.html">进入游戏 <span aria-hidden="true">→</span></a>
       </div>
     </article>
+    <article class="game-card sumino">
+      <div class="game-art" aria-hidden="true"><span class="monogram">数米诺</span></div>
+      <div class="content">
+        <h2>数米诺</h2>
+        <p class="description">抽牌抢放，用加减乘除覆盖桌面上相邻的两个数字，先出完手牌者获胜。</p>
+        <div class="tags"><span class="tag">1-4 人</span><span class="tag">人机对战</span><span class="tag">同屏多人</span><span class="tag">联机对战</span><span class="tag">心算</span></div>
+        <a class="play" href="./somino.html">进入游戏 <span aria-hidden="true">→</span></a>
+      </div>
+    </article>
+    <article class="game-card penguin">
+      <div class="game-art" aria-hidden="true"><span class="monogram">滑冰企鹅</span></div>
+      <div class="content">
+        <h2>滑冰企鹅</h2>
+        <p class="description">7×7 冰面上放冰山、滑企鹅，把对手逼到无路可滑即获胜。</p>
+        <div class="tags"><span class="tag">两人桌游</span><span class="tag">人机对战</span><span class="tag">同屏双人</span><span class="tag">联机对战</span><span class="tag">策略</span></div>
+        <a class="play" href="./penguin-go.html">进入游戏 <span aria-hidden="true">→</span></a>
+      </div>
+    </article>
   </section>
 
-  <footer>全部 5 款游戏均支持房间码网页联机：与好友各开一个浏览器，建房 / 加房即可远距对战（固定 2 人、无 AI）；人机或多人模式也可在当前设备上进行。</footer>
+  <footer>全部 7 款游戏均支持房间码网页联机：与好友各开一个浏览器，建房 / 加房即可远距对战；数米诺 1-4 人（空位由 AI 补齐），其余为固定 2 人。人机、同屏模式也可在当前设备上进行。</footer>
 </main>
 </body>
 </html>

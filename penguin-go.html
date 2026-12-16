@@ -1,0 +1,1694 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>滑冰企鹅 · Penguin Go!</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+    color:#123a5c;
+    background:
+      radial-gradient(1200px 600px at 15% -10%,#ffffff 0%,rgba(255,255,255,0) 60%),
+      radial-gradient(900px 500px at 95% 0%,#cfeaff 0%,rgba(207,234,255,0) 65%),
+      linear-gradient(160deg,#eaf8ff 0%,#dcefff 45%,#cbe7fb 100%);
+    min-height:100vh;
+  }
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;opacity:.5;
+    background-image:
+      linear-gradient(115deg,rgba(255,255,255,.75) 0 60px,transparent 60px 100%),
+      linear-gradient(65deg,rgba(255,255,255,.35) 0 40px,transparent 40px 100%);
+    background-size:180px 180px,240px 240px;
+    mask-image:radial-gradient(circle at 50% 0%,#000 0%,transparent 70%);
+  }
+  .app{position:relative;max-width:1280px;margin:0 auto;padding:18px 18px 40px}
+  header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+  .brand{display:flex;align-items:center;gap:12px}
+  .brand .logo{font-size:34px;filter:drop-shadow(0 6px 10px rgba(24,80,140,.25))}
+  .brand h1{margin:0;font-size:24px;letter-spacing:.5px;color:#0f4a7c}
+  .brand h1 em{font-style:normal;font-size:15px;color:#3c86c9;margin-left:8px;letter-spacing:1px}
+  .brand p{margin:4px 0 0;font-size:12.5px;color:#5b8cb4}
+  .topActions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .seg{display:flex;background:rgba(255,255,255,.7);border:1px solid rgba(120,180,225,.5);border-radius:12px;padding:3px;gap:2px}
+  .seg button{border:0;background:transparent;color:#3f7bab;font-size:13px;padding:7px 12px;border-radius:9px;cursor:pointer;font-family:inherit;transition:.18s}
+  .seg button.on{background:linear-gradient(180deg,#4fa3ea,#2b7fd0);color:#fff;box-shadow:0 4px 10px rgba(43,127,208,.35)}
+  main{display:grid;grid-template-columns:250px minmax(0,1fr) 290px;gap:16px;align-items:start}
+  .panel{background:rgba(255,255,255,.78);border:1px solid rgba(140,196,232,.45);border-radius:16px;box-shadow:0 10px 24px rgba(38,101,158,.10);padding:14px}
+  .panel h2{margin:0 0 10px;font-size:13px;letter-spacing:1px;color:#2f7cb4;font-weight:700}
+  .left{display:flex;flex-direction:column;gap:12px}
+  .player{border-radius:16px;padding:12px 13px;border:1px solid rgba(140,196,232,.45);background:rgba(255,255,255,.72);box-shadow:0 8px 20px rgba(38,101,158,.08);transition:.25s;position:relative;overflow:hidden}
+  .player.active{background:linear-gradient(180deg,#ffffff,#eef8ff);border-color:#7ec0f0;box-shadow:0 0 0 2px rgba(96,178,240,.45),0 14px 26px rgba(38,101,158,.16)}
+  .player.active::after{content:"";position:absolute;inset:0 auto 0 0;width:4px;background:linear-gradient(180deg,#63b4f2,#2173c4)}
+  .pHead{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+  .dot{width:10px;height:10px;border-radius:50%}
+  .pName{font-size:14px;font-weight:700;letter-spacing:.5px}
+  .pTag{margin-left:auto;font-size:10.5px;padding:2px 7px;border-radius:20px;background:#e4f3ff;color:#3b83b8;letter-spacing:.5px}
+  .pTag.you{background:#e8fff2;color:#2c9b63}
+  .pPeng{display:flex;gap:5px;margin-bottom:9px;flex-wrap:wrap}
+  .pPeng i{width:20px;height:20px;display:block;opacity:.35;transition:.2s}
+  .pPeng i.alive{opacity:1}
+  .pPeng i.frozen{opacity:1;filter:saturate(.5) hue-rotate(160deg)}
+  .handLabel{font-size:11px;color:#6b94b6;margin:0 0 5px;display:flex;justify-content:space-between}
+  .hand{display:flex;gap:6px;min-height:34px}
+  .tileBtn{width:30px;height:30px;border-radius:9px;border:2px solid rgba(255,255,255,.85);cursor:pointer;padding:0;position:relative;transition:.15s;box-shadow:0 3px 7px rgba(30,80,130,.18)}
+  .tileBtn:hover{transform:translateY(-3px)}
+  .tileBtn.sel{outline:3px solid #2b7fd0;outline-offset:2px;transform:translateY(-3px)}
+  .tileBtn.r{background:linear-gradient(160deg,#ff8ba0,#e0425f)}
+  .tileBtn.y{background:linear-gradient(160deg,#ffd776,#e8ad25)}
+  .tileBtn.b{background:linear-gradient(160deg,#8fd0f7,#3d93d8)}
+  .tileBtn.face{background:linear-gradient(160deg,#e6f2fb,#bcd8ec);border-color:rgba(255,255,255,.9)}
+  .tileBtn.face i{color:#7ba7c6;font-weight:700}
+  .tileBtn.plain{background:linear-gradient(160deg,#ffffff,#cfe2f0)}
+  .tileBtn.plain i{color:#5d8aa8}
+  .cell .mark{position:absolute;inset:14%;width:72%;height:72%;pointer-events:none;filter:drop-shadow(0 1px 2px rgba(20,60,100,.2))}
+  .cell .mark.done{opacity:.55}
+  .whale{position:absolute;width:calc(300%/7);height:calc(100%/7);display:grid;place-items:center;pointer-events:none;transition:transform .3s ease;z-index:3}
+  .whale svg{width:100%;height:88%;filter:drop-shadow(0 3px 6px rgba(8,34,60,.4))}
+  .tileBtn i{position:absolute;inset:0;display:grid;place-items:center;font-size:12px;color:#fff;opacity:.85;font-style:normal}
+  .emptyHand{font-size:11px;color:#9db8cc}
+  .center{display:flex;flex-direction:column;gap:12px;align-items:center}
+  .boardWrap{display:grid;grid-template-columns:20px 1fr;grid-template-rows:20px 1fr;gap:4px;width:100%;max-width:620px}
+  .labels{display:grid;font-size:11px;color:#5e8dae;letter-spacing:1px}
+  .labels.top{grid-column:2;grid-row:1;grid-template-columns:repeat(7,1fr);text-align:center}
+  .labels.side{grid-column:1;grid-row:2;grid-template-rows:repeat(7,1fr);align-items:center}
+  .board{grid-column:2;grid-row:2;position:relative;aspect-ratio:1/1;border-radius:18px;padding:8px;
+    background:linear-gradient(150deg,#bfe4fb,#8fc4ea 55%,#6fa9d6);
+    box-shadow:0 18px 34px rgba(24,80,140,.22),inset 0 2px 0 rgba(255,255,255,.7), 0 0 0 4px rgba(255,255,255,.5);
+  }
+  .cells{position:absolute;inset:8px;display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:repeat(7,1fr);gap:2px;border-radius:12px;overflow:hidden}
+  .cell{position:relative;border-radius:5px;background:linear-gradient(160deg,#eaf8ff,#cfe9fa);transition:background .15s, box-shadow .15s;cursor:default}
+  .cell.alt{background:linear-gradient(160deg,#ffffff,#e2f3ff)}
+  .cell.placeable{cursor:pointer;box-shadow:inset 0 0 0 2px rgba(43,127,208,.55);background:linear-gradient(160deg,#d6f0ff,#b9e2fb)}
+  .cell.placeable:hover{background:linear-gradient(160deg,#c2e8ff,#a5d7f8)}
+  .cell.target{cursor:pointer;box-shadow:inset 0 0 0 2px rgba(50,180,120,.65)}
+  .cell.path{background:linear-gradient(160deg,#dff6ff,#b6e4fb);box-shadow:inset 0 0 0 2px rgba(80,175,240,.45)}
+  .tile{position:absolute;inset:1px;border-radius:6px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.14),inset 0 3px 0 rgba(255,255,255,.45),0 2px 5px rgba(20,60,100,.18)}
+  .tile.r{background:linear-gradient(165deg,#ff8ea2,#dd3c5b)}
+  .tile.y{background:linear-gradient(165deg,#ffd679,#e5a91f)}
+  .tile.b{background:linear-gradient(165deg,#93d3f8,#3b90d5)}
+  .tile.plain{background:linear-gradient(165deg,#ffffff,#d7e8f4)}
+  .tile.plain::after{content:"❄";position:absolute;inset:0;display:grid;place-items:center;font-size:11px;color:#9fc4dc}
+  .pengLayer{position:absolute;inset:8px;pointer-events:none}
+  .peng{position:absolute;width:calc(100%/7);height:calc(100%/7);transition:transform .38s cubic-bezier(.3,1.2,.5,1),opacity .3s;pointer-events:auto;cursor:pointer;display:grid;place-items:center;transform:translate(0,0)}
+  .peng svg{width:82%;height:82%;filter:drop-shadow(0 3px 4px rgba(16,60,100,.28))}
+  .peng.selectable svg{animation:bob 1.1s ease-in-out infinite}
+  .peng.selected svg{filter:drop-shadow(0 0 7px #43a8ee) drop-shadow(0 3px 5px rgba(16,60,100,.3));animation:bob .9s ease-in-out infinite}
+  .peng.freezable{cursor:pointer}
+  .peng.freezable::before{content:"";position:absolute;inset:8%;border-radius:50%;border:2px dashed #4aa8e0;box-shadow:0 0 12px rgba(96,196,255,.85),inset 0 0 10px rgba(150,220,255,.75);animation:frz 1.2s ease-in-out infinite}
+  .peng.freezable::after{content:"❄";position:absolute;top:-1px;right:1px;font-size:11px;color:#2f8ad0}
+  .peng.freezable svg{filter:drop-shadow(0 0 6px #7fd3ff) drop-shadow(0 3px 4px rgba(16,60,100,.3))}
+  @keyframes frz{0%,100%{opacity:.55;transform:scale(.94)}50%{opacity:1;transform:scale(1.02)}}
+  .peng.off{opacity:0}
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+  /* 冰封状态：被困企鹅所在格子四周结冰 */
+  .cell.iced{
+    background:
+      radial-gradient(circle at 32% 26%,rgba(255,255,255,.92),transparent 58%),
+      linear-gradient(160deg,#c3e8ff,#7cc4ee);
+    box-shadow:inset 0 0 0 3px rgba(255,255,255,.92),inset 0 0 16px rgba(64,155,222,.85),0 0 12px rgba(110,195,255,.95);
+  }
+  .cell.iced::before{
+    content:"";position:absolute;inset:0;border-radius:5px;pointer-events:none;
+    border:2px solid rgba(255,255,255,.95);
+    background:
+      linear-gradient(135deg,rgba(255,255,255,.95) 0 13%,transparent 13.5%),
+      linear-gradient(225deg,rgba(255,255,255,.9) 0 13%,transparent 13.5%),
+      linear-gradient(45deg,rgba(255,255,255,.88) 0 13%,transparent 13.5%),
+      linear-gradient(315deg,rgba(255,255,255,.95) 0 13%,transparent 13.5%);
+    box-shadow:0 0 12px rgba(120,205,255,.95),inset 0 0 9px rgba(255,255,255,.9);
+    animation:icedShine 2.8s ease-in-out infinite;
+  }
+  .cell.iced::after{
+    content:"";position:absolute;inset:0;border-radius:5px;pointer-events:none;
+    background:
+      radial-gradient(circle at 46% 24%,#fff 0 1.8px,transparent 3px),
+      radial-gradient(circle at 62% 68%,rgba(255,255,255,.95) 0 1.5px,transparent 3px),
+      radial-gradient(circle at 26% 60%,rgba(255,255,255,.92) 0 1.6px,transparent 3px),
+      radial-gradient(circle at 78% 40%,rgba(255,255,255,.9) 0 1.3px,transparent 2.6px);
+    animation:icedShine 2.8s ease-in-out infinite reverse;
+  }
+  @keyframes icedShine{0%,100%{opacity:.7}50%{opacity:1}}
+  .peng.chilled svg{filter:saturate(.78) brightness(1.05) drop-shadow(0 0 6px rgba(126,205,255,.95))}
+  .statusbar{width:100%;max-width:620px;display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;
+    background:rgba(255,255,255,.8);border:1px solid rgba(140,196,232,.5);border-radius:14px;padding:10px 14px;box-shadow:0 8px 20px rgba(38,101,158,.08)}
+  .status{font-size:13px;color:#2c6b9c;display:flex;align-items:center;gap:8px}
+  .status b{color:#0f4a7c}
+  .stepPill{font-size:11px;padding:3px 9px;border-radius:20px;background:#e8f5ff;color:#2b7fd0;border:1px solid #bfe0f8;white-space:nowrap}
+  .btns{display:flex;gap:8px;flex-wrap:wrap}
+  .btn{border:0;border-radius:11px;padding:9px 14px;font-size:13px;font-family:inherit;cursor:pointer;transition:.18s;font-weight:600}
+  .btn.primary{background:linear-gradient(180deg,#4fa3ea,#2478c9);color:#fff;box-shadow:0 8px 16px rgba(36,120,201,.32)}
+  .btn.primary:hover{transform:translateY(-1px)}
+  .btn.ghost{background:rgba(255,255,255,.9);color:#2d7ab3;border:1px solid rgba(120,180,225,.7)}
+  .btn.ghost:hover{background:#f2faff}
+  .btn:disabled{opacity:.42;cursor:not-allowed;transform:none;box-shadow:none}
+  .logPanel{padding-bottom:8px}
+  #log{max-height:330px;overflow:auto;display:flex;flex-direction:column;gap:6px;padding-right:4px}
+  #log .li{font-size:12px;line-height:1.5;color:#4a7595;padding:6px 9px;border-radius:9px;background:#f4fbff;border-left:3px solid #b9dcf5}
+  #log .li.hi{background:#fff7e8;border-left-color:#f0b93f;color:#8a6520}
+  #log .li.win{background:#eafff3;border-left-color:#39b57c;color:#1f7a50;font-weight:600}
+  .rules{font-size:12px;line-height:1.7;color:#4a7595}
+  .rules b{color:#1f6396}
+  .rules ul{margin:6px 0 0;padding-left:16px}
+  .rules li{margin-bottom:4px}
+  .legend{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .legend span{font-size:11px;padding:3px 8px;border-radius:8px;color:#fff}
+  .modal{position:fixed;inset:0;background:rgba(16,52,84,.42);backdrop-filter:blur(3px);display:grid;place-items:center;z-index:50;padding:18px;animation:fade .2s}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+  .modal.hidden{display:none}
+  .modalCard{background:linear-gradient(180deg,#ffffff,#f1faff);border-radius:20px;max-width:430px;width:100%;padding:22px;box-shadow:0 30px 60px rgba(12,50,85,.35);border:1px solid rgba(150,205,240,.6);animation:up .25s}
+  @keyframes up{from{transform:translateY(14px) scale(.98);opacity:0}to{transform:none;opacity:1}}
+  .modalCard h3{margin:0 0 6px;font-size:17px;color:#0f4a7c}
+  .modalCard p{margin:0 0 14px;font-size:12.5px;color:#5b8cb4;line-height:1.6}
+  .optGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .optGrid.one{grid-template-columns:1fr}
+  .opt{border:1px solid rgba(140,196,232,.8);background:#fff;border-radius:12px;padding:11px 10px;font-size:12.5px;font-family:inherit;color:#2b6f9f;cursor:pointer;text-align:left;transition:.15s;display:flex;align-items:center;gap:8px}
+  .opt:hover{background:#eff9ff;border-color:#7cc0ee;transform:translateY(-1px)}
+  .opt .sw{width:16px;height:16px;border-radius:5px;flex:0 0 auto}
+  .modalFoot{display:flex;justify-content:flex-end;margin-top:14px;gap:8px}
+  .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);background:#0f4a7c;color:#fff;font-size:13px;padding:10px 18px;border-radius:12px;opacity:0;transition:.25s;z-index:80;pointer-events:none;box-shadow:0 12px 24px rgba(10,45,75,.35)}
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+  @media (max-width:1060px){
+    main{grid-template-columns:1fr}
+    .left{flex-direction:row;flex-wrap:wrap}
+    .player{flex:1 1 240px}
+    .right{order:3}
+    .boardWrap{max-width:520px}
+  }
+  @media (max-width:560px){
+    .app{padding:12px}
+    .brand h1{font-size:19px}
+    .brand h1 em{display:none}
+    .board{border-radius:14px;padding:5px}
+    .cells,.pengLayer{inset:5px}
+    .statusbar{padding:9px 11px}
+  }
+  .netModal{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(14,44,70,.42);backdrop-filter:blur(3px)}
+  .netModal.hidden{display:none}
+  .netCard{width:min(420px,calc(100vw - 32px));background:#fff;border-radius:18px;padding:20px 22px;box-shadow:0 24px 60px rgba(12,44,72,.28)}
+  .netCard h3{margin:0 0 12px;font-size:17px;color:#123a58}
+  .netHint{margin:0 0 12px;font-size:12.5px;line-height:1.7;color:#5c7c95}
+  .netRow{display:flex;gap:8px;align-items:center;margin-top:10px}
+  .netRow input{flex:1;min-width:0;padding:9px 12px;border:1px solid #cfe0ee;border-radius:10px;font:inherit;font-size:15px;letter-spacing:3px;color:#123a58}
+  .netRow input:focus{outline:none;border-color:#4aa8e0;box-shadow:0 0 0 3px rgba(74,168,224,.18)}
+  .netRoomCode{padding:10px;border:1px dashed #cfe0ee;border-radius:12px;background:#f4fafd;text-align:center;font-size:26px;letter-spacing:7px;color:#2f7fd8;font-weight:700}
+  .netMeta{margin:8px 0;text-align:center;font-size:12px;color:#5c7c95}
+  .netSeats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .netSeat{padding:8px 10px;border:1px solid #e2eef7;border-radius:10px;background:#fafdff;font-size:12.5px;color:#7b95a8}
+  .netSeat.on{border-color:#bfe0cd;background:#eef8f2;color:#3d7d5f;font-weight:600}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <span class="logo">🐧</span>
+      <div>
+        <h1>滑冰企鹅 <em>Penguin Go!</em></h1>
+        <p>7×7 冰面争夺 · 谁先把对手逼到无路可滑，谁就赢</p>
+      </div>
+    </div>
+    <div class="topActions">
+      <div class="seg" id="modeSeg">
+        <button data-mode="pvp" class="on">双人对战</button>
+        <button data-mode="pve">人机对战</button>
+        <button data-mode="solo">单人闯关</button>
+      </div>
+      <div class="seg" id="setupSeg">
+        <button data-setup="1" class="on">传统开局</button>
+        <button data-setup="2">一行企鹅</button>
+        <button data-setup="3">捉迷藏</button>
+        <button data-setup="4">小聚落</button>
+      </div>
+      <button class="btn ghost" id="btnOnline">联机</button>
+      <button class="btn ghost" id="btnWhale">鲸鱼变体：关</button>
+      <button class="btn ghost" id="btnRestart">重开本局</button>
+    </div>
+  </header>
+
+  <main>
+    <aside class="left">
+      <div class="player" id="panelBlue"></div>
+      <div class="player" id="panelBlack"></div>
+      <div class="panel">
+        <h2>冰山效果</h2>
+        <div class="rules">
+          <div class="legend">
+            <span style="background:linear-gradient(160deg,#ff8ba0,#e0425f)">红 · 力力冰山</span>
+            <span style="background:linear-gradient(160deg,#ffd776,#e8ad25)">黄 · 跳跳冰山</span>
+            <span style="background:linear-gradient(160deg,#8fd0f7,#3d93d8)">蓝 · 冻冻冰山</span>
+          </div>
+          <ul>
+            <li>放置的冰山若与<b>同色</b>冰山十字相邻，立即触发一次该颜色效果</li>
+            <li><b>红</b>：移除对手面前一块冰山</li>
+            <li><b>黄</b>：自己一只企鹅横向/纵向挪一格</li>
+            <li><b>蓝</b>：用冰屋困住对手一只企鹅，让他下一回合无法滑行</li>
+          </ul>
+        </div>
+      </div>
+    </aside>
+
+    <section class="center">
+      <div class="boardWrap">
+        <div class="labels top" id="colLabels"></div>
+        <div class="labels side" id="rowLabels"></div>
+        <div class="board" id="board">
+          <div class="cells" id="cells"></div>
+          <div class="pengLayer" id="pengLayer"></div>
+        </div>
+      </div>
+      <div class="statusbar">
+        <div class="status" id="status"></div>
+        <div class="btns">
+          <button class="btn ghost" id="btnUndo">悔棋</button>
+          <button class="btn ghost" id="btnDraw">抽取冰山</button>
+          <button class="btn ghost" id="btnSkip">结束本回合</button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="right">
+      <div class="panel logPanel">
+        <h2>对局记录</h2>
+        <div id="log"></div>
+      </div>
+      <div class="panel" style="margin-top:12px">
+        <h2>规则速览</h2>
+        <div class="rules">
+          <b>胜负</b>
+          <ul>
+            <li>轮到你时，一只企鹅都无法滑行 → 你输</li>
+            <li>企鹅滑出棋盘即离场（算作完成滑行，不算输）</li>
+          </ul>
+          <b>回合流程</b>
+          <ul>
+            <li>① 冰山阶段：放置 1 块冰山，或把面前的冰山抽到 3 块</li>
+            <li>② 滑行阶段：选一只企鹅，朝水平/竖直方向滑到被挡住或滑出棋盘</li>
+            <li>滑行至少要能走一格</li>
+          </ul>
+        </div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<div class="netModal hidden" id="netModal">
+  <div class="netCard">
+    <h3>联机对战</h3>
+    <div id="netLobby">
+      <p class="netHint">两人桌游：建房后把 6 位房码发给好友；若只有你一人，空位由 AI 补足。</p>
+      <div class="netRow">
+        <button class="btn primary" id="netCreate">创建房间</button>
+        <input id="netCode" maxlength="6" inputmode="numeric" placeholder="6 位房码">
+        <button class="btn ghost" id="netJoin">加入</button>
+      </div>
+    </div>
+    <div id="netRoom" class="hidden">
+      <div class="netRoomCode" id="netRoomCode">------</div>
+      <div class="netMeta" id="netMeta"></div>
+      <div class="netSeats" id="netSeats"></div>
+      <div class="netRow">
+        <button class="btn primary" id="netStart">开始对局</button>
+        <button class="btn ghost" id="netLeave">离开房间</button>
+      </div>
+    </div>
+    <div class="netRow"><button class="btn ghost" id="netClose">关闭</button></div>
+  </div>
+</div>
+
+<div class="modal hidden" id="modal"><div class="modalCard" id="modalCard"></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="./relay-client.js"></script>
+<script>
+/* ============ 基础常量 ============ */
+const N = 7;
+const DIRS = [[-1,0,'上'],[1,0,'下'],[0,-1,'左'],[0,1,'右']];
+const ROWS = 'ABCDEFG';
+const COLOR_NAME = { r:'力力冰山（红）', y:'跳跳冰山（黄）', b:'冻冻冰山（蓝）' };
+const TILE_BG = {
+  r:'linear-gradient(160deg,#ff8ba0,#e0425f)',
+  y:'linear-gradient(160deg,#ffd776,#e8ad25)',
+  b:'linear-gradient(160deg,#8fd0f7,#3d93d8)'
+};
+
+/* ============ 单人关卡（按说明书入门关 1-1 ~ 1-4） ============ */
+const MARK_HOME = `<svg viewBox="0 0 24 24" class="mark"><path d="M6.6 3h2.2v18H6.6z" fill="#2f7fd8"/><path d="M8.8 4.2h10.4l-3.2 4 3.2 4H8.8z" fill="#63b4ef"/></svg>`;
+const MARK_FISH = `<svg viewBox="0 0 24 24" class="mark"><ellipse cx="13" cy="12" rx="6.6" ry="4.4" fill="#5cbbd2"/><path d="M6.6 12l3.6-2.8v5.6z" fill="#5cbbd2"/><circle cx="15.6" cy="10.9" r="1.1" fill="#0f3f52"/></svg>`;
+const MARK_FISH_OK = `<svg viewBox="0 0 24 24" class="mark done"><ellipse cx="13" cy="12" rx="6.6" ry="4.4" fill="#bcd8e4"/><path d="M6.6 12l3.6-2.8v5.6z" fill="#bcd8e4"/><path d="M11 12.2l1.8 1.8 3.4-3.6" stroke="#2f9c68" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>`;
+const WHALE_SVG = `<svg viewBox="0 0 76 26" preserveAspectRatio="none" class="whaleSvg"><path d="M6 17c5-8.5 16-11.5 28-9.5 9 1.6 16 4.8 21 8.6-6.5 4-15.5 6.4-26 6.4C18.5 22.5 11 20.4 6 17z" fill="#20364d"/><path d="M55 6.5c4-3.6 8.6-4 8.6-4s-1.2 5.8-4.4 9.2z" fill="#20364d"/><path d="M4.4 11.2c.8 4.6 2.4 7.2 4.6 8.4-3.6-.4-5-4-4.6-8.4z" fill="#20364d"/><circle cx="23" cy="14.4" r="1.5" fill="#cfe9ff"/><path d="M34 12.6c6 .6 11 2.2 15 4.2" stroke="#3b5b78" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>`;
+
+const LEVELS = [
+  { id:'1-1', name:'企鹅回家 1-1', start:'A1', home:'D4', fish:[], gifted:['A6','C4','C6','D3','E4','F6','G1'], supply:1, limit:3 },
+  { id:'1-2', name:'企鹅回家 1-2', start:'D4', home:'F3', fish:['B6'], gifted:['A2','B7','D1','D7','F2','G6'], supply:1, limit:4 },
+  { id:'1-3', name:'企鹅回家 1-3', start:'B2', home:'F6', fish:['C4'], gifted:['B7','C5','D2','F7','G4'], supply:1, limit:4 },
+  { id:'1-4', name:'企鹅回家 1-4', start:'D4', home:'F2', fish:['B3','D6'], gifted:['A4','B2','B7','D1','E6','G2'], supply:1, limit:6 }
+];
+function cellByName(s){ const r = ROWS.indexOf(s[0]); const c = parseInt(s.slice(1),10) - 1; return idx(r,c); }
+const SETUPS = {
+  1:{ name:'传统开局', blue:[[0,0],[0,1],[0,2]], black:[[6,4],[6,5],[6,6]], given:[] },
+  2:{ name:'一行企鹅', blue:[[0,0],[1,1],[2,2]], black:[[4,4],[5,5],[6,6]], given:[] },
+  3:{ name:'捉迷藏', blue:[[3,0],[3,1],[3,2]], black:[[3,4],[3,5],[3,6]], given:[[3,3]] },
+  4:{ name:'小聚落', blue:[[2,2],[2,3],[3,2]], black:[[3,4],[4,3],[4,4]], given:[[3,3]] }
+};
+
+const idx = (r,c) => r*N + c;
+const rci = i => [Math.floor(i/N), i%N];
+const inB = (r,c) => r>=0 && r<N && c>=0 && c<N;
+
+let S = null;
+/* 联机状态（提前声明，供渲染函数引用） */
+const NET = { active:false, room:null, seat:null, gameSeat:0, capacity:2, isHost:false,
+              started:false, occupied:[], activeCount:0, aiCount:0, gameSeats:null };
+var netClient = null;
+var relayBusy = false, applyingSnap = false, bcastTimer = null, endShown = false;
+let MODE = 'pvp';
+let SETUP = 1;
+let WHALE = false;
+let LEVEL = 0;
+let AI_BUSY = false;
+let GID = 0;
+function later(fn, ms){
+  const g = GID;
+  setTimeout(() => { if(g === GID) fn(); }, ms);
+}
+
+/* ============ 小工具 ============ */
+function shuffle(a){
+  for(let i=a.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
+  return a;
+}
+function pengSvg(owner){
+  const body = owner === 0 ? '#2f7fd8' : '#2b3038';
+  const cheek = owner === 0 ? '#8fd0f7' : '#e25b61';
+  return `<svg viewBox="0 0 40 42" aria-hidden="true">
+    <ellipse cx="20" cy="39" rx="12" ry="2.6" fill="rgba(20,60,100,.16)"/>
+    <ellipse cx="20" cy="22" rx="13.5" ry="15.5" fill="${body}"/>
+    <ellipse cx="20" cy="26" rx="9.6" ry="11.2" fill="#ffffff"/>
+    <circle cx="15.4" cy="15.6" r="2.4" fill="#152e3d"/>
+    <circle cx="24.6" cy="15.6" r="2.4" fill="#152e3d"/>
+    <circle cx="16.2" cy="14.9" r=".8" fill="#fff"/>
+    <circle cx="25.4" cy="14.9" r=".8" fill="#fff"/>
+    <circle cx="11.6" cy="20.5" r="2.1" fill="${cheek}" opacity=".75"/>
+    <circle cx="28.4" cy="20.5" r="2.1" fill="${cheek}" opacity=".75"/>
+    <path d="M17 19.6 L23 19.6 L20 23.4 Z" fill="#f7a832"/>
+    <ellipse cx="13.8" cy="37.6" rx="4.1" ry="2.3" fill="#f7a832"/>
+    <ellipse cx="26.2" cy="37.6" rx="4.1" ry="2.3" fill="#f7a832"/>
+  </svg>`;
+}
+function log(text, cls){
+  const box = document.getElementById('log');
+  const d = document.createElement('div');
+  d.className = 'li' + (cls ? ' ' + cls : '');
+  d.innerHTML = text;
+  box.prepend(d);
+  while(box.children.length > 60) box.removeChild(box.lastChild);
+}
+let toastTimer = null;
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove('on'), 1800);
+}
+function $p(id){ return document.getElementById(id); }
+
+/* ============ 规则计算 ============ */
+function gridAt(cell){ return S.grid[cell]; }
+function pengAt(cell){
+  return S.pengs.find(p => p.alive && p.cell === cell) || null;
+}
+function whaleCells(){
+  if(S.whale === null || S.whale === undefined) return [];
+  const [r,c] = rci(S.whale);
+  return [[r,c-1],[r,c],[r,c+1]].filter(([rr,cc]) => inB(rr,cc)).map(([rr,cc]) => idx(rr,cc));
+}
+function isEmptyCell(cell){
+  if(whaleCells().includes(cell)) return false;
+  return S.grid[cell] === null && !pengAt(cell);
+}
+function findWhaleStart(){
+  const cands = [];
+  for(let r=0;r<N;r++) for(let c=1;c<N-1;c++) cands.push([Math.abs(r-3)+Math.abs(c-3), idx(r,c)]);
+  cands.sort((a,b) => a[0] - b[0]);
+  for(const [,cell] of cands){
+    const [r,c] = rci(cell);
+    const cells = [idx(r,c-1), cell, idx(r,c+1)];
+    if(cells.every(x => S.grid[x] === null && !S.pengs.some(p => p.alive && p.cell === x))) return cell;
+  }
+  return null;
+}
+function moveWhale(dr, dc){
+  if(S.whale === null || S.whale === undefined) return;
+  const [r,c] = rci(S.whale);
+  const nr = r + dr, nc = c + dc;
+  if(!inB(nr,nc)) return;
+  if(nc - 1 < 0 || nc + 1 >= N) return;   // 横排 3 格放不下就不动
+  const oldCells = whaleCells();
+  S.whale = idx(nr,nc);
+  const entered = whaleCells().filter(x => !oldCells.includes(x));
+  entered.forEach(cell => {
+    const victim = S.pengs.find(p => p.alive && p.cell === cell);
+    if(victim){
+      const el = pengEl(victim.id);
+      if(el) setTimeout(() => el.classList.add('off'), 160);
+      victim.alive = false;
+      victim.cell = null;
+      log(`🐋 鲸鱼撞飞了 ${whoName(victim.owner)} 在 ${cellName(cell)} 的企鹅`, 'hi');
+    } else if(S.grid[cell] !== null){
+      S.grid[cell] = null;
+      log(`🐋 鲸鱼撞碎了 ${cellName(cell)} 的冰山`, 'hi');
+    }
+  });
+}
+function slideResult(p, dr, dc){
+  let [r,c] = rci(p.cell);
+  const start = p.cell;
+  for(;;){
+    const nr = r + dr, nc = c + dc;
+    if(!inB(nr,nc)) return { type:'off', path:[], dest:-1 };
+    const cell = idx(nr,nc);
+    if(!isEmptyCell(cell)) break;
+    r = nr; c = nc;
+  }
+  if(idx(r,c) === start) return { type:'blocked' };
+  return { type:'move', dest: idx(r,c), dir:[dr,dc] };
+}
+function movesOf(p){
+  const out = [];
+  for(const [dr,dc,name] of DIRS){
+    const res = slideResult(p, dr, dc);
+    if(res.type === 'blocked') continue;
+    out.push({ dr, dc, name, ...res });
+  }
+  return out;
+}
+function canSlide(p){ return movesOf(p).length > 0; }
+function mobility(owner){
+  return S.pengs.filter(p => p.owner === owner && p.alive && !p.frozen && canSlide(p)).length;
+}
+
+/* ============ 新开一局 ============ */
+function newGame(){
+  GID++;
+  if(MODE === 'solo'){ newSolo(); return; }
+  const cfg = SETUPS[SETUP];
+  const all = [];
+  ['r','y','b'].forEach(c => { for(let i=0;i<12;i++) all.push(c); });
+  S = {
+    grid: Array(N*N).fill(null),
+    pengs: [],
+    pool: shuffle(all),
+    hands: [[],[]],
+    cur: 0,
+    step: 'ice',
+    selPeng: null,
+    selTile: null,
+    effect: null,
+    over: false,
+    acted: false,
+    turnNo: 1,
+    history: [],
+    whale: null,
+    lastMove: null
+  };
+  cfg.given.forEach(([r,c]) => { S.grid[idx(r,c)] = 'start'; });
+  cfg.blue.forEach(([r,c],i) => S.pengs.push({ id:'B'+i, owner:0, cell:idx(r,c), alive:true, frozen:false }));
+  cfg.black.forEach(([r,c],i) => S.pengs.push({ id:'K'+i, owner:1, cell:idx(r,c), alive:true, frozen:false }));
+  for(let t=0;t<3;t++){ S.hands[0].push(S.pool.pop()); S.hands[1].push(S.pool.pop()); }
+  if(WHALE) S.whale = findWhaleStart();
+
+  $p('log').innerHTML = '';
+  log(`开局：<b>${cfg.name}</b> · ${MODE === 'pve' ? '人机对战' : '双人对战'}${S.whale !== null ? ' · 鲸鱼变体' : ''}`, 'hi');
+  if(S.whale !== null) log(`鲸鱼「撞撞」横占 ${cellName(S.whale - 1)} ~ ${cellName(S.whale + 1)} 三格，会跟随企鹅滑行方向移动 1 格，撞飞路上的企鹅与冰山。`);
+  log('双方各自抽取 3 块冰山，蓝企鹅先手。');
+  buildPenguinEls();
+  render();
+  startTurn();
+}
+
+/* ============ 单人闯关 ============ */
+function newSolo(){
+  const lv = LEVELS[LEVEL];
+  S = {
+    grid: Array(N*N).fill(null),
+    pengs: [{ id:'B0', owner:0, cell:cellByName(lv.start), alive:true, frozen:false }],
+    pool: [],
+    hands: [Array(lv.supply).fill('plain'), []],
+    cur: 0,
+    step: 'ice',
+    selPeng: null,
+    selTile: null,
+    effect: null,
+    over: false,
+    acted: false,
+    turnNo: 1,
+    history: [],
+    solo: true,
+    level: LEVEL,
+    home: cellByName(lv.home),
+    fish: lv.fish.map(cellByName),
+    caught: lv.fish.map(() => false),
+    moveLimit: lv.limit,
+    moves: 0,
+    whale: null
+  };
+  lv.gifted.forEach(cell => { S.grid[cellByName(cell)] = 'start'; });
+  closeModal();
+  $p('log').innerHTML = '';
+  log(`单人关卡 <b>${lv.id}</b>：在 ${lv.limit} 步内收集所有鱼并回家`, 'hi');
+  log(`可用冰山 ${lv.supply} 块${lv.fish.length ? '，捕鱼处 ' + lv.fish.join(' / ') : ''}，家 ${lv.home}`);
+  buildPenguinEls();
+  render();
+  startSoloTurn();
+}
+function startSoloTurn(){
+  S.step = S.hands[0].length ? 'ice' : 'slide';
+  S.selPeng = null;
+  S.selTile = null;
+  S.effect = null;
+  S.acted = false;
+  pushHistory();
+  render();
+  if(!S.over && S.step === 'slide') log('可用冰山已用完，直接滑行。');
+}
+function soloAfterSlide(){
+  const p = S.pengs[0];
+  if(!p.alive || p.cell === null){
+    soloFail('企鹅滑出了冰面，掉进海里');
+    return;
+  }
+  const fi = S.fish.indexOf(p.cell);
+  if(fi >= 0 && !S.caught[fi]){
+    S.caught[fi] = true;
+    log(`🐟 在 ${cellName(p.cell)} 收到一条鱼（${S.caught.filter(Boolean).length}/${S.fish.length}）`, 'hi');
+  }
+  S.moves++;
+  render();
+  const allFish = S.caught.every(Boolean);
+  if(allFish && p.cell === S.home){
+    soloWin();
+    return;
+  }
+  if(S.moves >= S.moveLimit){
+    soloFail(`已经用完 ${S.moveLimit} 步，还没把鱼收齐并回家`);
+    return;
+  }
+  startSoloTurn();
+}
+function soloWin(){
+  S.over = true;
+  log(`🎉 通关！用 ${S.moves} 步完成 ${LEVELS[LEVEL].id}`, 'win');
+  render();
+  const last = LEVEL >= LEVELS.length - 1;
+  openModal(`
+    <h3>通关！${LEVELS[LEVEL].id}</h3>
+    <p>你在 ${S.moves} 步内收集了所有鱼并让企鹅停在企鹅家（最佳 ${S.moveLimit} 步）。</p>
+    <div class="optGrid one">
+      <button class="opt" data-act="${last ? 'soloFirst' : 'soloNext'}">${last ? '回到第一关' : '下一关'}</button>
+      <button class="opt" data-act="soloRetry">再玩这一关</button>
+    </div>`);
+}
+function soloFail(reason){
+  S.over = true;
+  S.winText = reason;
+  log(`❌ 挑战失败：${reason}`, 'hi');
+  render();
+  openModal(`
+    <h3>挑战失败</h3>
+    <p>${reason}。再试一次吧。</p>
+    <div class="optGrid one">
+      <button class="opt" data-act="soloUndo">悔棋一步</button>
+      <button class="opt" data-act="soloRetry">重玩这一关</button>
+      <button class="opt" data-act="soloPick">换一关</button>
+    </div>`);
+}
+
+/* ============ 渲染 ============ */
+function buildCells(){
+  const cells = $p('cells');
+  cells.innerHTML = '';
+  for(let i=0;i<N*N;i++){
+    const d = document.createElement('div');
+    const [r,c] = rci(i);
+    d.className = 'cell' + ((r+c) % 2 ? ' alt' : '');
+    d.dataset.cell = i;
+    cells.appendChild(d);
+  }
+  const top = $p('colLabels');
+  top.innerHTML = Array.from({length:N},(_,i)=>`<span>${i+1}</span>`).join('');
+  const side = $p('rowLabels');
+  side.innerHTML = ROWS.split('').map(x=>`<span>${x}</span>`).join('');
+}
+function buildPenguinEls(){
+  const layer = $p('pengLayer');
+  layer.innerHTML = '';
+  S.pengs.forEach(p => {
+    const d = document.createElement('div');
+    d.className = 'peng';
+    d.dataset.peng = p.id;
+    d.innerHTML = pengSvg(p.owner);
+    layer.appendChild(d);
+  });
+  positionPenguins(false);
+}
+function pengEl(id){ return document.querySelector(`.peng[data-peng="${id}"]`); }
+function renderWhale(){
+  const layer = $p('pengLayer');
+  let el = layer.querySelector('.whale');
+  if(S.whale === null || S.whale === undefined){
+    if(el) el.remove();
+    return;
+  }
+  if(!el){
+    el = document.createElement('div');
+    el.className = 'whale';
+    el.innerHTML = WHALE_SVG;
+    layer.appendChild(el);
+  }
+  const [r,c] = rci(S.whale);
+  // 元素宽 3 格，translate 的百分比以自身宽度为基准：横向 1 格 = 100/3 %
+  el.style.transform = `translate(${(c - 1) * 100 / 3}%, ${r * 100}%)`;
+}
+function positionPenguins(animate = true){
+  S.pengs.forEach(p => {
+    const el = pengEl(p.id);
+    if(!el) return;
+    if(!p.alive || p.cell === null){ el.classList.add('off'); return; }
+    const [r,c] = rci(p.cell);
+    if(!animate) el.style.transition = 'none';
+    el.style.transform = `translate(${c*100}%, ${r*100}%)`;
+    if(!animate) setTimeout(()=>{ el.style.transition = ''; }, 30);
+  });
+}
+function render(){
+  renderBoards();
+  renderPanels();
+  renderStatus();
+}
+function renderBoards(){
+  const cells = $p('cells').children;
+  const placeMode = humanTurn() && S.step === 'ice' && S.selTile !== null && !S.effect;
+  const jumpPeng = S.effect && S.effect.type === 'jump' ? S.effect.pid : null;
+  for(let i=0;i<cells.length;i++){
+    const el = cells[i];
+    const g = S.grid[i];
+    el.className = 'cell' + ((rci(i)[0] + rci(i)[1]) % 2 ? ' alt' : '');
+    el.innerHTML = g ? `<div class="tile ${g === 'start' ? 'plain' : g}"></div>` : '';
+    if(S.solo){
+      const fi = S.fish.indexOf(i);
+      if(fi >= 0) el.innerHTML += (S.caught[fi] ? MARK_FISH_OK : MARK_FISH);
+      if(S.home === i) el.innerHTML += MARK_HOME;
+    }
+    if(placeMode && isEmptyCell(i)) el.classList.add('placeable');
+    if(S.pengs.some(p => p.alive && p.cell === i && p.frozen)) el.classList.add('iced');
+    if(jumpPeng){
+      const p = S.pengs.find(x => x.id === jumpPeng);
+      const [r,c] = rci(p.cell), [tr,tc] = rci(i);
+      if(Math.abs(r-tr) + Math.abs(c-tc) === 1 && isEmptyCell(i)) el.classList.add('target');
+    }
+  }
+  const sel = S.selPeng ? S.pengs.find(p => p.id === S.selPeng) : null;
+  if(sel){
+    for(const mv of movesOf(sel)){
+      if(mv.dest >= 0) cells[mv.dest].classList.add('target');
+    }
+  }
+  positionPenguins();
+  renderWhale();
+  S.pengs.forEach(p => {
+    const el = pengEl(p.id);
+    if(!el) return;
+    el.className = 'peng' + (p.alive && p.cell !== null ? '' : ' off');
+    if(!p.alive || p.cell === null) return;
+    const canPick = humanTurn() && S.step === 'slide' && !S.effect && p.owner === S.cur && !p.frozen && canSlide(p);
+    if(canPick) el.classList.add('selectable');
+    if(S.effect && S.effect.type === 'blue' && S.effect.cands.includes(p.id)) el.classList.add('freezable');
+    if(S.selPeng === p.id) el.classList.add('selected');
+    if(p.frozen) el.classList.add('chilled');
+  });
+}
+function renderPanels(){
+  [0,1].forEach(o => {
+    if(S.solo && o === 1) return;
+    const el = $p(o === 0 ? 'panelBlue' : 'panelBlack');
+    const isTurn = !S.over && S.cur === o;
+    const name = S.solo ? '蓝企鹅' : (o === 0 ? '蓝企鹅' : '黑企鹅');
+    const tag = MODE === 'pve' ? (o === 0 ? '你' : '电脑') : (o === 0 ? '先手' : '后手');
+    const ico = S.pengs.filter(p => p.owner === o).map(p =>
+      `<i class="${p.alive && p.cell !== null ? 'alive' : ''} ${p.frozen ? 'frozen' : ''}">${pengSvg(o)}</i>`).join('');
+    const hand = S.hands[o].length
+      ? S.hands[o].map((c,i) => {
+          const reveal = NET.active ? (o === myOwner()) : (o === S.cur);
+          const clickable = isTurn && S.step === 'ice' && humanTurn() && !S.effect;
+          if(!reveal){
+            return `<button class="tileBtn face" disabled style="cursor:default"><i>?</i></button>`;
+          }
+          return `<button class="tileBtn ${c} ${S.selTile === i && isTurn ? 'sel' : ''}" data-hand="${o}" data-i="${i}" ${clickable ? '' : 'disabled style="opacity:.55;cursor:default"'}>
+            <i>${c === 'r' ? '力' : c === 'y' ? '跳' : c === 'b' ? '冻' : '冰'}</i></button>`;
+        }).join('')
+      : '<span class="emptyHand">面前没有冰山</span>';
+    el.className = 'player' + (isTurn ? ' active' : '');
+    el.innerHTML = `
+      <div class="pHead">
+        <span class="dot" style="background:${o === 0 ? '#2f7fd8' : '#2b3038'}"></span>
+        <span class="pName">${name}</span>
+        <span class="pTag ${o === 0 && MODE === 'pve' ? 'you' : ''}">${S.solo ? '你' : tag}${isTurn ? ' · 行动中' : ''}</span>
+      </div>
+      <div class="pPeng">${ico}</div>
+      <div class="handLabel"><span>面前冰山</span><span>${S.hands[o].length}/3</span></div>
+      <div class="hand">${hand}</div>`;
+  });
+  if(S.solo) renderSoloPanel();
+}
+function renderSoloPanel(){
+  const lv = LEVELS[S.level];
+  const el = $p('panelBlack');
+  el.className = 'player';
+  const caught = S.caught.filter(Boolean).length;
+  const left = S.moveLimit - S.moves;
+  el.innerHTML = `
+    <div class="pHead">
+      <span class="dot" style="background:#4aa8e0"></span>
+      <span class="pName">关卡 ${lv.id}</span>
+      <span class="pTag">单人</span>
+    </div>
+    <div class="rules" style="font-size:11.5px;line-height:1.6;color:#5b8cb4;margin-bottom:6px">
+      收集全部 <b>${S.fish.length}</b> 处鱼，再停在 <b>${lv.home}</b> 的企鹅家
+    </div>
+    <div class="handLabel"><span>剩余步数</span><span>${left}/${S.moveLimit}</span></div>
+    <div class="handLabel"><span>已收鱼</span><span>${caught}/${S.fish.length}</span></div>
+    <div class="handLabel"><span>可用冰山</span><span>${S.hands[0].length}</span></div>
+    <div class="btns" style="margin-top:10px;gap:6px">
+      <button class="btn ghost" data-act="prevLv" ${S.level === 0 ? 'disabled' : ''}>上一关</button>
+      <button class="btn ghost" data-act="nextLv" ${S.level >= LEVELS.length - 1 ? 'disabled' : ''}>下一关</button>
+    </div>`;
+}
+function renderStatus(){
+  if(S.solo) return renderSoloStatus();
+  const who = S.cur === 0 ? '蓝企鹅' : '黑企鹅';
+  const stepTxt = S.effect ? '冰山效果结算中' : (S.step === 'ice' ? '① 冰山阶段' : '② 滑行阶段');
+  let hint = '';
+  if(S.over) hint = S.winText || '本局结束';
+  else if(!humanTurn()) hint = NET.active ? '等待对方行动…' : '电脑思考中…';
+  else if(S.effect) hint = S.effect.hint || '';
+  else if(S.step === 'ice'){
+    hint = S.selTile === null ? '点面前一块冰山，再点冰面空格放下；或直接点「抽取冰山」补到 3 块' : '点冰面上的空格放下这块冰山';
+  } else {
+    hint = S.selPeng ? '点绿色格子朝该方向滑行' : '点自己的企鹅选择滑行';
+  }
+  $p('status').innerHTML = `<span class="stepPill">${stepTxt}</span><span>轮 <b>${who}</b>：${hint}</span>`;
+  $p('btnDraw').style.display = '';
+  $p('btnDraw').disabled = S.over || !humanTurn() || !!S.effect || S.step !== 'ice' || S.hands[S.cur].length >= 3;
+  $p('btnUndo').disabled = S.over || !humanTurn() || !!S.effect || findUndoIndex() < 0;
+  $p('btnUndo').title = MODE === 'pvp' ? '撤回上一步（若会撤销对手的应手，需要对手同意）' : '撤回上一步';
+  const bx = $p('btnSkip');
+  bx.style.display = S.effect || (S.selPeng && S.step === 'slide' && humanTurn()) ? '' : 'none';
+  bx.textContent = S.effect ? '跳过效果' : '取消选择';
+}
+function renderSoloStatus(){
+  const stepTxt = S.over ? '本关结束' : (S.step === 'ice' ? '① 冰山阶段' : '② 滑行阶段');
+  let hint;
+  if(S.over) hint = S.winText || '本关结束';
+  else if(S.step === 'ice'){
+    hint = S.selTile === null
+      ? `先在左侧选中一块冰山（还剩 ${S.hands[0].length} 块），再点冰面空位放下`
+      : '点冰面上的空位放下这块冰山';
+  } else {
+    hint = S.selPeng ? '点绿色格子朝该方向滑行' : '点企鹅，再点同排或同列的方向滑行';
+  }
+  $p('status').innerHTML = `<span class="stepPill">${stepTxt}</span><span>${hint}</span>`;
+  $p('btnDraw').style.display = 'none';
+  $p('btnUndo').disabled = S.over || !!S.effect || findUndoIndex() < 0;
+  $p('btnUndo').title = '撤回上一步';
+  const bx = $p('btnSkip');
+  bx.style.display = (S.selPeng && S.step === 'slide' && !S.over) ? '' : 'none';
+  bx.textContent = '取消选择';
+}
+/* ============ 回合流程 ============ */
+function whoName(o){ return o === 0 ? '蓝企鹅' : '黑企鹅'; }
+function cellName(cell){ const [r,c] = rci(cell); return ROWS[r] + (c+1); }
+function startTurn(){
+  S.step = 'ice';
+  S.selPeng = null;
+  S.selTile = null;
+  S.effect = null;
+  S.acted = false;
+  pushHistory();
+  closeModal();
+  render();
+  if(S.over) return;
+  if(mobility(S.cur) === 0){
+    endGame(1 - S.cur, `${whoName(S.cur)}一只企鹅都无法滑行`);
+    return;
+  }
+  const frozenN = S.pengs.filter(p => p.owner === S.cur && p.alive && p.frozen).length;
+  if(frozenN) render();
+  if(MODE === 'pve' && S.cur === 1){
+    AI_BUSY = true;
+    later(() => { AI_BUSY = false; aiTurn(); }, 650);
+  }
+}
+function endTurn(){
+  S.pengs.forEach(p => { if(p.owner === S.cur) p.frozen = false; });
+  S.cur = 1 - S.cur;
+  S.turnNo++;
+  startTurn();
+}
+
+/* ============ 悔棋 ============ */
+function pushHistory(){
+  S.history.push({
+    grid: S.grid.slice(),
+    pengs: S.pengs.map(p => ({ ...p })),
+    hands: [S.hands[0].slice(), S.hands[1].slice()],
+    pool: S.pool.slice(),
+    cur: S.cur,
+    turn: S.turnNo,
+    whale: S.whale,
+    caught: S.solo ? S.caught.slice() : null,
+    moves: S.solo ? S.moves : 0
+  });
+  if(S.history.length > 60) S.history.shift();
+}
+function findUndoIndex(){
+  // 已行动 → 退回本回合开始；尚未行动 → 退回自己上一回合开始（会连带撤销对手的应手）
+  let i = S.acted ? S.history.length - 1 : S.history.length - 2;
+  for(; i >= 0; i--) if(S.history[i].cur === S.cur) return i;
+  return -1;
+}
+function requestUndo(){
+  if(S.over || !humanTurn() || S.effect) return;
+  const i = findUndoIndex();
+  if(i < 0){ toast('已经退无可退了'); return; }
+  const wipesFoe = !S.acted;
+  if(MODE === 'pvp' && wipesFoe){
+    // 双人对战：会撤销对手的应手，需要对手确认
+    openModal(`
+      <h3>悔棋请求</h3>
+      <p>${whoName(S.cur)} 想悔棋，这会连同刚刚那一回合一起撤销。<br>请对手确认是否同意。</p>
+      <div class="modalFoot">
+        <button class="btn ghost" data-act="denyUndo">不同意</button>
+        <button class="btn primary" data-act="allowUndo">同意悔棋</button>
+      </div>`);
+    return;
+  }
+  doUndo(i);
+}
+function doUndo(i){
+  const snap = S.history[i];
+  if(!snap) return;
+  GID++;
+  AI_BUSY = false;
+  S.grid = snap.grid.slice();
+  S.pengs = snap.pengs.map(p => ({ ...p }));
+  S.hands = [snap.hands[0].slice(), snap.hands[1].slice()];
+  S.pool = snap.pool.slice();
+  S.cur = snap.cur;
+  S.turnNo = snap.turn;
+  S.step = 'ice';
+  S.selPeng = null;
+  S.selTile = null;
+  S.effect = null;
+  S.acted = false;
+  S.over = false;
+  S.winText = '';
+  if(snap.whale !== undefined) S.whale = snap.whale;
+  if(S.solo){
+    S.caught = snap.caught.slice();
+    S.moves = snap.moves;
+    S.step = S.hands[0].length ? 'ice' : 'slide';
+  }
+  S.history.length = i + 1;
+  closeModal();
+  log(`↩️ ${S.solo ? '你' : whoName(S.cur)} 悔棋，回到第 ${snap.turn} 步开始`, 'hi');
+  render();
+}
+function endGame(winner, reason){
+  S.over = true;
+  S.selPeng = null;
+  S.effect = null;
+  closeModal();
+  S.winText = `${whoName(winner)} 获胜！${reason ? '（' + reason + '）' : ''}`;
+  log(`🏁 ${S.winText}`, 'win');
+  render();
+  openModal(`
+    <h3>${winner === 0 ? '蓝企鹅' : '黑企鹅'} 获胜！</h3>
+    <p>${reason}，对手已无路可滑。</p>
+    <div class="optGrid one">
+      <button class="opt" data-act="restart">再来一局（同样设置）</button>
+      <button class="opt" data-act="setup">换一个开局设置</button>
+    </div>`);
+}
+
+/* ============ 冰山阶段 ============ */
+function drawTiles(){
+  if(S.solo) return;
+  if(S.over || !humanTurn() || S.effect || S.step !== 'ice') return;
+  const h = S.hands[S.cur];
+  if(h.length >= 3) return;
+  let n = 0;
+  while(h.length < 3 && S.pool.length){ h.push(S.pool.pop()); n++; }
+  log(`${whoName(S.cur)} 抽取了 ${n} 块冰山，面前补至 ${h.length} 块。`);
+  S.acted = true;
+  S.step = 'slide';
+  S.selTile = null;
+  render();
+  if(MODE === 'pve' && S.cur === 1) aiSlidePhase();
+}
+function placeTile(cell){
+  const color = S.hands[S.cur][S.selTile];
+  const owner = S.cur;
+  S.hands[owner].splice(S.selTile, 1);
+  S.grid[cell] = color;
+  S.selTile = null;
+  S.selPeng = null;
+  S.acted = true;
+  S.step = 'slide';
+  log(`${S.solo ? '你' : whoName(owner)} 在 <b>${cellName(cell)}</b> 放置${color === 'plain' ? '普通冰山' : COLOR_NAME[color]}`);
+  const [r,c] = rci(cell);
+  const round = [[-1,0],[1,0],[0,-1],[0,1]]
+    .map(([dr,dc]) => [r+dr, c+dc])
+    .filter(([rr,cc]) => inB(rr,cc))
+    .map(([rr,cc]) => S.grid[idx(rr,cc)]);
+  const triggered = color !== 'plain' && round.includes(color);
+  render();
+  if(triggered){
+    log(`⚡ 与同色冰山十字相邻，触发${COLOR_NAME[color]}效果`, 'hi');
+    later(() => resolveEffect(color, owner), 280);
+  }
+}
+
+/* ============ 进阶冰山效果 ============ */
+function resolveEffect(color, owner){
+  const foe = 1 - owner;
+  if(color === 'r'){
+    if(!S.hands[foe].length){
+      log('对手面前没有冰山，力力冰山效果无效。');
+      return;
+    }
+    S.effect = { type:'red', hint:'选择移除对手面前的一块冰山' };
+    render();
+    const opts = S.hands[foe].map((t,i) =>
+      `<button class="opt" data-red="${i}"><span class="sw" style="background:linear-gradient(160deg,#e4f1fb,#bcd8ec)"></span>对手第 ${i+1} 块冰山</button>`).join('');
+    openModal(`<h3>力力冰山 · 红色效果</h3>
+      <p>${whoName(owner)} 可以移除对手面前的一块冰山。</p>
+      <div class="optGrid">${opts}</div>
+      <div class="modalFoot"><button class="btn ghost" data-act="skipEffect">不执行</button></div>`);
+    return;
+  }
+  if(color === 'y'){
+    const list = S.pengs.filter(p => p.owner === owner && p.alive && !p.frozen && jumpTargets(p).length);
+    if(!list.length){
+      log('没有可以跳格的企鹅，跳跳冰山效果无效。');
+      return;
+    }
+    S.effect = { type:'yellow', hint:'选择要挪动一格的企鹅' };
+    render();
+    const opts = list.map(p =>
+      `<button class="opt" data-yellow="${p.id}"><span class="sw" style="background:linear-gradient(160deg,#ffd679,#e5a91f)"></span>${cellName(p.cell)} 的企鹅</button>`).join('');
+    openModal(`<h3>跳跳冰山 · 黄色效果</h3>
+      <p>${whoName(owner)} 可以让一只企鹅朝十字方向挪动一格。</p>
+      <div class="optGrid">${opts}</div>
+      <div class="modalFoot"><button class="btn ghost" data-act="skipEffect">不执行</button></div>`);
+    return;
+  }
+  // 蓝色：冻冻冰山
+  const slidable = S.pengs.filter(p => p.owner === foe && p.alive && !p.frozen && canSlide(p));
+  const list = S.pengs.filter(p => p.owner === foe && p.alive && !p.frozen &&
+    !(slidable.length <= 1 && slidable.includes(p)));
+  if(!list.length){
+    log('对手只剩唯一可滑行的企鹅，不能冻结，冻冻冰山效果无效。');
+    return;
+  }
+  S.effect = { type:'blue', cands:list.map(p => p.id), hint:'直接点版图上闪光的对手企鹅，放下冰屋' };
+  log(`冻冻冰山生效：请在版图上点一只对手企鹅放置冰屋（不能困住对手最后一只可滑行的企鹅）`, 'hi');
+  render();
+}
+function jumpTargets(p){
+  const [r,c] = rci(p.cell);
+  return [[-1,0],[1,0],[0,-1],[0,1]]
+    .map(([dr,dc]) => [r+dr, c+dc])
+    .filter(([rr,cc]) => inB(rr,cc) && isEmptyCell(idx(rr,cc)))
+    .map(([rr,cc]) => idx(rr,cc));
+}
+function applyRed(handIndex){
+  const foe = 1 - S.cur;
+  const t = S.hands[foe][handIndex];
+  S.hands[foe].splice(handIndex, 1);
+  log(`力力冰山生效：对手失去一块${COLOR_NAME[t]}`);
+  closeEffect();
+}
+function applyBlue(pengId){
+  const p = S.pengs.find(x => x.id === pengId);
+  p.frozen = true;
+  log(`冻冻冰山生效：${cellName(p.cell)} 的企鹅被冰屋困住（下一回合不能滑行）`);
+  closeEffect();
+}
+function applyYellow(pengId){
+  S.effect = { type:'jump', pid:pengId, hint:'点四邻的空格，把企鹅挪过去' };
+  closeModal();
+  render();
+}
+function doJump(cell){
+  const p = S.pengs.find(x => x.id === S.effect.pid);
+  const from = cellName(p.cell);
+  p.cell = cell;
+  log(`跳跳冰山生效：企鹅从 ${from} 挪到 ${cellName(cell)}`);
+  closeEffect();
+}
+function closeEffect(){
+  S.effect = null;
+  closeModal();
+  render();
+}
+
+/* ============ 滑行阶段 ============ */
+function selectPeng(id){
+  const p = S.pengs.find(x => x.id === id);
+  if(!p || p.owner !== S.cur) return;
+  if(p.frozen){ toast('这只企鹅被冰屋困住了，本回合不能滑行'); return; }
+  if(!canSlide(p)){ toast('这只企鹅四边都被挡住，无法滑行'); return; }
+  S.selPeng = id;
+  render();
+}
+function doSlide(p, dr, dc){
+  const res = slideResult(p, dr, dc);
+  if(res.type === 'blocked') return;
+  const owner = p.owner;
+  const from = cellName(p.cell);
+  S.selPeng = null;
+  if(res.type === 'off'){
+    const el = pengEl(p.id);
+    const [r,c] = rci(p.cell);
+    el.style.transform = `translate(${(c+dc)*100}%, ${(r+dr)*100}%)`;
+    p.cell = null;
+    p.alive = false;
+    log(`${whoName(owner)} 的企鹅从 <b>${from}</b> 滑出棋盘，离开本局。`);
+    render();
+    setTimeout(() => { const e2 = pengEl(p.id); if(e2) e2.classList.add('off'); }, 200);
+  } else {
+    p.cell = res.dest;
+    log(`${whoName(owner)} 的企鹅从 <b>${from}</b> 滑到 <b>${cellName(res.dest)}</b>`);
+    render();
+  }
+  render();
+  later(() => {
+    if(S.over) return;
+    if(S.solo){ soloAfterSlide(); return; }
+    if(S.whale !== null) moveWhale(dr, dc);
+    render();
+    endTurn();
+  }, 440);
+}
+
+/* ============ 弹窗 ============ */
+function openModal(html){
+  $p('modalCard').innerHTML = html;
+  $p('modal').classList.remove('hidden');
+}
+function closeModal(){ $p('modal').classList.add('hidden'); }
+/* ============ 电脑对手 ============ */
+function evaluateState(){
+  const my = mobility(1), op = mobility(0);
+  return my * 2.2 - op * 3.4 + (op === 0 ? 600 : 0) - (my === 0 ? 600 : 0);
+}
+function evalPlacement(color, cell){
+  S.grid[cell] = color;
+  const sc = evaluateState();
+  S.grid[cell] = null;
+  return sc;
+}
+function evalSlide(p, mv){
+  const old = p.cell;
+  if(mv.type === 'off'){ p.cell = null; p.alive = false; }
+  else p.cell = mv.dest;
+  let sc = evaluateState();
+  if(mv.type === 'off') sc -= 70;
+  p.cell = old;
+  p.alive = true;
+  return sc;
+}
+function sameColorAround(cell, color){
+  const [r,c] = rci(cell);
+  return [[-1,0],[1,0],[0,-1],[0,1]].some(([dr,dc]) => {
+    const rr = r + dr, cc = c + dc;
+    return inB(rr,cc) && S.grid[idx(rr,cc)] === color;
+  });
+}
+function aiTurn(){
+  if(S.over || S.cur !== 1) return;
+  const hand = S.hands[1];
+  const base = evaluateState();
+  let best = null;
+  for(let hi=0; hi<hand.length; hi++){
+    for(let cell=0; cell<N*N; cell++){
+      if(!isEmptyCell(cell)) continue;
+      const color = hand[hi];
+      let sc = evalPlacement(color, cell);
+      if(sameColorAround(cell, color)) sc += color === 'b' ? 26 : color === 'y' ? 10 : 5;
+      if(!best || sc > best.sc) best = { sc, cell, hi, color };
+    }
+  }
+  const canDraw = hand.length < 3 && S.pool.length > 0;
+  if(!best || (canDraw && best.sc - base < 2)) { aiDraw(); return; }
+  aiPlace(best);
+}
+function aiDraw(){
+  const h = S.hands[1];
+  let n = 0;
+  while(h.length < 3 && S.pool.length){ h.push(S.pool.pop()); n++; }
+  log(`黑企鹅 抽取了 ${n} 块冰山，面前补至 ${h.length} 块。`);
+  S.acted = true;
+  S.step = 'slide';
+  render();
+  later(aiSlidePhase, 460);
+}
+function aiPlace(b){
+  const color = S.hands[1][b.hi];
+  S.hands[1].splice(b.hi, 1);
+  S.grid[b.cell] = color;
+  S.acted = true;
+  S.step = 'slide';
+  S.selTile = null;
+  log(`黑企鹅 在 <b>${cellName(b.cell)}</b> 放置${COLOR_NAME[color]}`);
+  const triggered = sameColorAround(b.cell, color);
+  render();
+  if(triggered){
+    log(`⚡ 与同色冰山十字相邻，触发${COLOR_NAME[color]}效果`, 'hi');
+    later(() => aiEffect(color), 380);
+  } else {
+    later(aiSlidePhase, 420);
+  }
+}
+function aiEffect(color){
+  if(color === 'r'){
+    const h = S.hands[0];
+    if(h.length){
+      const i = Math.floor(Math.random() * h.length);
+      const t = h[i];
+      h.splice(i, 1);
+      log(`力力冰山生效：蓝企鹅失去一块${COLOR_NAME[t]}`);
+    } else {
+      log('蓝企鹅面前没有冰山，力力冰山效果无效。');
+    }
+  } else if(color === 'y'){
+    let best = null;
+    for(const p of S.pengs){
+      if(p.owner !== 1 || !p.alive || p.frozen) continue;
+      for(const t of jumpTargets(p)){
+        const old = p.cell;
+        p.cell = t;
+        const sc = evaluateState();
+        p.cell = old;
+        if(!best || sc > best.sc) best = { sc, p, t };
+      }
+    }
+    if(best){
+      const from = cellName(best.p.cell);
+      best.p.cell = best.t;
+      log(`跳跳冰山生效：黑企鹅从 ${from} 挪到 ${cellName(best.t)}`);
+    } else {
+      log('没有可以跳格的企鹅，跳跳冰山效果无效。');
+    }
+  } else {
+    const slidable = S.pengs.filter(p => p.owner === 0 && p.alive && !p.frozen && canSlide(p));
+    const list = S.pengs.filter(p => p.owner === 0 && p.alive && !p.frozen &&
+      !(slidable.length <= 1 && slidable.includes(p)));
+    if(list.length){
+      let best = null;
+      for(const p of list){
+        p.frozen = true;
+        const sc = evaluateState();
+        p.frozen = false;
+        if(!best || sc > best.sc) best = { sc, p };
+      }
+      best.p.frozen = true;
+      log(`冻冻冰山生效：${cellName(best.p.cell)} 的蓝企鹅被冰屋困住（下一回合不能滑行）`);
+    } else {
+      log('蓝企鹅只剩唯一可滑行的企鹅，冻冻冰山效果无效。');
+    }
+  }
+  render();
+  later(aiSlidePhase, 460);
+}
+function aiSlidePhase(){
+  if(S.over || S.cur !== 1) return;
+  let best = null;
+  for(const p of S.pengs){
+    if(p.owner !== 1 || !p.alive || p.frozen) continue;
+    for(const mv of movesOf(p)){
+      const sc = evalSlide(p, mv);
+      if(!best || sc > best.sc) best = { sc, p, mv };
+    }
+  }
+  if(!best){ endTurn(); return; }
+  doSlide(best.p, best.mv.dr, best.mv.dc);
+}
+
+/* ============ 交互 ============ */
+function humanTurn(){
+  return !S.over && (MODE === 'pvp' || S.cur === 0);
+}
+function onPengClick(id){
+  if(S.over || !humanTurn()) return;
+  if(S.effect){
+    if(S.effect.type === 'blue'){
+      if(S.effect.cands.includes(id)) applyBlue(id);
+      else toast('这只企鹅不能被冻住（对手最后一只可滑行的企鹅不能被冻结）');
+    }
+    return;
+  }
+  if(S.step === 'ice'){ toast('先完成冰山阶段：放置一块冰山，或抽取冰山'); return; }
+  selectPeng(id);
+}
+function onCellClick(cell){
+  if(S.over || !humanTurn()) return;
+  if(S.effect){
+    if(S.effect.type === 'jump'){
+      const p = S.pengs.find(x => x.id === S.effect.pid);
+      if(jumpTargets(p).includes(cell)) doJump(cell);
+      else toast('请点这只企鹅上下左右的空格');
+    }
+    return;
+  }
+  if(S.step === 'ice'){
+    if(S.selTile === null){ toast('先在左侧点一块冰山选中它'); return; }
+    if(!isEmptyCell(cell)){ toast('这里已经有冰山或企鹅了'); return; }
+    placeTile(cell);
+    return;
+  }
+  if(!S.selPeng){ toast('先点一只自己的企鹅'); return; }
+  const p = S.pengs.find(x => x.id === S.selPeng);
+  const [pr,pc] = rci(p.cell), [tr,tc] = rci(cell);
+  if(pr === tr && pc !== tc) doSlide(p, 0, Math.sign(tc - pc));
+  else if(pc === tc && pr !== tr) doSlide(p, Math.sign(tr - pr), 0);
+  else toast('企鹅只能水平或竖直滑行');
+}
+function onHandClick(owner, i){
+  if(S.over || !humanTurn() || owner !== S.cur || S.effect) return;
+  if(S.step !== 'ice'){ toast('这回合的冰山阶段已经结束了'); return; }
+  S.selTile = (S.selTile === i) ? null : i;
+  render();
+}
+
+document.getElementById('board').addEventListener('click', e => {
+  const pd = e.target.closest('.peng');
+  if(pd){ onPengClick(pd.dataset.peng); return; }
+  const cd = e.target.closest('.cell');
+  if(cd) onCellClick(+cd.dataset.cell);
+});
+document.addEventListener('click', e => {
+  const hb = e.target.closest('[data-hand]');
+  if(hb){ if(hb.disabled) return; onHandClick(+hb.dataset.hand, +hb.dataset.i); return; }
+  const rb = e.target.closest('[data-red]');
+  if(rb){ applyRed(+rb.dataset.red); return; }
+  const yb = e.target.closest('[data-yellow]');
+  if(yb){ applyYellow(yb.dataset.yellow); return; }
+  const ab = e.target.closest('[data-act]');
+  if(ab){
+    const act = ab.dataset.act;
+    if(act === 'restart' || act === 'setup'){ closeModal(); newGame(); }
+    else if(act === 'skipEffect'){ closeEffect(); }
+    else if(act === 'allowUndo'){ doUndo(findUndoIndex()); }
+    else if(act === 'denyUndo'){ closeModal(); log('对手不同意悔棋，继续对局。'); render(); }
+    else if(act === 'soloRetry'){ closeModal(); newGame(); }
+    else if(act === 'soloNext'){ closeModal(); LEVEL = Math.min(LEVELS.length - 1, LEVEL + 1); newGame(); }
+    else if(act === 'soloFirst'){ closeModal(); LEVEL = 0; newGame(); }
+    else if(act === 'soloPick'){ closeModal(); LEVEL = (LEVEL + 1) % LEVELS.length; newGame(); }
+    else if(act === 'soloUndo'){ const i = findUndoIndex(); if(i >= 0) doUndo(i); }
+    else if(act === 'prevLv'){ LEVEL = Math.max(0, LEVEL - 1); newGame(); }
+    else if(act === 'nextLv'){ LEVEL = Math.min(LEVELS.length - 1, LEVEL + 1); newGame(); }
+    return;
+  }
+});
+$p('btnDraw').addEventListener('click', () => { if(humanTurn()) drawTiles(); });
+$p('btnUndo').addEventListener('click', () => requestUndo());
+$p('btnSkip').addEventListener('click', () => {
+  if(S.effect){ closeEffect(); return; }
+  if(S.selPeng){ S.selPeng = null; render(); }
+});
+$p('btnRestart').addEventListener('click', () => newGame());
+$p('btnWhale').addEventListener('click', () => {
+  WHALE = !WHALE;
+  $p('btnWhale').textContent = '鲸鱼变体：' + (WHALE ? '开' : '关');
+  $p('btnWhale').classList.toggle('on', WHALE);
+  if(MODE !== 'solo') newGame();
+});
+$p('modeSeg').addEventListener('click', e => {
+  const b = e.target.closest('[data-mode]');
+  if(!b) return;
+  MODE = b.dataset.mode;
+  [...$p('modeSeg').children].forEach(x => x.classList.toggle('on', x === b));
+  const solo = MODE === 'solo';
+  $p('setupSeg').style.display = solo ? 'none' : '';
+  $p('btnWhale').style.display = solo ? 'none' : '';
+  newGame();
+});
+$p('setupSeg').addEventListener('click', e => {
+  const b = e.target.closest('[data-setup]');
+  if(!b) return;
+  SETUP = +b.dataset.setup;
+  [...$p('setupSeg').children].forEach(x => x.classList.toggle('on', x === b));
+  newGame();
+});
+
+buildCells();
+newGame();
+
+/* ==================== 联机（房主权威，2 人） ==================== */
+/* NET / netClient 已在文件顶部声明 */
+
+function myOwner(){ return NET.active ? (NET.isHost ? 0 : 1) : -1; }
+function netSend(action){ if (netClient) netClient.sendAction(action); }
+
+/* ---- 替换入口：客人只发操作，不本地改局面 ---- */
+const _humanTurn = humanTurn;
+humanTurn = function(){
+  if(!NET.active) return _humanTurn();
+  if(!S || S.over) return false;
+  if(relayBusy) return true;                 // 房主回放客人操作
+  return S.cur === myOwner();
+};
+
+const _onCellClick = onCellClick;
+onCellClick = function(cell){
+  if(!NET.active || NET.isHost || relayBusy) return _onCellClick(cell);
+  if(!S || S.over) return;
+  if(S.effect){
+    if(S.effect.type === 'jump'){
+      const p = S.pengs.find(x => x.id === S.effect.pid);
+      if(p && jumpTargets(p).includes(cell)) netSend({ g:'jump', cell });
+      else toast('请点这只企鹅上下左右的空格');
+    }
+    return;
+  }
+  if(S.step === 'ice'){
+    if(S.selTile === null){ toast('先在左侧点一块冰山选中它'); return; }
+    if(!isEmptyCell(cell)){ toast('这里已经有冰山或企鹅了'); return; }
+    netSend({ g:'place', cell, idx:S.selTile });
+    S.selTile = null; render();
+    return;
+  }
+  if(!S.selPeng){ toast('先点一只自己的企鹅'); return; }
+  const p = S.pengs.find(x => x.id === S.selPeng);
+  const [pr,pc] = rci(p.cell), [tr,tc] = rci(cell);
+  let dr = 0, dc = 0;
+  if(pr === tr && pc !== tc) dc = Math.sign(tc - pc);
+  else if(pc === tc && pr !== tr) dr = Math.sign(tr - pr);
+  else { toast('企鹅只能水平或竖直滑行'); return; }
+  netSend({ g:'slide', id:p.id, dr, dc });
+  S.selPeng = null; render();
+};
+
+const _onPengClick = onPengClick;
+onPengClick = function(id){
+  if(!NET.active || NET.isHost || relayBusy) return _onPengClick(id);
+  if(!S || S.over) return;
+  if(S.effect){
+    if(S.effect.type === 'blue'){
+      if(S.effect.cands.includes(id)) netSend({ g:'blue', id });
+      else toast('这只企鹅不能被冻住（对手最后一只可滑行的企鹅不能被冻结）');
+    }
+    return;
+  }
+  if(S.step === 'ice'){ toast('先完成冰山阶段：放置一块冰山，或抽取冰山'); return; }
+  _onPengClick(id);   // 选中纯本地视觉
+};
+
+const _drawTiles = drawTiles;drawTiles = function(){
+  if(NET.active && !NET.isHost && !relayBusy) return netSend({ g:'draw' });
+  return _drawTiles();
+};
+const _applyRed = applyRed;
+applyRed = function(i){
+  if(NET.active && !NET.isHost && !relayBusy) return netSend({ g:'red', i });
+  return _applyRed(i);
+};
+const _applyYellow = applyYellow;
+applyYellow = function(id){
+  if(NET.active && !NET.isHost && !relayBusy) return netSend({ g:'yellow', id });
+  return _applyYellow(id);
+};
+const _doJump = doJump;
+doJump = function(cell){
+  if(NET.active && !NET.isHost && !relayBusy) return netSend({ g:'jump', cell });
+  return _doJump(cell);
+};
+const _closeEffect = closeEffect;
+closeEffect = function(){
+  if(NET.active && !NET.isHost && !relayBusy){ netSend({ g:'skipEffect' }); closeModal(); return; }
+  return _closeEffect();
+};
+const _requestUndo = requestUndo;
+requestUndo = function(){
+  if(NET.active){ toast('联机时暂不支持悔棋'); return; }
+  return _requestUndo();
+};
+/* 回合切换 / 结束：显式补一次同步，避免节流广播丢失 */
+const _endTurn = endTurn;
+endTurn = function(){ _endTurn(); scheduleBroadcast(); };
+const _startTurn = startTurn;
+startTurn = function(){ _startTurn(); scheduleBroadcast(); };
+const _endGame = endGame;
+endGame = function(){ _endGame.apply(null, arguments); scheduleBroadcast(); };
+
+const _newGame = newGame;
+newGame = function(){
+  if(NET.active && !NET.isHost){ netSend({ g:'again' }); return; }
+  endShown = false;
+  _newGame();
+  if(NET.active && NET.isHost) scheduleBroadcast();
+};
+
+const _log = log;
+log = function(text, cls){
+  _log(text, cls);
+  if(S && !applyingSnap) S.lastLog = { text:text, cls:cls || '', seq:((S.lastLog && S.lastLog.seq) || 0) + 1 };
+};
+
+/* ---- 客人端：效果选择弹窗 + 结束弹窗 ---- */
+function renderGuestEffect(){
+  if(!S || !S.effect) return;
+  const e = S.effect;
+  if(e.type === 'red'){
+    const n = S.hands[1 - myOwner()].length;
+    const opts = Array.from({length:n}, (_, i) =>
+      `<button class="opt" data-red="${i}"><span class="sw" style="background:linear-gradient(160deg,#e4f1fb,#bcd8ec)"></span>对手第 ${i+1} 块冰山</button>`).join('');
+    openModal(`<h3>力力冰山 · 红色效果</h3><div class="optGrid">${opts}</div>
+      <div class="modalFoot"><button class="btn ghost" data-act="skipEffect">不执行</button></div>`);
+    return;
+  }
+  if(e.type === 'yellow'){
+    const list = S.pengs.filter(p => p.owner === myOwner() && p.alive && !p.frozen && jumpTargets(p).length);
+    const opts = list.map(p =>
+      `<button class="opt" data-yellow="${p.id}"><span class="sw" style="background:linear-gradient(160deg,#ffd679,#e5a91f)"></span>${cellName(p.cell)} 的企鹅</button>`).join('');
+    openModal(`<h3>跳跳冰山 · 黄色效果</h3><div class="optGrid">${opts}</div>
+      <div class="modalFoot"><button class="btn ghost" data-act="skipEffect">不执行</button></div>`);
+    return;
+  }
+  closeModal();
+}
+function renderGuestEnd(){
+  if(endShown) return;
+  endShown = true;
+  const win = S.winText && S.winText.indexOf(whoName(myOwner())) === 0;
+  openModal(`<h3>${win ? '🎉 你赢了！' : '本局结束'}</h3><p>${S.winText || ''}</p>
+    <div class="optGrid one"><button class="opt" data-act="restart">再来一局</button></div>`);
+}
+
+/* ---- 快照 ---- */
+function snapshotFor(seat){
+  return {
+    grid: S.grid.slice(),
+    pengs: S.pengs.map(p => ({ ...p })),
+    whale: S.whale,
+    cur: S.cur, step: S.step, over: S.over, acted: S.acted, turnNo: S.turnNo,
+    winText: S.winText || '',
+    effect: S.effect ? JSON.parse(JSON.stringify(S.effect)) : null,
+    handCounts: [S.hands[0].length, S.hands[1].length],
+    hand: (seat === 0 || seat === 1) ? S.hands[seat].slice() : null,
+    poolCount: S.pool.length,
+    lastLog: S.lastLog || null
+  };
+}
+function scheduleBroadcast(){
+  if(!NET.active || !NET.isHost) return;
+  clearTimeout(bcastTimer);
+  bcastTimer = setTimeout(broadcastNow, 60);
+}
+function broadcastNow(){
+  if(!NET.active || !NET.isHost || !netClient || !S) return;
+  netClient.sendSnapshot(snapshotFor(null), null);
+  const map = NET.gameSeats || {};
+  Object.keys(map).forEach(k => {
+    const seat = Number(k), gs = map[k];
+    if(netClient.sendSnapshotTo) netClient.sendSnapshotTo(snapshotFor(gs), seat, null);
+  });
+}
+function applyNetSnapshot(msg){
+  const snap = msg && msg.state;
+  if(!snap) return;
+  applyingSnap = true;
+  GID++; AI_BUSY = false;
+  const oldIds = (S && S.pengs) ? S.pengs.map(p => p.id).join(',') : '';
+  S = S || {};
+  S.grid = snap.grid.slice();
+  S.pengs = snap.pengs.map(p => ({ ...p }));
+  S.whale = snap.whale;
+  S.cur = snap.cur; S.step = snap.step; S.over = snap.over; S.acted = snap.acted;
+  S.turnNo = snap.turnNo; S.winText = snap.winText;
+  S.history = [];
+  const me = myOwner();
+  S.hands = [[], []];
+  S.hands[me] = (snap.hand || []).slice();
+  S.hands[1 - me] = new Array(snap.handCounts[1 - me] || 0).fill('plain');
+  S.pool = new Array(snap.poolCount || 0).fill('plain');
+  S.effect = snap.effect || null;
+  S.selPeng = null; S.selTile = null;
+  const newLog = snap.lastLog;
+  if(newLog && (!S.lastLog || newLog.seq > (S.lastLog.seq || 0))) _log(newLog.text, newLog.cls);
+  S.lastLog = newLog || S.lastLog;
+  if(oldIds !== S.pengs.map(p => p.id).join(',')) buildPenguinEls();
+  if(!S.over) endShown = false;
+  applyingSnap = false;
+  render();
+}
+
+const _render = render;
+render = function(){
+  _render();
+  if(!NET.active) return;
+  if(NET.isHost){ scheduleBroadcast(); return; }
+  if(S && S.over) renderGuestEnd();
+  else if(S && S.effect && S.cur === myOwner()) renderGuestEffect();
+  else if(S && !S.effect) closeModal();
+};
+
+/* ---- 房主执行客人操作 ---- */
+function relayDispatch(a){
+  if(!NET.isHost || !S) return;
+  relayBusy = true;
+  try{
+    switch(a.g){
+      case 'place': S.selTile = a.idx; placeTile(a.cell); break;
+      case 'slide': { const p = S.pengs.find(x => x.id === a.id); if(p) doSlide(p, a.dr, a.dc); break; }
+      case 'draw': drawTiles(); break;
+      case 'red': applyRed(a.i); break;
+      case 'yellow': applyYellow(a.id); break;
+      case 'jump': doJump(a.cell); break;
+      case 'blue': applyBlue(a.id); break;
+      case 'skipEffect': closeEffect(); break;
+      case 'again': _newGame(); break;
+    }
+  } finally { relayBusy = false; }
+  scheduleBroadcast();
+}
+
+/* ---- 房间 UI ---- */
+function updateNetUI(){
+  const on = NET.active;
+  $p('netLobby').classList.toggle('hidden', on);
+  $p('netRoom').classList.toggle('hidden', !on);
+  if(!on) return;
+  $p('netRoomCode').textContent = NET.room || '------';
+  $p('netMeta').textContent = `${NET.isHost ? '房主（蓝企鹅）' : '客人（黑企鹅）'} · 座位 ${(NET.seat || 0) + 1} · ${NET.capacity} 人房 · ${NET.started ? '对局中' : '等待开始'}`;
+  const seats = [];
+  for(let i = 0; i < NET.capacity; i++){
+    const taken = NET.occupied.indexOf(i) >= 0;
+    seats.push(`<div class="netSeat${taken ? ' on' : ''}">${i === 0 ? '蓝企鹅' : '黑企鹅'}：${taken ? (i === NET.seat ? '你' : '已连接') : '空位（AI）'}</div>`);
+  }
+  $p('netSeats').innerHTML = seats.join('');
+  const st = $p('netStart');
+  st.classList.toggle('hidden', !NET.isHost);
+  st.disabled = !!NET.started;
+}
+function ensureClient(){
+  if(netClient) return netClient;
+  netClient = new RelayClient({ game:'penguin-go' });
+  netClient.onWelcome = m => {
+    NET.active = true; NET.room = m.room; NET.seat = m.seat;
+    NET.gameSeat = (typeof m.gameSeat === 'number') ? m.gameSeat : 0;
+    NET.capacity = m.capacity || 2;
+    NET.occupied = (m.occupied || []).slice();
+    NET.started = !!m.started; NET.isHost = m.seat === 0;
+    NET.activeCount = m.activeCount || 0; NET.aiCount = m.aiCount || 0;
+    NET.gameSeats = m.gameSeats || null;
+    updateNetUI();
+    toast('已进入房间 ' + m.room);
+    if(m.snapshot) applyNetSnapshot({ state:m.snapshot });
+  };
+  netClient.onPeer = m => {
+    NET.occupied = (m.occupied || NET.occupied).slice();
+    NET.capacity = m.capacity || NET.capacity;
+    if(m.started) NET.started = true;
+    if(m.activeCount) NET.activeCount = m.activeCount;
+    if(typeof m.aiCount === 'number') NET.aiCount = m.aiCount;
+    updateNetUI();
+    if(NET.isHost && NET.started && S) scheduleBroadcast();
+  };
+  netClient.onStarted = m => {
+    NET.started = true;
+    NET.activeCount = m.activeCount || NET.activeCount;
+    NET.aiCount = typeof m.aiCount === 'number' ? m.aiCount : NET.aiCount;
+    NET.occupied = (m.occupied || NET.occupied).slice();
+    if(m.gameSeats) NET.gameSeats = m.gameSeats;
+    if(typeof m.gameSeat === 'number') NET.gameSeat = m.gameSeat;
+    updateNetUI();
+    $p('netModal').classList.add('hidden');
+    if(NET.isHost){
+      MODE = (NET.aiCount > 0) ? 'pve' : 'pvp';
+      endShown = false;
+      _newGame();
+      broadcastNow();
+    } else {
+      MODE = 'pvp';
+    }
+  };
+  netClient.onAction = m => { if(NET.isHost) relayDispatch(m.action || {}); };
+  netClient.onSnapshot = m => { if(!NET.isHost) applyNetSnapshot(m); };
+  netClient.onError = t => toast(t);
+  netClient.onClose = () => {
+    if(!NET.active) return;
+    NET.active = false; NET.started = false;
+    updateNetUI(); toast('联机已断开');
+  };
+  return netClient;
+}
+
+$p('btnOnline').addEventListener('click', () => { updateNetUI(); $p('netModal').classList.remove('hidden'); });
+$p('netClose').addEventListener('click', () => $p('netModal').classList.add('hidden'));
+$p('netCreate').addEventListener('click', () => { ensureClient().create(2); toast('正在创建房间…'); });
+$p('netJoin').addEventListener('click', () => {
+  const code = String($p('netCode').value || '').trim();
+  if(!/^\d{6}$/.test(code)){ toast('请输入 6 位数字房间码'); return; }
+  ensureClient().join(code);
+  toast('正在加入房间…');
+});
+$p('netCode').addEventListener('keydown', e => { if(e.key === 'Enter') $p('netJoin').click(); });
+$p('netLeave').addEventListener('click', () => {
+  if(netClient) netClient.close();
+  netClient = null;
+  NET.active = false; NET.started = false; NET.room = null; NET.occupied = [];
+  updateNetUI(); toast('已离开房间');
+});
+$p('netStart').addEventListener('click', () => {
+  if(!NET.isHost){ toast('只有房主可以开始'); return; }
+  if(NET.started){ _newGame(); broadcastNow(); return; }
+  const occupied = NET.occupied.length || 1;
+  ensureClient().sendStart(Math.max(0, NET.capacity - occupied));
+});
+/* 客人不能改模式/开局设置 */
+['modeSeg','setupSeg'].forEach(id => {
+  $p(id).addEventListener('click', e => {
+    if(NET.active && !NET.isHost){ e.stopPropagation(); toast('联机时由房主选择模式与开局'); }
+  }, true);
+});
+updateNetUI();
+
+</script>
+</body>
+</html>

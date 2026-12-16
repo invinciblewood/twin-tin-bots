@@ -184,6 +184,11 @@
       this._send({ type: 'snapshot', state, turn });
     }
 
+    // 按座位下发（手牌等私有信息：只有该座位能收到）
+    sendSnapshotTo(state, seat, turn) {
+      this._send({ type: 'snapshot', state, turn, to: Number(seat) });
+    }
+
     requestReset() {
       this._send({ type: 'reset' });
     }
