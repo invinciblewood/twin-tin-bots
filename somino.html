@@ -77,7 +77,7 @@
     position:relative;min-height:0;overflow:hidden;
     background:repeating-linear-gradient(125deg,rgba(255,255,255,.23) 0 18px,rgba(255,255,255,0) 18px 36px),var(--table);
   }
-  .board-viewport{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:18px;overflow:auto}
+  .board-viewport{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:18px 18px 96px;overflow:auto}
   .board-canvas{position:relative;isolation:isolate;flex:0 0 auto;transition:width .2s,height .2s}
   .board-cell-hit{position:absolute;width:var(--cell);height:var(--cell);z-index:1000;padding:0;border:0;background:transparent;border-radius:9px}
   .board-cell-hit:hover{background:rgba(255,255,255,.06)}
@@ -107,12 +107,19 @@
   .placement-preview.is-invalid{border-color:rgba(213,92,92,.9);background:rgba(222,107,107,.17)}
   .invalid-shake{animation:shake .28s linear}
   @keyframes shake{25%{transform:translateX(-5px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}}
-  .equation-bubble{
-    position:absolute;z-index:1400;transform:translate(-50%,-50%);pointer-events:none;white-space:nowrap;
-    padding:7px 11px;border-radius:9px;background:rgba(43,45,50,.9);color:#fff;font-size:12px;font-weight:700;
-    animation:bubbleUp 1.75s ease forwards;box-shadow:0 5px 16px rgba(0,0,0,.18);
+  .equation-strip{
+    position:absolute;z-index:35;left:50%;bottom:56px;transform:translateX(-50%);
+    display:flex;flex-direction:row;align-items:center;justify-content:center;gap:8px;
+    pointer-events:none;max-width:92%;
   }
-  @keyframes bubbleUp{0%{opacity:0;margin-top:10px}15%,70%{opacity:1;margin-top:0}100%{opacity:0;margin-top:-18px}}
+  .equation-chip{
+    padding:6px 12px;border-radius:999px;background:rgba(43,45,50,.9);color:#fff;font-size:13px;font-weight:700;
+    white-space:nowrap;box-shadow:0 5px 16px rgba(0,0,0,.18);
+    animation:chipIn .18s ease,chipOut .3s ease 1.5s forwards;
+  }
+  .equation-chip.is-human{background:rgba(60,116,177,.94)}
+  @keyframes chipIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes chipOut{to{opacity:0;transform:translateY(-6px)}}
 
   .play-feed{position:absolute;z-index:8;right:16px;top:14px;display:flex;flex-direction:column;align-items:flex-end;gap:7px;pointer-events:none;max-width:min(420px,62%)}
   .feed-item{padding:7px 12px;border:1px solid rgba(217,210,197,.85);border-radius:10px;background:rgba(255,254,250,.9);box-shadow:0 3px 10px rgba(70,60,45,.06);font-size:12px;color:#5e6065;animation:feedIn .2s ease}
@@ -1189,7 +1196,7 @@ button:focus-visible { outline: rgba(75, 143, 212, 0.32) solid 3px; outline-offs
 .btn-outline { background: rgb(255, 255, 255); border: 1px solid rgb(220, 214, 203); }
 .btn-lg { padding: 13px 24px; font-size: 15px; border-radius: 12px; }
 .table-area { position: relative; min-height: 0px; overflow: hidden; background: repeating-linear-gradient(125deg,rgba(255,255,255,.23) 0 18px,rgba(255,255,255,0) 18px 36px),var(--table); }
-.board-viewport { position: absolute; inset: 0px; display: flex; align-items: center; justify-content: center; padding: 18px; overflow: auto; }
+.board-viewport { position: absolute; inset: 0px; display: flex; align-items: center; justify-content: center; padding: 18px 18px 96px; overflow: auto; }
 .board-canvas { position: relative; isolation: isolate; flex: 0 0 auto; transition: width 0.2s, height 0.2s; }
 .board-cell-hit { position: absolute; width: var(--cell); height: var(--cell); z-index: 1000; padding: 0px; border: 0px; background: transparent; border-radius: 9px; }
 .board-cell-hit:hover { background: rgba(255, 255, 255, 0.06); }
@@ -1217,11 +1224,15 @@ button:focus-visible { outline: rgba(75, 143, 212, 0.32) solid 3px; outline-offs
   50% { transform: translateX(5px); }
   75% { transform: translateX(-3px); }
 }
-.equation-bubble { position: absolute; z-index: 1400; transform: translate(-50%, -50%); pointer-events: none; white-space: nowrap; padding: 7px 11px; border-radius: 9px; background: rgba(43, 45, 50, 0.9); color: rgb(255, 255, 255); font-size: 12px; font-weight: 700; animation: 1.75s ease 0s 1 normal forwards running bubbleUp; box-shadow: rgba(0, 0, 0, 0.18) 0px 5px 16px; }
-@keyframes bubbleUp { 
-  0% { opacity: 0; margin-top: 10px; }
-  15%, 70% { opacity: 1; margin-top: 0px; }
-  100% { opacity: 0; margin-top: -18px; }
+.equation-strip { position: absolute; z-index: 35; left: 50%; bottom: 56px; transform: translateX(-50%); display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 8px; pointer-events: none; max-width: 92%; }
+.equation-chip { padding: 6px 12px; border-radius: 999px; background: rgba(43, 45, 50, 0.9); color: rgb(255, 255, 255); font-size: 13px; font-weight: 700; white-space: nowrap; box-shadow: rgba(0, 0, 0, 0.18) 0px 5px 16px; animation: 0.18s ease 0s 1 normal none running chipIn, 0.3s ease 1.5s 1 normal forwards running chipOut; }
+.equation-chip.is-human { background: rgba(60, 116, 177, 0.94); }
+@keyframes chipIn { 
+  0% { opacity: 0; transform: translateY(6px); }
+  100% { opacity: 1; transform: translateY(0px); }
+}
+@keyframes chipOut { 
+  100% { opacity: 0; transform: translateY(-6px); }
 }
 .play-feed { position: absolute; z-index: 8; right: 16px; top: 14px; display: flex; flex-direction: column; align-items: flex-end; gap: 7px; pointer-events: none; max-width: min(420px, 62%); }
 .feed-item { padding: 7px 12px; border: 1px solid rgba(217, 210, 197, 0.85); border-radius: 10px; background: rgba(255, 254, 250, 0.9); box-shadow: rgba(70, 60, 45, 0.06) 0px 3px 10px; font-size: 12px; color: rgb(94, 96, 101); animation: 0.2s ease 0s 1 normal none running feedIn; }
@@ -1447,7 +1458,7 @@ kbd { padding: 1px 5px; border-width: 1px 1px 2px; border-style: solid; border-c
       <div class="brand-logo" aria-hidden="true"><i>3</i><i>5</i><i>8</i><i>+</i></div>
       <div><h1>数米诺 <span>SUMINO</span></h1><span id="mode-badge" class="mode-badge">入门级 (1~12) · 初级 AI</span></div>
     </div>
-    <div id="ai-players-bar" class="ai-players-bar"></div>
+    <div id="ai-players-bar" class="ai-players-bar"><div class="ai-pill just-played"><span class="avatar" style="--avatar:#d28484">1</span><strong>小智</strong><span class="ai-count">5 张</span></div></div>
     <div class="top-actions">
       <button id="btn-rules" class="btn">规则</button>
       <button id="btn-sound" class="btn">音效 开</button>
@@ -1456,9 +1467,10 @@ kbd { padding: 1px 5px; border-width: 1px 1px 2px; border-style: solid; border-c
   </header>
 
   <main class="table-area">
-    <div class="board-viewport" id="board-viewport"><div class="board-canvas" id="board-canvas"></div></div>
-    <div class="play-feed" id="play-feed"></div>
-    <div id="toast-msg" class="toast-msg hidden"></div>
+    <div class="board-viewport" id="board-viewport"><div class="board-canvas" id="board-canvas" style="--cell: 66px; width: 264px; height: 264px;"><div class="sumino-card is-vertical board-card" style="--card-bg: #d79e3b; --card-shadow: rgb(125,92,34); left: 132px; top: 66px; z-index: 10;"><div class="card-half"><span class="corner-num">9.</span><span class="center-num">9.</span></div><div class="card-divider"></div><div class="card-half card-half-b"><span class="corner-num">9.</span><span class="center-num">9.</span></div></div><div class="sumino-card is-vertical board-card" style="--card-bg: #65bdc5; --card-shadow: rgb(59,110,114); left: 66px; top: 66px; z-index: 10;"><div class="card-half"><span class="corner-num">5</span><span class="center-num">5</span></div><div class="card-divider"></div><div class="card-half card-half-b"><span class="corner-num">5</span><span class="center-num">5</span></div></div><div class="sumino-card is-horizontal board-card" style="--card-bg: #848688; --card-shadow: rgb(77,78,79); left: 66px; top: 198px; z-index: 10;"><div class="card-half"><span class="corner-num">8</span><span class="center-num">8</span></div><div class="card-divider"></div><div class="card-half card-half-b"><span class="corner-num">8</span><span class="center-num">8</span></div></div><div class="sumino-card is-vertical board-card" style="--card-bg: #62a858; --card-shadow: rgb(57,97,51); left: 198px; top: 66px; z-index: 10;"><div class="card-half"><span class="corner-num">7</span><span class="center-num">7</span></div><div class="card-divider"></div><div class="card-half card-half-b"><span class="corner-num">7</span><span class="center-num">7</span></div></div><div class="sumino-card is-horizontal board-card" style="--card-bg: #b58d6b; --card-shadow: rgb(105,82,62); left: 132px; top: 0px; z-index: 10;"><div class="card-half"><span class="corner-num">1</span><span class="center-num">1</span></div><div class="card-divider"></div><div class="card-half card-half-b"><span class="corner-num">1</span><span class="center-num">1</span></div></div><div class="sumino-card is-horizontal board-card" style="--card-bg: #62a858; --card-shadow: rgb(57,97,51); left: 0px; top: 0px; z-index: 10;"><div class="card-half"><span class="corner-num">7</span><span class="center-num">7</span></div><div class="card-divider"></div><div class="card-half card-half-b"><span class="corner-num">7</span><span class="center-num">7</span></div></div><div class="sumino-card is-vertical board-card" style="--card-bg: #3e8ec7; --card-shadow: rgb(36,82,115); left: 0px; top: 66px; z-index: 10;"><div class="card-half"><span class="corner-num">10</span><span class="center-num">10</span></div><div class="card-divider"></div><div class="card-half card-half-b"><span class="corner-num">10</span><span class="center-num">10</span></div></div><div class="sumino-card is-vertical board-card" style="--card-bg: #848688; --card-shadow: rgb(77,78,79); left: 198px; top: 0px; z-index: 20;"><div class="card-half"><span class="corner-num">8</span><span class="center-num">8</span></div><div class="card-divider"></div><div class="card-half card-half-b"><span class="corner-num">8</span><span class="center-num">8</span></div></div><div class="sumino-card is-horizontal board-card" style="--card-bg: #65bdc5; --card-shadow: rgb(59,110,114); left: 0px; top: 132px; z-index: 20;"><div class="card-half"><span class="corner-num">5</span><span class="center-num">5</span></div><div class="card-divider"></div><div class="card-half card-half-b"><span class="corner-num">5</span><span class="center-num">5</span></div></div><div class="sumino-card is-horizontal board-card just-placed" style="--card-bg: #5c698f; --card-shadow: rgb(53,61,83); left: 66px; top: 66px; z-index: 20;"><div class="card-half"><span class="corner-num">4</span><span class="center-num">4</span></div><div class="card-divider"></div><div class="card-half card-half-b"><span class="corner-num">4</span><span class="center-num">4</span></div></div><button type="button" aria-label="桌面格子 2 行 3 列" class="board-cell-hit" style="left: 132px; top: 66px;"></button><button type="button" aria-label="桌面格子 3 行 3 列" class="board-cell-hit" style="left: 132px; top: 132px;"></button><button type="button" aria-label="桌面格子 2 行 2 列" class="board-cell-hit" style="left: 66px; top: 66px;"></button><button type="button" aria-label="桌面格子 3 行 2 列" class="board-cell-hit" style="left: 66px; top: 132px;"></button><button type="button" aria-label="桌面格子 4 行 2 列" class="board-cell-hit" style="left: 66px; top: 198px;"></button><button type="button" aria-label="桌面格子 4 行 3 列" class="board-cell-hit" style="left: 132px; top: 198px;"></button><button type="button" aria-label="桌面格子 2 行 4 列" class="board-cell-hit" style="left: 198px; top: 66px;"></button><button type="button" aria-label="桌面格子 3 行 4 列" class="board-cell-hit" style="left: 198px; top: 132px;"></button><button type="button" aria-label="桌面格子 1 行 3 列" class="board-cell-hit" style="left: 132px; top: 0px;"></button><button type="button" aria-label="桌面格子 1 行 4 列" class="board-cell-hit" style="left: 198px; top: 0px;"></button><button type="button" aria-label="桌面格子 1 行 1 列" class="board-cell-hit" style="left: 0px; top: 0px;"></button><button type="button" aria-label="桌面格子 1 行 2 列" class="board-cell-hit" style="left: 66px; top: 0px;"></button><button type="button" aria-label="桌面格子 2 行 1 列" class="board-cell-hit" style="left: 0px; top: 66px;"></button><button type="button" aria-label="桌面格子 3 行 1 列" class="board-cell-hit" style="left: 0px; top: 132px;"></button></div></div>
+    <div class="play-feed" id="play-feed"><div class="feed-item">小智打出 4（9 - 5 = 4）</div><div class="feed-item">你打出 5（10 - 5 = 5）</div><div class="feed-item">小智打出 8（1 + 7 = 8）</div></div>
+    <div id="toast-msg" class="toast-msg hidden">开始抢牌！点选手牌，再点击桌面上的两个相邻数字</div>
+    <div id="equation-strip" class="equation-strip" aria-live="polite"></div>
     <div id="countdown-overlay" class="countdown-overlay hidden">
       <div class="countdown-card">
         <div class="countdown-title">观察桌面牌阵与手牌</div>
@@ -1471,16 +1483,16 @@ kbd { padding: 1px 5px; border-width: 1px 1px 2px; border-style: solid; border-c
 
   <footer class="hand-dock">
     <div class="hand-toolbar">
-      <div class="player-status"><span class="avatar">你</span><span>你</span><span class="hand-count-badge">剩余 <strong id="human-hand-count">0</strong> 张</span><span id="human-rank-badge" class="rank-badge hidden"></span></div>
-      <div class="hand-controls"><button id="btn-rotate" class="btn btn-outline">方向：<strong id="rotate-label">竖放</strong> <kbd>R</kbd></button><span class="control-tip">点选卡牌再点桌面，或直接拖拽</span></div>
+      <div class="player-status"><span class="avatar">你</span><span>你</span><span class="hand-count-badge">剩余 <strong id="human-hand-count">6</strong> 张</span><span id="human-rank-badge" class="rank-badge hidden">第 1 名</span></div>
+      <div class="hand-controls"><button id="btn-rotate" class="btn btn-outline">方向：<strong id="rotate-label">横放</strong> <kbd>R</kbd></button><span class="control-tip">点选卡牌再点桌面，或直接拖拽</span></div>
     </div>
-    <div id="human-hand" class="human-hand"></div>
+    <div id="human-hand" class="human-hand"><button type="button" aria-label="手牌 2" class="hand-card-wrap" data-card-id="card-7"><div class="sumino-card is-vertical " style="--card-bg: #c172aa; --card-shadow: rgb(112,66,99);"><div class="card-half"><span class="corner-num">2</span><span class="center-num">2</span></div><div class="card-divider"></div><div class="card-half card-half-b"><span class="corner-num">2</span><span class="center-num">2</span></div></div></button><button type="button" aria-label="手牌 4" class="hand-card-wrap" data-card-id="card-15"><div class="sumino-card is-vertical " style="--card-bg: #5c698f; --card-shadow: rgb(53,61,83);"><div class="card-half"><span class="corner-num">4</span><span class="center-num">4</span></div><div class="card-divider"></div><div class="card-half card-half-b"><span class="corner-num">4</span><span class="center-num">4</span></div></div></button><button type="button" aria-label="手牌 5" class="hand-card-wrap" data-card-id="card-19"><div class="sumino-card is-vertical " style="--card-bg: #65bdc5; --card-shadow: rgb(59,110,114);"><div class="card-half"><span class="corner-num">5</span><span class="center-num">5</span></div><div class="card-divider"></div><div class="card-half card-half-b"><span class="corner-num">5</span><span class="center-num">5</span></div></div></button><button type="button" aria-label="手牌 6" class="hand-card-wrap" data-card-id="card-26"><div class="sumino-card is-vertical " style="--card-bg: #ce5096; --card-shadow: rgb(119,46,87);"><div class="card-half"><span class="corner-num">6.</span><span class="center-num">6.</span></div><div class="card-divider"></div><div class="card-half card-half-b"><span class="corner-num">6.</span><span class="center-num">6.</span></div></div></button><button type="button" aria-label="手牌 8" class="hand-card-wrap" data-card-id="card-33"><div class="sumino-card is-vertical " style="--card-bg: #848688; --card-shadow: rgb(77,78,79);"><div class="card-half"><span class="corner-num">8</span><span class="center-num">8</span></div><div class="card-divider"></div><div class="card-half card-half-b"><span class="corner-num">8</span><span class="center-num">8</span></div></div></button><button type="button" aria-label="手牌 11" class="hand-card-wrap" data-card-id="card-41"><div class="sumino-card is-vertical " style="--card-bg: #817e71; --card-shadow: rgb(75,73,66);"><div class="card-half"><span class="corner-num">11</span><span class="center-num">11</span></div><div class="card-divider"></div><div class="card-half card-half-b"><span class="corner-num">11</span><span class="center-num">11</span></div></div></button></div>
   </footer>
 </div>
 
 <div id="drag-ghost" class="drag-ghost hidden"></div>
 
-<div id="setup-modal" class="modal-backdrop">
+<div id="setup-modal" class="modal-backdrop hidden">
   <div class="modal-card">
     <div class="modal-header"><h2>开始数米诺对战</h2><button id="btn-close-setup" class="icon-close hidden" aria-label="返回对局">×</button></div>
     <div class="setup-section">
@@ -1502,7 +1514,7 @@ kbd { padding: 1px 5px; border-width: 1px 1px 2px; border-style: solid; border-c
     <div class="setup-section">
       <label class="setup-label">3. 选择对战人数</label>
       <div class="option-grid cols-4" id="opt-player-count">
-        <button class="option-card" data-value="2">2 人</button><button class="option-card active" data-value="3">3 人</button><button class="option-card" data-value="4">4 人</button><button class="option-card" data-value="5">5 人</button>
+        <button class="option-card active" data-value="2">2 人</button><button class="option-card" data-value="3">3 人</button><button class="option-card" data-value="4">4 人</button><button class="option-card" data-value="5">5 人</button>
       </div>
     </div>
     <div class="modal-footer"><button id="btn-start-game" class="btn btn-accent btn-lg">开始游戏</button></div>
@@ -1524,8 +1536,8 @@ kbd { padding: 1px 5px; border-width: 1px 1px 2px; border-style: solid; border-c
 
 <div id="gameover-modal" class="modal-backdrop hidden">
   <div class="modal-card gameover-modal">
-    <div class="gameover-header"><div class="result-medal" id="gameover-icon">1</div><h2 id="gameover-title">对局结束</h2><p id="gameover-subtitle"></p></div>
-    <div id="ranking-list" class="ranking-list"></div>
+    <div class="gameover-header"><div class="result-medal" id="gameover-icon">1</div><h2 id="gameover-title">恭喜夺冠</h2><p id="gameover-subtitle">你率先出完所有手牌，获得胜利！</p></div>
+    <div id="ranking-list" class="ranking-list"><div class="ranking-row is-winner"><div><strong>第 1 名</strong> · 你</div><div class="rank-detail">已清空手牌</div></div><div class="ranking-row"><div><strong>第 2 名</strong> · 小智</div><div class="rank-detail">剩 1 张 · 总和 11</div></div></div>
     <div class="modal-footer"><button id="btn-play-again" class="btn btn-accent btn-lg">再来一局</button><button id="btn-change-settings" class="btn btn-outline">更改设置</button></div>
   </div>
 </div>
@@ -1538,6 +1550,7 @@ kbd { padding: 1px 5px; border-width: 1px 1px 2px; border-style: solid; border-c
   const els = {
     modeBadge: $('mode-badge'), aiBar: $('ai-players-bar'), viewport: $('board-viewport'), board: $('board-canvas'),
     feed: $('play-feed'), toast: $('toast-msg'), countdown: $('countdown-overlay'), countdownNum: $('countdown-num'),
+    strip: $('equation-strip'),
     hand: $('human-hand'), handCount: $('human-hand-count'), humanRank: $('human-rank-badge'),
     rotateLabel: $('rotate-label'), ghost: $('drag-ghost'), setup: $('setup-modal'), rules: $('rules-modal'),
     gameover: $('gameover-modal'), gameoverIcon: $('gameover-icon'), gameoverTitle: $('gameover-title'),
@@ -1788,7 +1801,7 @@ kbd { padding: 1px 5px; border-width: 1px 1px 2px; border-style: solid; border-c
     const {minR,maxR,minC,maxC}=state.bounds;
     const cols=maxC-minC+1,rows=maxR-minR+1;
     const rect=els.viewport.getBoundingClientRect();
-    const size=Math.max(36,Math.min(66,Math.floor((rect.width-42)/cols),Math.floor((rect.height-42)/rows)));
+    const size=Math.max(36,Math.min(66,Math.floor((rect.width-42)/cols),Math.floor((rect.height-112)/rows)));
     state.cellSize=size;
     els.board.style.setProperty('--cell',`${size}px`);
     els.board.style.width=`${cols*size}px`;els.board.style.height=`${rows*size}px`;
@@ -1828,11 +1841,11 @@ kbd { padding: 1px 5px; border-width: 1px 1px 2px; border-style: solid; border-c
     if(card){const check=validate(state.board.grid,card.value,...targetPair(r,c));preview.classList.add(check.valid?'is-valid':'is-invalid');}
     els.board.appendChild(preview);
   }
-  function equationBubble(r1,c1,r2,c2,text) {
-    const {minR,minC}=state.bounds,cs=state.cellSize;
-    const bubble=document.createElement('div');bubble.className='equation-bubble';bubble.textContent=text;
-    bubble.style.left=`${((c1+c2)/2-minC+.5)*cs}px`;bubble.style.top=`${((r1+r2)/2-minR+.5)*cs}px`;
-    els.board.appendChild(bubble);setTimeout(()=>bubble.remove(),1800);
+  function showEquation(text,isHuman=false) {
+    const chip=document.createElement('div');chip.className=`equation-chip${isHuman?' is-human':''}`;chip.textContent=text;
+    els.strip.appendChild(chip);
+    while(els.strip.children.length>2)els.strip.firstElementChild.remove();
+    setTimeout(()=>chip.remove(),1900);
   }
 
   function renderHand() {
@@ -1914,7 +1927,7 @@ kbd { padding: 1px 5px; border-width: 1px 1px 2px; border-style: solid; border-c
     if(!check.valid){sfx.invalid();toast(check.reason,true);renderPreview(true);return;}
     sfx.place(true);applyPlacement(card,...pair,'human');
     state.human.hand=state.human.hand.filter(c=>c.id!==card.id);state.selectedCardId=null;state.hoverAnchor=null;
-    renderBoard(card.id);renderHand();equationBubble(...pair,`你：${check.equation}`);addFeed(`你打出 ${card.value}（${check.equation}）`);
+    renderBoard(card.id);renderHand();showEquation(`你：${check.equation}`,true);addFeed(`你打出 ${card.value}（${check.equation}）`);
     if(!state.human.hand.length)finishPlayer(state.human);else checkDeadlock();
   }
   function pickAIMove(ai) {
@@ -1940,7 +1953,7 @@ kbd { padding: 1px 5px; border-width: 1px 1px 2px; border-style: solid; border-c
         if(check.valid){
           sfx.place(false);applyPlacement(move.card,move.r1,move.c1,move.r2,move.c2,ai.id);
           ai.hand=ai.hand.filter(c=>c.id!==move.card.id);renderBoard(move.card.id);renderAI(ai.id);
-          equationBubble(move.r1,move.c1,move.r2,move.c2,`${ai.name}：${move.equation}`);
+          showEquation(`${ai.name}：${move.equation}`);
           addFeed(`${ai.name}打出 ${move.card.value}（${move.equation}）`);
           if(!ai.hand.length){finishPlayer(ai);return;}
           checkDeadlock();
@@ -2010,7 +2023,7 @@ kbd { padding: 1px 5px; border-width: 1px 1px 2px; border-style: solid; border-c
     state.board=board;state.human={id:'human',name:'你',hand:humanHand,finished:false,rank:null};
     state.ais=aiHands.map((hand,index)=>({id:`ai-${index}`,name:AI_NAMES[index],hand,finished:false,rank:null}));
     state.finishOrder=[];state.selectedCardId=null;state.hoverAnchor=null;state.drag=null;state.orientation='V';
-    els.rotateLabel.textContent='竖放';els.feed.innerHTML='';els.humanRank.classList.add('hidden');els.gameover.classList.add('hidden');
+    els.rotateLabel.textContent='竖放';els.feed.innerHTML='';els.strip.innerHTML='';els.humanRank.classList.add('hidden');els.gameover.classList.add('hidden');
     renderAI();renderBoard();renderHand();startCountdown();
   }
   function startCountdown() {
