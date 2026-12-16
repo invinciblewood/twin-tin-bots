@@ -78,7 +78,7 @@
     background:repeating-linear-gradient(125deg,rgba(255,255,255,.23) 0 18px,rgba(255,255,255,0) 18px 36px),var(--table);
   }
   .board-viewport{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:18px;overflow:auto}
-  .board-canvas{position:relative;flex:0 0 auto;transition:width .2s,height .2s}
+  .board-canvas{position:relative;isolation:isolate;flex:0 0 auto;transition:width .2s,height .2s}
   .board-cell-hit{position:absolute;width:var(--cell);height:var(--cell);z-index:1000;padding:0;border:0;background:transparent;border-radius:9px}
   .board-cell-hit:hover{background:rgba(255,255,255,.06)}
 
@@ -123,7 +123,7 @@
     box-shadow:0 7px 22px rgba(0,0,0,.18);pointer-events:none;animation:feedIn .2s ease;
   }
   .toast-msg.is-error{background:rgba(191,75,75,.95)}
-  .countdown-overlay{position:absolute;z-index:40;inset:0;display:grid;place-items:center;background:rgba(243,238,227,.7);backdrop-filter:blur(5px)}
+  .countdown-overlay{position:absolute;z-index:1900;inset:0;display:grid;place-items:center;background:rgba(243,238,227,.7);backdrop-filter:blur(5px)}
   .countdown-card{text-align:center;padding:30px 38px;border-radius:22px;background:rgba(255,254,250,.96);box-shadow:var(--shadow);border:1px solid rgba(255,255,255,.8)}
   .countdown-title{font-size:15px;font-weight:700;color:#686a6d}
   .countdown-number{font:900 76px/1.1 Arial,sans-serif;color:var(--blue);margin:8px 0}
@@ -1190,7 +1190,7 @@ button:focus-visible { outline: rgba(75, 143, 212, 0.32) solid 3px; outline-offs
 .btn-lg { padding: 13px 24px; font-size: 15px; border-radius: 12px; }
 .table-area { position: relative; min-height: 0px; overflow: hidden; background: repeating-linear-gradient(125deg,rgba(255,255,255,.23) 0 18px,rgba(255,255,255,0) 18px 36px),var(--table); }
 .board-viewport { position: absolute; inset: 0px; display: flex; align-items: center; justify-content: center; padding: 18px; overflow: auto; }
-.board-canvas { position: relative; flex: 0 0 auto; transition: width 0.2s, height 0.2s; }
+.board-canvas { position: relative; isolation: isolate; flex: 0 0 auto; transition: width 0.2s, height 0.2s; }
 .board-cell-hit { position: absolute; width: var(--cell); height: var(--cell); z-index: 1000; padding: 0px; border: 0px; background: transparent; border-radius: 9px; }
 .board-cell-hit:hover { background: rgba(255, 255, 255, 0.06); }
 .sumino-card { --card-bg: #7b8da6; --card-shadow: #4c5b70; position: relative; width: var(--cell); height: calc(var(--cell) * 2); display: flex; flex-direction: column; border: 3px solid rgba(255, 255, 255, 0.93); border-radius: 11px; overflow: hidden; background: var(--card-bg); color: rgb(255, 255, 255); box-shadow: 0 4px 0 var(--card-shadow),0 7px 13px rgba(49,42,32,.2); }
@@ -1231,7 +1231,7 @@ button:focus-visible { outline: rgba(75, 143, 212, 0.32) solid 3px; outline-offs
 }
 .toast-msg { position: absolute; z-index: 30; left: 50%; bottom: 18px; transform: translateX(-50%); max-width: 88%; padding: 10px 17px; border-radius: 999px; background: rgba(48, 52, 59, 0.92); color: rgb(255, 255, 255); font-size: 13px; text-align: center; box-shadow: rgba(0, 0, 0, 0.18) 0px 7px 22px; pointer-events: none; animation: 0.2s ease 0s 1 normal none running feedIn; }
 .toast-msg.is-error { background: rgba(191, 75, 75, 0.95); }
-.countdown-overlay { position: absolute; z-index: 40; inset: 0px; display: grid; place-items: center; background: rgba(243, 238, 227, 0.7); backdrop-filter: blur(5px); }
+.countdown-overlay { position: absolute; z-index: 1900; inset: 0px; display: grid; place-items: center; background: rgba(243, 238, 227, 0.7); backdrop-filter: blur(5px); }
 .countdown-card { text-align: center; padding: 30px 38px; border-radius: 22px; background: rgba(255, 254, 250, 0.96); box-shadow: var(--shadow); border: 1px solid rgba(255, 255, 255, 0.8); }
 .countdown-title { font-size: 15px; font-weight: 700; color: rgb(104, 106, 109); }
 .countdown-number { font: 900 76px / 1.1 Arial, sans-serif; color: var(--blue); margin: 8px 0px; }
@@ -1439,16 +1439,7 @@ kbd { padding: 1px 5px; border-width: 1px 1px 2px; border-style: solid; border-c
 .trae-editor-submit-icon { display: flex; align-items: center; justify-content: center; width: 12px; height: 12px; color: var(--trae-icon-onaccent); flex-shrink: 0; }
 .trae-success-view { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0px 12px; height: 32px; white-space: nowrap; }
 .trae-success-icon { display: flex; align-items: center; justify-content: center; width: 16px; height: 16px; color: var(--trae-status-success); flex-shrink: 0; }
-.trae-success-text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 12px; font-weight: 400; line-height: 18px; color: var(--trae-text-default); user-select: none; }  .online-join{display:flex;gap:8px;align-items:center}
-  .online-input{flex:1;min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fbfaf7;font:inherit;font-size:15px;letter-spacing:3px;color:var(--ink)}
-  .online-input:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(75,143,212,.18)}
-  .online-code{margin:4px 0 6px;padding:12px;border:1px dashed #d8d1c4;border-radius:12px;background:#fbfaf7;text-align:center;font-family:"Songti SC","Noto Serif SC",serif;font-size:30px;letter-spacing:8px;color:var(--blue-dark);font-weight:700}
-  .online-meta{text-align:center;font-size:12px;color:var(--muted);margin-bottom:10px}
-  .online-seats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 14px}
-  .online-seat{padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:#fbfaf7;font-size:13px;color:var(--muted)}
-  .online-seat.is-on{border-color:#bfe0cd;background:#eef8f2;color:#3d7d5f;font-weight:600}
-  .online-hint{margin:6px 0 0;font-size:12px;line-height:1.7;color:var(--muted)}
-</style></head>
+.trae-success-text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 12px; font-weight: 400; line-height: 18px; color: var(--trae-text-default); user-select: none; }</style></head>
 <body>
 <div id="app">
   <header class="top-bar">
@@ -1458,7 +1449,6 @@ kbd { padding: 1px 5px; border-width: 1px 1px 2px; border-style: solid; border-c
     </div>
     <div id="ai-players-bar" class="ai-players-bar"></div>
     <div class="top-actions">
-      <button id="btn-online" class="btn">联机</button>
       <button id="btn-rules" class="btn">规则</button>
       <button id="btn-sound" class="btn">音效 开</button>
       <button id="btn-setup" class="btn btn-primary">新开一局</button>
@@ -1512,47 +1502,10 @@ kbd { padding: 1px 5px; border-width: 1px 1px 2px; border-style: solid; border-c
     <div class="setup-section">
       <label class="setup-label">3. 选择对战人数</label>
       <div class="option-grid cols-4" id="opt-player-count">
-        <button class="option-card" data-value="1">1 人</button><button class="option-card active" data-value="2">2 人</button><button class="option-card" data-value="3">3 人</button><button class="option-card" data-value="4">4 人</button>
+        <button class="option-card" data-value="2">2 人</button><button class="option-card active" data-value="3">3 人</button><button class="option-card" data-value="4">4 人</button><button class="option-card" data-value="5">5 人</button>
       </div>
     </div>
     <div class="modal-footer"><button id="btn-start-game" class="btn btn-accent btn-lg">开始游戏</button></div>
-  </div>
-</div>
-
-<div id="online-modal" class="modal-backdrop hidden">
-  <div class="modal-card">
-    <div class="modal-header"><h2>联机对战</h2><button id="btn-close-online" class="icon-close" aria-label="关闭">×</button></div>
-    <div id="online-lobby">
-      <div class="setup-section">
-        <label class="setup-label">1. 创建房间（空位由 AI 补位，总数 1-4）</label>
-        <div class="option-grid cols-4" id="opt-net-capacity">
-          <button class="option-card active" data-value="2">2 人</button>
-          <button class="option-card" data-value="3">3 人</button>
-          <button class="option-card" data-value="4">4 人</button>
-        </div>
-      </div>
-      <div class="modal-footer" style="justify-content:flex-start">
-        <button id="btn-create-room" class="btn btn-primary">创建房间</button>
-      </div>
-      <div class="setup-section">
-        <label class="setup-label">2. 加入好友房间</label>
-        <div class="online-join">
-          <input id="room-code-input" class="online-input" inputmode="numeric" maxlength="6" placeholder="输入 6 位房间码">
-          <button id="btn-join-room" class="btn btn-accent">加入</button>
-        </div>
-      </div>
-      <p class="online-hint">建房后把房间码发给好友；1-4 人即可开局，空位由 AI 补齐。</p>
-    </div>
-    <div id="online-room" class="hidden">
-      <div class="online-code" id="online-code">------</div>
-      <div class="online-meta" id="online-meta"></div>
-      <div class="online-seats" id="online-seats"></div>
-      <div class="modal-footer" style="justify-content:flex-start">
-        <button id="btn-net-start" class="btn btn-primary">开始对局</button>
-        <button id="btn-net-leave" class="btn btn-outline">离开房间</button>
-      </div>
-    </div>
-    <p class="online-hint" id="online-tip"></p>
   </div>
 </div>
 
@@ -1577,7 +1530,6 @@ kbd { padding: 1px 5px; border-width: 1px 1px 2px; border-style: solid; border-c
   </div>
 </div>
 
-<script src="./relay-client.js"></script>
 <script>
 (() => {
   'use strict';
@@ -1589,10 +1541,7 @@ kbd { padding: 1px 5px; border-width: 1px 1px 2px; border-style: solid; border-c
     hand: $('human-hand'), handCount: $('human-hand-count'), humanRank: $('human-rank-badge'),
     rotateLabel: $('rotate-label'), ghost: $('drag-ghost'), setup: $('setup-modal'), rules: $('rules-modal'),
     gameover: $('gameover-modal'), gameoverIcon: $('gameover-icon'), gameoverTitle: $('gameover-title'),
-    gameoverSubtitle: $('gameover-subtitle'), rankings: $('ranking-list'), closeSetup: $('btn-close-setup'),
-    online: $('online-modal'), onlineLobby: $('online-lobby'), onlineRoom: $('online-room'),
-    onlineCode: $('online-code'), onlineMeta: $('online-meta'), onlineSeats: $('online-seats'),
-    onlineTip: $('online-tip'), skipCountdown: $('btn-skip-countdown')
+    gameoverSubtitle: $('gameover-subtitle'), rankings: $('ranking-list'), closeSetup: $('btn-close-setup')
   };
 
   const CONFIGS = {
@@ -1617,27 +1566,16 @@ kbd { padding: 1px 5px; border-width: 1px 1px 2px; border-style: solid; border-c
   };
   const AI_NAMES = ['小智', '阿狸', '小博', '小速'];
   const AI_COLORS = ['#d28484', '#7a9fc4', '#8d80b5', '#69a890'];
-  const MAX_PLAYERS = 4;
   const key = (r, c) => `${r},${c}`;
   const rand = (min, max) => min + Math.random() * (max - min);
 
   const state = {
-    cardDifficulty: 'beginner', aiDifficulty: 'easy', playerCount: 2, phase: 'setup',
+    cardDifficulty: 'beginner', aiDifficulty: 'easy', playerCount: 3, phase: 'setup',
     board: null, bounds: { minR:0, maxR:0, minC:0, maxC:0 }, cellSize: 62,
-    players: [], myIndex: 0,
     human: { id:'human', name:'你', hand:[], finished:false, rank:null }, ais: [],
     selectedCardId: null, orientation: 'V', hoverAnchor: null, drag: null,
-    finishOrder: [], aiTimers: new Map(), countdownTimer: null, muted: false,
-    gameoverInfo: null
+    finishOrder: [], aiTimers: new Map(), countdownTimer: null, muted: false
   };
-
-  /* ---------------- 联机状态 ---------------- */
-  const NET = {
-    active: false, connecting: false, room: null, seat: null, gameSeat: 0,
-    capacity: 2, isHost: false, started: false, occupied: [], activeCount: 0, aiCount: 0,
-    gameSeats: null
-  };
-  let netClient = null;
 
   let audioContext = null;
   function tone(freq, duration = .12, type = 'sine', volume = .06, delay = 0) {
@@ -1913,9 +1851,7 @@ kbd { padding: 1px 5px; border-width: 1px 1px 2px; border-style: solid; border-c
     els.aiBar.innerHTML='';
     state.ais.forEach((ai,index)=>{
       const pill=document.createElement('div');pill.className=`ai-pill${ai.id===justPlayedId?' just-played':''}${ai.finished?' finished':''}`;
-      const count = ai.hand && ai.hand.length ? ai.hand.length : (ai.handCount || 0);
-      const tag = ai.kind === 'remote' ? '联机' : '';
-      pill.innerHTML=`<span class="avatar" style="--avatar:${AI_COLORS[index % AI_COLORS.length]}">${index+1}</span><strong>${ai.name}${tag?`<span class="ai-count" style="margin-left:6px">${tag}</span>`:''}</strong>${ai.finished?`<span class="rank-badge">第 ${ai.rank} 名</span>`:`<span class="ai-count">${count} 张</span>`}`;
+      pill.innerHTML=`<span class="avatar" style="--avatar:${AI_COLORS[index]}">${index+1}</span><strong>${ai.name}</strong>${ai.finished?`<span class="rank-badge">第 ${ai.rank} 名</span>`:`<span class="ai-count">${ai.hand.length} 张</span>`}`;
       els.aiBar.appendChild(pill);
     });
   }
@@ -1972,41 +1908,15 @@ kbd { padding: 1px 5px; border-width: 1px 1px 2px; border-style: solid; border-c
     if(state.drag?.active){els.ghost.innerHTML='';els.ghost.appendChild(cardElement(state.drag.card.value,state.orientation));}
     renderPreview();
   }
-
-  /* ---------------- 出牌 ---------------- */
-  function playCard(player, card, r1, c1, r2, c2, opts = {}) {
-    const check = validate(state.board.grid, card.value, r1, c1, r2, c2);
-    if (!check.valid) return null;
-    const isMe = player === state.human;
-    sfx.place(isMe);
-    applyPlacement(card, r1, c1, r2, c2, player.id);
-    player.hand = player.hand.filter(c => c.id !== card.id);
-    player.handCount = player.hand.length;
-    if (isMe) { state.selectedCardId = null; state.hoverAnchor = null; }
-    renderBoard(card.id);
-    if (isMe) renderHand();
-    renderAI(player.id);
-    equationBubble(r1, c1, r2, c2, `${isMe ? '你' : player.name}：${check.equation}`);
-    addFeed(`${isMe ? '你' : player.name}打出 ${card.value}（${check.equation}）`);
-    if (opts.optimistic) return check;
-    if (!player.hand.length) finishPlayer(player);
-    else checkDeadlock();
-    return check;
-  }
-
   function attemptHuman(card,anchorR,anchorC) {
     if(state.phase!=='playing'||state.human.finished)return;
     const pair=targetPair(anchorR,anchorC),check=validate(state.board.grid,card.value,...pair);
     if(!check.valid){sfx.invalid();toast(check.reason,true);renderPreview(true);return;}
-    if(NET.active && !NET.isHost){
-      // 客人：先把操作发给房主裁决，本地乐观先行（收到快照后自动对齐）
-      if (netClient) netClient.sendAction({ g:'place', cardId:card.id, r1:pair[0], c1:pair[1], r2:pair[2], c2:pair[3] });
-      playCard(state.human, card, pair[0], pair[1], pair[2], pair[3], { optimistic:true });
-      return;
-    }
-    playCard(state.human, card, pair[0], pair[1], pair[2], pair[3]);
+    sfx.place(true);applyPlacement(card,...pair,'human');
+    state.human.hand=state.human.hand.filter(c=>c.id!==card.id);state.selectedCardId=null;state.hoverAnchor=null;
+    renderBoard(card.id);renderHand();equationBubble(...pair,`你：${check.equation}`);addFeed(`你打出 ${card.value}（${check.equation}）`);
+    if(!state.human.hand.length)finishPlayer(state.human);else checkDeadlock();
   }
-
   function pickAIMove(ai) {
     const moves=allMoves(state.board.grid,ai.hand);if(!moves.length)return null;
     if(state.aiDifficulty==='easy'){
@@ -2019,67 +1929,55 @@ kbd { padding: 1px 5px; border-width: 1px 1px 2px; border-style: solid; border-c
   }
   function stopAI(){state.aiTimers.forEach(clearTimeout);state.aiTimers.clear();}
   function scheduleAI(ai,delay=null) {
-    if(ai.kind!=='ai'||state.phase!=='playing'||ai.finished)return;
+    if(state.phase!=='playing'||ai.finished)return;
     clearTimeout(state.aiTimers.get(ai.id));
     const cfg=AI_LEVELS[state.aiDifficulty];
     const timer=setTimeout(()=>{
-      if(ai.kind!=='ai'||state.phase!=='playing'||ai.finished)return;
+      if(state.phase!=='playing'||ai.finished)return;
       const move=pickAIMove(ai);
       if(move){
-        const placed=playCard(ai, move.card, move.r1, move.c1, move.r2, move.c2);
-        if(placed && NET.active && NET.isHost) netBroadcast();
+        const check=validate(state.board.grid,move.card.value,move.r1,move.c1,move.r2,move.c2);
+        if(check.valid){
+          sfx.place(false);applyPlacement(move.card,move.r1,move.c1,move.r2,move.c2,ai.id);
+          ai.hand=ai.hand.filter(c=>c.id!==move.card.id);renderBoard(move.card.id);renderAI(ai.id);
+          equationBubble(move.r1,move.c1,move.r2,move.c2,`${ai.name}：${move.equation}`);
+          addFeed(`${ai.name}打出 ${move.card.value}（${move.equation}）`);
+          if(!ai.hand.length){finishPlayer(ai);return;}
+          checkDeadlock();
+        }
       }
       scheduleAI(ai);
     },delay??rand(cfg.min,cfg.max));
     state.aiTimers.set(ai.id,timer);
   }
-  function startAI(){stopAI();const cfg=AI_LEVELS[state.aiDifficulty];state.ais.forEach((ai,index)=>{if(ai.kind==='ai'&&!ai.finished)scheduleAI(ai,cfg.grace+rand(cfg.min,cfg.max)+index*420);});}
+  function startAI(){stopAI();const cfg=AI_LEVELS[state.aiDifficulty];state.ais.forEach((ai,index)=>{if(!ai.finished)scheduleAI(ai,cfg.grace+rand(cfg.min,cfg.max)+index*420);});}
 
   function finishPlayer(player) {
     if(player.finished)return;
     player.finished=true;player.rank=state.finishOrder.length+1;
     state.finishOrder.push({id:player.id,name:player.name,rank:player.rank,remainingCount:0,remainingSum:0});
-    if(player===state.human){
+    if(player.id==='human'){
       els.humanRank.textContent=`第 ${player.rank} 名`;els.humanRank.classList.remove('hidden');
-    }
-    renderAI();
-    if (NET.active){
-      toast(player===state.human?`你出完手牌，获得第 ${player.rank} 名`:`${player.name} 出完手牌，获得第 ${player.rank} 名`);
-      checkNetEnd();
-      return;
-    }
-    if(player===state.human){
       endGame(player.rank===1?'你率先出完所有手牌，获得胜利！':`你已完成全部出牌，获得第 ${player.rank} 名。`);return;
     }
-    toast(`${player.name} 出完手牌，获得第 ${player.rank} 名`);
-    const active=state.players.filter(p=>!p.finished).length;
+    renderAI();toast(`${player.name} 出完手牌，获得第 ${player.rank} 名`);
+    const active=[state.human,...state.ais].filter(p=>!p.finished).length;
     if(active<=1)endGame('所有对手均已出完手牌，对局结束。');else checkDeadlock();
-  }
-  function checkNetEnd() {
-    if (NET.active && !NET.isHost) return;
-    const active = state.players.filter(p => !p.finished);
-    if (!active.length) { endGame('全部玩家出完手牌，对局结束。'); return; }
-    if (active.length <= 1) { endGame(`其他玩家均已出完手牌，${active[0].name} 还剩 ${active[0].hand ? active[0].hand.length : (active[0].handCount || 0)} 张。`); return; }
-    checkDeadlock();
   }
   function checkDeadlock() {
     if(state.phase!=='playing')return;
-    if (NET.active && !NET.isHost) return;
-    const active=state.players.filter(p=>!p.finished);
+    const active=[state.human,...state.ais].filter(p=>!p.finished);
     if(active.length&&!active.some(p=>allMoves(state.board.grid,p.hand).length))endGame('所有玩家均无牌可出，按剩余手牌结算。',true);
   }
   function endGame(subtitle,deadlock=false) {
     if(state.phase==='gameover')return;
-    if (NET.active && !NET.isHost) return;
     state.phase='gameover';stopAI();clearInterval(state.countdownTimer);els.countdown.classList.add('hidden');
     state.selectedCardId=null;state.hoverAnchor=null;
     if(state.drag?.wrap)state.drag.wrap.classList.remove('dragging');
     state.drag=null;els.ghost.classList.add('hidden');
     els.board.querySelector('.placement-preview')?.remove();els.toast.classList.add('hidden');
-    const unfinished=state.players.filter(p=>!p.finished).map(p=>({
-      id:p.id,name:p.name,
-      remainingCount:p.hand?p.hand.length:(p.handCount||0),
-      remainingSum:(p.hand||[]).reduce((sum,c)=>sum+c.value,0)
+    const unfinished=[state.human,...state.ais].filter(p=>!p.finished).map(p=>({
+      id:p.id,name:p.name,remainingCount:p.hand.length,remainingSum:p.hand.reduce((sum,c)=>sum+c.value,0)
     })).sort((a,b)=>a.remainingCount-b.remainingCount||a.remainingSum-b.remainingSum);
     const rankings=[...state.finishOrder],base=rankings.length;
     unfinished.forEach((p,index)=>{
@@ -2087,376 +1985,71 @@ kbd { padding: 1px 5px; border-width: 1px 1px 2px; border-style: solid; border-c
       p.rank=index>0&&previous.remainingCount===p.remainingCount&&previous.remainingSum===p.remainingSum?previous.rank:base+index+1;
       rankings.push(p);
     });
-    state.gameoverInfo={rankings,subtitle,deadlock};
-    renderGameoverInfo();
-    if (NET.active && NET.isHost) netBroadcast();
-  }
-  function renderGameoverInfo() {
-    const info = state.gameoverInfo; if (!info) return;
-    const mineId = state.human ? state.human.id : 'human';
-    const mine = info.rankings.find(r => r.id === mineId);
-    const won = mine?.rank === 1;
-    els.gameoverIcon.textContent = mine ? String(mine.rank) : '-';
-    els.gameoverTitle.textContent = won ? (info.deadlock ? '僵局获胜' : '恭喜夺冠') : `获得第 ${mine?.rank ?? '-'} 名`;
-    els.gameoverSubtitle.textContent = info.subtitle || '';
-    els.rankings.innerHTML = '';
-    info.rankings.forEach(r => {
-      const row = document.createElement('div');
-      row.className = `ranking-row${r.rank === 1 ? ' is-winner' : ''}`;
-      row.innerHTML = `<div><strong>第 ${r.rank} 名</strong> · ${r.name}</div><div class="rank-detail">${r.remainingCount === 0 ? '已清空手牌' : `剩 ${r.remainingCount} 张 · 总和 ${r.remainingSum}`}</div>`;
+    const human=rankings.find(r=>r.id==='human'),won=human?.rank===1;
+    els.gameoverIcon.textContent=human?String(human.rank):'-';els.gameoverTitle.textContent=won?(deadlock?'僵局获胜':'恭喜夺冠'):`获得第 ${human?.rank??'-'} 名`;
+    els.gameoverSubtitle.textContent=subtitle;els.rankings.innerHTML='';
+    rankings.forEach(r=>{
+      const row=document.createElement('div');row.className=`ranking-row${r.rank===1?' is-winner':''}`;
+      row.innerHTML=`<div><strong>第 ${r.rank} 名</strong> · ${r.name}</div><div class="rank-detail">${r.remainingCount===0?'已清空手牌':`剩 ${r.remainingCount} 张 · 总和 ${r.remainingSum}`}</div>`;
       els.rankings.appendChild(row);
     });
-    won ? sfx.win() : sfx.lose();
-    els.gameover.classList.remove('hidden');
+    won?sfx.win():sfx.lose();els.gameover.classList.remove('hidden');
   }
 
-  /* ---------------- 开局 ---------------- */
-  function syncPlayers() {
-    state.human = state.players[state.myIndex] || state.players[0] ||
-      { id:'human', name:'你', hand:[], handCount:0, finished:false, rank:null };
-    state.ais = state.players.filter((p, i) => i !== state.myIndex);
-  }
-  function updateModeBadge() {
-    const cfg = CONFIGS[state.cardDifficulty];
-    if (NET.active) {
-      els.modeBadge.textContent = `${cfg.name} (1~${cfg.max}) · 联机 ${state.players.length} 人 · ${NET.isHost ? '房主' : '客人'}`;
-    } else {
-      els.modeBadge.textContent = `${cfg.name} (1~${cfg.max}) · ${AI_LEVELS[state.aiDifficulty].name}`;
+  function startNewGame() {
+    stopAI();clearInterval(state.countdownTimer);
+    const cfg=CONFIGS[state.cardDifficulty];
+    els.modeBadge.textContent=`${cfg.name} (1~${cfg.max}) · ${AI_LEVELS[state.aiDifficulty].name}`;
+    let deck,board,humanHand,aiHands;
+    for(let attempt=0;attempt<24;attempt++){
+      deck=buildDeck(state.cardDifficulty);board=generateBoard(deck.slice(0,cfg.board));
+      let cursor=cfg.board;humanHand=deck.slice(cursor,cursor+cfg.hand);cursor+=cfg.hand;aiHands=[];
+      for(let i=0;i<state.playerCount-1;i++){aiHands.push(deck.slice(cursor,cursor+cfg.hand));cursor+=cfg.hand;}
+      if([humanHand,...aiHands].some(hand=>allMoves(board.grid,hand).length))break;
     }
-  }
-  function buildRound(seats) {
-    const cfg = CONFIGS[state.cardDifficulty];
-    let board = null, hands = null;
-    for (let attempt = 0; attempt < 24; attempt++) {
-      const deck = buildDeck(state.cardDifficulty);
-      board = generateBoard(deck.slice(0, cfg.board));
-      let cursor = cfg.board; hands = [];
-      for (let i = 0; i < seats.length; i++) { hands.push(deck.slice(cursor, cursor + cfg.hand)); cursor += cfg.hand; }
-      if (hands.some(hand => allMoves(board.grid, hand).length)) break;
-    }
-    state.board = board;
-    state.players = seats.map((s, i) => ({
-      id: s.id, name: s.name, kind: s.kind,
-      hand: hands[i].map(c => ({ id:c.id, value:c.value })), handCount: hands[i].length,
-      finished: false, rank: null
-    }));
-    state.myIndex = seats.findIndex(s => s.me);
-    if (state.myIndex < 0) state.myIndex = 0;
-    syncPlayers();
-    state.finishOrder = []; state.gameoverInfo = null;
-    state.selectedCardId = null; state.hoverAnchor = null; state.drag = null; state.orientation = 'V';
-    els.rotateLabel.textContent = '竖放';
-    els.feed.innerHTML = ''; els.humanRank.classList.add('hidden');
-    els.gameover.classList.add('hidden'); els.countdown.classList.add('hidden');
-    els.toast.classList.add('hidden');
-    updateModeBadge(); renderAI(); renderBoard(); renderHand();
-  }
-  function startLocalGame() {
-    stopAI(); clearInterval(state.countdownTimer);
-    const total = Math.max(1, Math.min(MAX_PLAYERS, Number(state.playerCount) || 1));
-    const seats = [];
-    for (let i = 0; i < total; i++) {
-      seats.push(i === 0
-        ? { id:'human', name:'你', kind:'local', me:true }
-        : { id:'ai-' + (i-1), name: AI_NAMES[i-1] || ('AI ' + i), kind:'ai' });
-    }
-    buildRound(seats);
-    startCountdown();
+    state.board=board;state.human={id:'human',name:'你',hand:humanHand,finished:false,rank:null};
+    state.ais=aiHands.map((hand,index)=>({id:`ai-${index}`,name:AI_NAMES[index],hand,finished:false,rank:null}));
+    state.finishOrder=[];state.selectedCardId=null;state.hoverAnchor=null;state.drag=null;state.orientation='V';
+    els.rotateLabel.textContent='竖放';els.feed.innerHTML='';els.humanRank.classList.add('hidden');els.gameover.classList.add('hidden');
+    renderAI();renderBoard();renderHand();startCountdown();
   }
   function startCountdown() {
-    if (NET.active && !NET.isHost) return;
-    state.phase = 'countdown';
-    let seconds = 5;
-    els.countdownNum.textContent = seconds;
-    els.skipCountdown.classList.remove('hidden');
-    els.countdown.classList.remove('hidden');
-    sfx.count(false);
+    state.phase='countdown';let seconds=5;els.countdownNum.textContent=seconds;els.countdown.classList.remove('hidden');sfx.count(false);
     clearInterval(state.countdownTimer);
-    state.countdownTimer = setInterval(() => {
-      seconds--;
-      if (seconds > 0) { els.countdownNum.textContent = seconds; sfx.count(false); }
-      else beginPlaying();
-    }, 1000);
-    if (NET.active) netBroadcast();
-  }
-  function showNetCountdown() {
-    els.countdownNum.textContent = '…';
-    els.skipCountdown.classList.add('hidden');
-    els.countdown.classList.remove('hidden');
+    state.countdownTimer=setInterval(()=>{seconds--;if(seconds>0){els.countdownNum.textContent=seconds;sfx.count(false);}else beginPlaying();},1000);
   }
   function beginPlaying() {
-    if (state.phase === 'playing') return;
-    if (NET.active && !NET.isHost) return;
+    if(state.phase==='playing')return;
     clearInterval(state.countdownTimer);els.countdown.classList.add('hidden');state.phase='playing';sfx.count(true);
-    toast('开始抢牌！点选手牌，再点击桌面上的两个相邻数字');
-    startAI(); checkDeadlock();
-    if (NET.active) netBroadcast();
+    toast('开始抢牌！点选手牌，再点击桌面上的两个相邻数字');startAI();checkDeadlock();
   }
 
-  /* ---------------- 联机（房主权威） ---------------- */
-  function netBroadcast() {
-    if (!NET.active || !NET.isHost || !netClient || !state.board) return;
-    netClient.sendSnapshot(serializeForSeat(null), null);
-    const map = NET.gameSeats || {};
-    Object.keys(map).forEach(seatKey => {
-      const seat = Number(seatKey);
-      const gameSeat = map[seatKey];
-      if (netClient.sendSnapshotTo) netClient.sendSnapshotTo(serializeForSeat(gameSeat), seat, null);
-    });
-  }
-  function serializeForSeat(gameSeat) {
-    const board = state.board;
-    return {
-      cardDifficulty: state.cardDifficulty,
-      aiDifficulty: state.aiDifficulty,
-      phase: state.phase,
-      cells: [...board.grid.entries()].map(([k, v]) => [k, v.cardId, v.value, v.layer]),
-      history: board.history.map(r => [r.cardId, r.value, r.r1, r.c1, r.r2, r.c2, r.orientation, r.layer, r.ownerId]),
-      players: state.players.map((p, i) => ({
-        id: p.id, name: p.name, kind: p.kind, finished: p.finished, rank: p.rank,
-        handCount: p.hand ? p.hand.length : (p.handCount || 0),
-        hand: (gameSeat !== null && i === gameSeat && p.hand) ? p.hand.map(c => [c.id, c.value]) : null
-      })),
-      finishOrder: state.finishOrder,
-      gameover: state.gameoverInfo
-    };
-  }
-  function applyNetSnapshot(msg) {
-    const s = msg && msg.state;
-    if (!s) return;
-    const grid = new Map();
-    (s.cells || []).forEach(([k, cardId, value, layer]) => grid.set(k, { cardId, value, layer }));
-    state.board = {
-      grid,
-      history: (s.history || []).map(r => ({ cardId:r[0], value:r[1], r1:r[2], c1:r[3], r2:r[4], c2:r[5], orientation:r[6], layer:r[7], ownerId:r[8] }))
-    };
-    state.cardDifficulty = s.cardDifficulty || state.cardDifficulty;
-    state.aiDifficulty = s.aiDifficulty || state.aiDifficulty;
-    state.players = (s.players || []).map(p => ({
-      id: p.id, name: p.hand ? '你' : p.name, kind: p.kind, finished: p.finished, rank: p.rank,
-      hand: (p.hand || []).map(c => ({ id:c[0], value:c[1] })),
-      handCount: p.handCount
-    }));
-    state.myIndex = Math.min(Math.max(0, NET.gameSeat), Math.max(0, state.players.length - 1));
-    syncPlayers();
-    state.finishOrder = s.finishOrder || [];
-    state.gameoverInfo = s.gameover || null;
-    state.phase = s.phase || state.phase;
-    if (state.selectedCardId && !state.human.hand.some(c => c.id === state.selectedCardId)) state.selectedCardId = null;
-    updateModeBadge(); renderAI(); renderBoard(); renderHand();
-    if (state.phase === 'countdown') showNetCountdown();
-    else { clearInterval(state.countdownTimer); els.countdown.classList.add('hidden'); }
-    if (state.phase === 'gameover') renderGameoverInfo();
-  }
-
-  function updateOnlineUI() {
-    const on = NET.active;
-    els.onlineLobby.classList.toggle('hidden', on);
-    els.onlineRoom.classList.toggle('hidden', !on);
-    if (!on) return;
-    els.onlineCode.textContent = NET.room || '------';
-    els.onlineMeta.textContent = `${NET.isHost ? '房主' : '客人'} · 第 ${(NET.seat ?? 0) + 1} 号座位 · ${NET.capacity} 人房 · ${NET.started ? '对局中' : '等待开始'}`;
-    const seats = [];
-    for (let i = 0; i < NET.capacity; i++) {
-      const taken = NET.occupied.includes(i);
-      const label = taken ? (i === NET.seat ? '你' : (i === 0 ? '房主' : '玩家 ' + (i + 1))) : '空位（AI 补位）';
-      seats.push(`<div class="online-seat${taken ? ' is-on' : ''}">${i + 1}. ${label}</div>`);
-    }
-    els.onlineSeats.innerHTML = seats.join('');
-    const startBtn = $('btn-net-start');
-    startBtn.classList.toggle('hidden', !NET.isHost);
-    startBtn.disabled = !!NET.started;
-    els.onlineTip.textContent = NET.isHost
-      ? (NET.started ? '对局已开始；需要重开可点「新开一局」。' : '点「开始对局」，空位自动由 AI 补齐（总数 1-4）。')
-      : (NET.started ? '对局进行中。' : '等待房主开始对局。');
-  }
-
-  function ensureClient() {
-    if (netClient) return netClient;
-    netClient = new RelayClient({ game: 'somino' });
-    netClient.onWelcome = msg => {
-      NET.active = true; NET.connecting = false;
-      NET.room = msg.room; NET.seat = msg.seat;
-      NET.gameSeat = (typeof msg.gameSeat === 'number') ? msg.gameSeat : 0;
-      NET.capacity = msg.capacity || 2;
-      NET.occupied = Array.isArray(msg.occupied) ? msg.occupied.slice() : [];
-      NET.started = !!msg.started;
-      NET.isHost = msg.seat === 0;
-      NET.activeCount = msg.activeCount || 0;
-      NET.aiCount = msg.aiCount || 0;
-      NET.gameSeats = msg.gameSeats || null;
-      updateOnlineUI();
-      toast(`已进入房间 ${msg.room}`);
-      if (msg.snapshot) applyNetSnapshot({ state: msg.snapshot });
-    };
-    netClient.onPeer = msg => {
-      NET.occupied = Array.isArray(msg.occupied) ? msg.occupied.slice() : NET.occupied;
-      NET.capacity = msg.capacity || NET.capacity;
-      if (msg.started) NET.started = true;
-      if (msg.activeCount) NET.activeCount = msg.activeCount;
-      if (typeof msg.aiCount === 'number') NET.aiCount = msg.aiCount;
-      updateOnlineUI();
-      if (NET.isHost && NET.started && state.board) netBroadcast();
-    };
-    netClient.onStarted = msg => {
-      NET.started = true;
-      NET.activeCount = msg.activeCount || NET.activeCount;
-      NET.aiCount = typeof msg.aiCount === 'number' ? msg.aiCount : NET.aiCount;
-      NET.occupied = Array.isArray(msg.occupied) ? msg.occupied.slice() : NET.occupied;
-      if (msg.gameSeats) NET.gameSeats = msg.gameSeats;
-      if (typeof msg.gameSeat === 'number') NET.gameSeat = msg.gameSeat;
-      updateOnlineUI();
-      els.online.classList.add('hidden');
-      if (NET.isHost) hostStartGame();
-    };
-    netClient.onAction = msg => { if (NET.isHost) hostHandleAction(msg); };
-    netClient.onSnapshot = msg => { if (!NET.isHost) applyNetSnapshot(msg); };
-    netClient.onError = text => { NET.connecting = false; toast(text, true); };
-    netClient.onClose = () => {
-      if (!NET.active) return;
-      NET.active = false; NET.started = false; NET.connecting = false;
-      updateOnlineUI(); toast('联机已断开，可用房间码重连', true);
-    };
-    return netClient;
-  }
-
-  function createNetRoom() {
-    const activeCard = $('opt-net-capacity').querySelector('.option-card.active');
-    const capacity = Math.max(2, Math.min(MAX_PLAYERS, Number(activeCard?.dataset.value || 2)));
-    const client = ensureClient();
-    NET.active = false; NET.connecting = true;
-    client.create(capacity);
-    toast('正在创建房间…');
-  }
-  function joinNetRoom() {
-    const input = $('room-code-input');
-    const code = String(input.value || '').trim();
-    if (!/^\d{6}$/.test(code)) { toast('请输入 6 位数字房间码', true); return; }
-    const client = ensureClient();
-    NET.connecting = true;
-    client.join(code);
-    toast('正在加入房间…');
-  }
-  function leaveNetRoom() {
-    if (netClient) netClient.close();
-    netClient = null;
-    NET.active = false; NET.started = false; NET.room = null; NET.seat = null;
-    NET.occupied = []; NET.gameSeats = null; NET.isHost = false; NET.connecting = false;
-    updateOnlineUI(); toast('已离开房间');
-  }
-  function requestNetStart() {
-    if (!NET.active) return false;
-    if (!NET.isHost) { toast('只有房主可以开始对局'); return true; }
-    if (NET.started) { hostStartGame(); return true; }
-    const occupied = NET.occupied.length ? NET.occupied.length : 1;
-    const aiCount = Math.max(0, Math.min(MAX_PLAYERS - occupied, NET.capacity - occupied));
-    netClient.sendStart(aiCount);
-    return true;
-  }
-  function hostStartGame() {
-    const active = Math.max(1, Math.min(MAX_PLAYERS, NET.activeCount || NET.occupied.length || 1));
-    const aiCount = Math.max(0, Math.min(MAX_PLAYERS - active, NET.aiCount || 0));
-    const total = active + aiCount;
-    const seatOfGameSeat = {};
-    Object.entries(NET.gameSeats || {}).forEach(([seat, gs]) => { seatOfGameSeat[gs] = Number(seat); });
-    const seats = [];
-    for (let gi = 0; gi < active; gi++) {
-      const physical = (seatOfGameSeat[gi] !== undefined) ? seatOfGameSeat[gi] : gi;
-      const isMe = physical === NET.seat;
-      seats.push({
-        id: 'p' + gi,
-        name: isMe ? '你' : (physical === 0 ? '房主' : '玩家 ' + (physical + 1)),
-        kind: isMe ? 'local' : 'remote',
-        me: isMe
-      });
-    }
-    for (let a = 0; a < aiCount; a++) seats.push({ id:'ai-' + a, name: AI_NAMES[a] || ('AI ' + (a + 1)), kind:'ai' });
-    stopAI(); clearInterval(state.countdownTimer);
-    buildRound(seats);
-    startCountdown();
-    netBroadcast();
-  }
-  function hostHandleAction(msg) {
-    const action = (msg && msg.action) || {};
-    if (state.phase !== 'playing') return;
-    const gi = (typeof msg.gameSeat === 'number') ? msg.gameSeat : msg.seat;
-    const player = state.players[gi];
-    if (!player || player.kind !== 'remote' || player.finished) return;
-    if (action.g === 'place') {
-      const card = (player.hand || []).find(c => c.id === action.cardId);
-      if (!card) { netBroadcast(); return; }
-      const check = validate(state.board.grid, card.value, action.r1, action.c1, action.r2, action.c2);
-      if (!check.valid) { netBroadcast(); return; }   // 冲突或非法：回推权威状态，客人端自动回滚
-      playCard(player, card, action.r1, action.c1, action.r2, action.c2);
-      netBroadcast();
-    } else if (action.g === 'again') {
-      if (NET.isHost) hostStartGame();
-    }
-  }
-
-  /* ---------------- 交互绑定 ---------------- */
-  function bindOptions(id, keyName, numeric = false) {
-    const container = $(id);
-    container.querySelectorAll('.option-card').forEach(button => button.addEventListener('click', () => {
-      container.querySelectorAll('.option-card').forEach(b => b.classList.remove('active'));
-      button.classList.add('active');
-      if (keyName) state[keyName] = numeric ? Number(button.dataset.value) : button.dataset.value;
-      sfx.select();
+  function bindOptions(id,key,numeric=false) {
+    const container=$(id);
+    container.querySelectorAll('.option-card').forEach(button=>button.addEventListener('click',()=>{
+      container.querySelectorAll('.option-card').forEach(b=>b.classList.remove('active'));button.classList.add('active');
+      state[key]=numeric?Number(button.dataset.value):button.dataset.value;sfx.select();
     }));
   }
-  bindOptions('opt-card-diff','cardDifficulty');
-  bindOptions('opt-ai-diff','aiDifficulty');
-  bindOptions('opt-player-count','playerCount',true);
-  bindOptions('opt-net-capacity', null);
-
-  $('btn-start-game').addEventListener('click', () => {
-    els.setup.classList.add('hidden');
-    if (requestNetStart()) return;
-    startLocalGame();
-  });
-  $('btn-setup').addEventListener('click', () => {
-    if (NET.active && !NET.isHost) { toast('联机时由房主调整设置'); return; }
-    els.closeSetup.classList.toggle('hidden', state.phase==='setup');
-    els.setup.classList.remove('hidden');
-  });
-  els.closeSetup.addEventListener('click', () => els.setup.classList.add('hidden'));
-  $('btn-rules').addEventListener('click', () => els.rules.classList.remove('hidden'));
-  $('btn-close-rules').addEventListener('click', () => els.rules.classList.add('hidden'));
-  $('btn-rules-ok').addEventListener('click', () => els.rules.classList.add('hidden'));
-  $('btn-sound').addEventListener('click', event => { state.muted=!state.muted;event.currentTarget.textContent=state.muted?'音效 关':'音效 开';if(!state.muted)sfx.select(); });
-  $('btn-rotate').addEventListener('click', toggleOrientation);
-  els.skipCountdown.addEventListener('click', () => {
-    if (NET.active && !NET.isHost) { toast('由房主开始对局'); return; }
-    beginPlaying();
-  });
-  $('btn-play-again').addEventListener('click', () => {
-    els.gameover.classList.add('hidden');
-    if (NET.active) {
-      if (NET.isHost) hostStartGame();
-      else { if (netClient) netClient.sendAction({ g:'again' }); toast('已请求房主重开一局'); }
-      return;
-    }
-    startLocalGame();
-  });
-  $('btn-change-settings').addEventListener('click', () => {
-    els.gameover.classList.add('hidden'); els.closeSetup.classList.add('hidden'); els.setup.classList.remove('hidden');
-  });
-  $('btn-online').addEventListener('click', () => { updateOnlineUI(); els.online.classList.remove('hidden'); });
-  $('btn-close-online').addEventListener('click', () => els.online.classList.add('hidden'));
-  $('btn-create-room').addEventListener('click', createNetRoom);
-  $('btn-join-room').addEventListener('click', joinNetRoom);
-  $('btn-net-start').addEventListener('click', requestNetStart);
-  $('btn-net-leave').addEventListener('click', leaveNetRoom);
-  $('room-code-input').addEventListener('keydown', event => { if (event.key === 'Enter') joinNetRoom(); });
-
+  bindOptions('opt-card-diff','cardDifficulty');bindOptions('opt-ai-diff','aiDifficulty');bindOptions('opt-player-count','playerCount',true);
+  $('btn-start-game').addEventListener('click',()=>{els.setup.classList.add('hidden');startNewGame();});
+  $('btn-setup').addEventListener('click',()=>{els.closeSetup.classList.toggle('hidden',state.phase==='setup');els.setup.classList.remove('hidden');});
+  els.closeSetup.addEventListener('click',()=>els.setup.classList.add('hidden'));
+  $('btn-rules').addEventListener('click',()=>els.rules.classList.remove('hidden'));
+  $('btn-close-rules').addEventListener('click',()=>els.rules.classList.add('hidden'));
+  $('btn-rules-ok').addEventListener('click',()=>els.rules.classList.add('hidden'));
+  $('btn-sound').addEventListener('click',event=>{state.muted=!state.muted;event.currentTarget.textContent=state.muted?'音效 关':'音效 开';if(!state.muted)sfx.select();});
+  $('btn-rotate').addEventListener('click',toggleOrientation);
+  $('btn-skip-countdown').addEventListener('click',beginPlaying);
+  $('btn-play-again').addEventListener('click',startNewGame);
+  $('btn-change-settings').addEventListener('click',()=>{els.gameover.classList.add('hidden');els.closeSetup.classList.add('hidden');els.setup.classList.remove('hidden');});
   window.addEventListener('keydown',event=>{if(event.key.toLowerCase()==='r')toggleOrientation();if(event.key==='Escape'){els.rules.classList.add('hidden');if(state.phase!=='setup')els.setup.classList.add('hidden');}});
   els.viewport.addEventListener('contextmenu',event=>{event.preventDefault();toggleOrientation();});
   window.addEventListener('resize',()=>{if(state.board)renderBoard();});
-
-  updateOnlineUI();
-  updateModeBadge();
 })();
 </script>
 
 
-</body></html>
+<div data-trae-edit-ui="true" class="trae-image-download-btn" title="Download image" style="position: fixed; display: none; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 6px; background: var(--trae-bg-menu, #222427); border: 1px solid var(--trae-border-l2, rgba(255,255,255,0.12)); box-shadow: var(--trae-floating-shadow, 0px 2px 8px 0px rgba(0,0,0,0.2)); color: var(--trae-icon-default, #f5f9fe); cursor: pointer; z-index: 89990; transition: background 0.15s; pointer-events: auto;"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M8 2v8m0 0L5 7m3 3l3-3M3 12h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
+    </svg></div></body></html>
