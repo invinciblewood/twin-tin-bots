@@ -59,8 +59,6 @@
   .tileBtn.r{background:linear-gradient(160deg,#ff8ba0,#e0425f)}
   .tileBtn.y{background:linear-gradient(160deg,#ffd776,#e8ad25)}
   .tileBtn.b{background:linear-gradient(160deg,#8fd0f7,#3d93d8)}
-  .tileBtn.face{background:linear-gradient(160deg,#e6f2fb,#bcd8ec);border-color:rgba(255,255,255,.9)}
-  .tileBtn.face i{color:#7ba7c6;font-weight:700}
   .tileBtn.plain{background:linear-gradient(160deg,#ffffff,#cfe2f0)}
   .tileBtn.plain i{color:#5d8aa8}
   .cell .mark{position:absolute;inset:14%;width:72%;height:72%;pointer-events:none;filter:drop-shadow(0 1px 2px rgba(20,60,100,.2))}
@@ -185,19 +183,6 @@
     .cells,.pengLayer{inset:5px}
     .statusbar{padding:9px 11px}
   }
-  .netModal{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(14,44,70,.42);backdrop-filter:blur(3px)}
-  .netModal.hidden{display:none}
-  .netCard{width:min(420px,calc(100vw - 32px));background:#fff;border-radius:18px;padding:20px 22px;box-shadow:0 24px 60px rgba(12,44,72,.28)}
-  .netCard h3{margin:0 0 12px;font-size:17px;color:#123a58}
-  .netHint{margin:0 0 12px;font-size:12.5px;line-height:1.7;color:#5c7c95}
-  .netRow{display:flex;gap:8px;align-items:center;margin-top:10px}
-  .netRow input{flex:1;min-width:0;padding:9px 12px;border:1px solid #cfe0ee;border-radius:10px;font:inherit;font-size:15px;letter-spacing:3px;color:#123a58}
-  .netRow input:focus{outline:none;border-color:#4aa8e0;box-shadow:0 0 0 3px rgba(74,168,224,.18)}
-  .netRoomCode{padding:10px;border:1px dashed #cfe0ee;border-radius:12px;background:#f4fafd;text-align:center;font-size:26px;letter-spacing:7px;color:#2f7fd8;font-weight:700}
-  .netMeta{margin:8px 0;text-align:center;font-size:12px;color:#5c7c95}
-  .netSeats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-  .netSeat{padding:8px 10px;border:1px solid #e2eef7;border-radius:10px;background:#fafdff;font-size:12.5px;color:#7b95a8}
-  .netSeat.on{border-color:#bfe0cd;background:#eef8f2;color:#3d7d5f;font-weight:600}
 </style>
 </head>
 <body>
@@ -222,7 +207,6 @@
         <button data-setup="3">捉迷藏</button>
         <button data-setup="4">小聚落</button>
       </div>
-      <button class="btn ghost" id="btnOnline">联机</button>
       <button class="btn ghost" id="btnWhale">鲸鱼变体：关</button>
       <button class="btn ghost" id="btnRestart">重开本局</button>
     </div>
@@ -288,40 +272,19 @@
             <li>② 滑行阶段：选一只企鹅，朝水平/竖直方向滑到被挡住或滑出棋盘</li>
             <li>滑行至少要能走一格</li>
           </ul>
+          <b>信息</b>
+          <ul>
+            <li>冰山是公开信息：双方面前抽到的冰山都可见，只有盲抽盒里未知</li>
+          </ul>
         </div>
       </div>
     </aside>
   </main>
 </div>
 
-<div class="netModal hidden" id="netModal">
-  <div class="netCard">
-    <h3>联机对战</h3>
-    <div id="netLobby">
-      <p class="netHint">两人桌游：建房后把 6 位房码发给好友；若只有你一人，空位由 AI 补足。</p>
-      <div class="netRow">
-        <button class="btn primary" id="netCreate">创建房间</button>
-        <input id="netCode" maxlength="6" inputmode="numeric" placeholder="6 位房码">
-        <button class="btn ghost" id="netJoin">加入</button>
-      </div>
-    </div>
-    <div id="netRoom" class="hidden">
-      <div class="netRoomCode" id="netRoomCode">------</div>
-      <div class="netMeta" id="netMeta"></div>
-      <div class="netSeats" id="netSeats"></div>
-      <div class="netRow">
-        <button class="btn primary" id="netStart">开始对局</button>
-        <button class="btn ghost" id="netLeave">离开房间</button>
-      </div>
-    </div>
-    <div class="netRow"><button class="btn ghost" id="netClose">关闭</button></div>
-  </div>
-</div>
-
 <div class="modal hidden" id="modal"><div class="modalCard" id="modalCard"></div></div>
 <div class="toast" id="toast"></div>
 
-<script src="./relay-client.js"></script>
 <script>
 /* ============ 基础常量 ============ */
 const N = 7;
@@ -359,11 +322,6 @@ const rci = i => [Math.floor(i/N), i%N];
 const inB = (r,c) => r>=0 && r<N && c>=0 && c<N;
 
 let S = null;
-/* 联机状态（提前声明，供渲染函数引用） */
-const NET = { active:false, room:null, seat:null, gameSeat:0, capacity:2, isHost:false,
-              started:false, occupied:[], activeCount:0, aiCount:0, gameSeats:null };
-var netClient = null;
-var relayBusy = false, applyingSnap = false, bcastTimer = null, endShown = false;
 let MODE = 'pvp';
 let SETUP = 1;
 let WHALE = false;
@@ -742,11 +700,8 @@ function renderPanels(){
       `<i class="${p.alive && p.cell !== null ? 'alive' : ''} ${p.frozen ? 'frozen' : ''}">${pengSvg(o)}</i>`).join('');
     const hand = S.hands[o].length
       ? S.hands[o].map((c,i) => {
-          const reveal = NET.active ? (o === myOwner()) : (o === S.cur);
+          // 冰山是公开信息：双方都能看到对方面前的冰山
           const clickable = isTurn && S.step === 'ice' && humanTurn() && !S.effect;
-          if(!reveal){
-            return `<button class="tileBtn face" disabled style="cursor:default"><i>?</i></button>`;
-          }
           return `<button class="tileBtn ${c} ${S.selTile === i && isTurn ? 'sel' : ''}" data-hand="${o}" data-i="${i}" ${clickable ? '' : 'disabled style="opacity:.55;cursor:default"'}>
             <i>${c === 'r' ? '力' : c === 'y' ? '跳' : c === 'b' ? '冻' : '冰'}</i></button>`;
         }).join('')
@@ -793,7 +748,7 @@ function renderStatus(){
   const stepTxt = S.effect ? '冰山效果结算中' : (S.step === 'ice' ? '① 冰山阶段' : '② 滑行阶段');
   let hint = '';
   if(S.over) hint = S.winText || '本局结束';
-  else if(!humanTurn()) hint = NET.active ? '等待对方行动…' : '电脑思考中…';
+  else if(!humanTurn()) hint = '电脑思考中…';
   else if(S.effect) hint = S.effect.hint || '';
   else if(S.step === 'ice'){
     hint = S.selTile === null ? '点面前一块冰山，再点冰面空格放下；或直接点「抽取冰山」补到 3 块' : '点冰面上的空格放下这块冰山';
@@ -1358,337 +1313,6 @@ $p('setupSeg').addEventListener('click', e => {
 
 buildCells();
 newGame();
-
-/* ==================== 联机（房主权威，2 人） ==================== */
-/* NET / netClient 已在文件顶部声明 */
-
-function myOwner(){ return NET.active ? (NET.isHost ? 0 : 1) : -1; }
-function netSend(action){ if (netClient) netClient.sendAction(action); }
-
-/* ---- 替换入口：客人只发操作，不本地改局面 ---- */
-const _humanTurn = humanTurn;
-humanTurn = function(){
-  if(!NET.active) return _humanTurn();
-  if(!S || S.over) return false;
-  if(relayBusy) return true;                 // 房主回放客人操作
-  return S.cur === myOwner();
-};
-
-const _onCellClick = onCellClick;
-onCellClick = function(cell){
-  if(!NET.active || NET.isHost || relayBusy) return _onCellClick(cell);
-  if(!S || S.over) return;
-  if(S.effect){
-    if(S.effect.type === 'jump'){
-      const p = S.pengs.find(x => x.id === S.effect.pid);
-      if(p && jumpTargets(p).includes(cell)) netSend({ g:'jump', cell });
-      else toast('请点这只企鹅上下左右的空格');
-    }
-    return;
-  }
-  if(S.step === 'ice'){
-    if(S.selTile === null){ toast('先在左侧点一块冰山选中它'); return; }
-    if(!isEmptyCell(cell)){ toast('这里已经有冰山或企鹅了'); return; }
-    netSend({ g:'place', cell, idx:S.selTile });
-    S.selTile = null; render();
-    return;
-  }
-  if(!S.selPeng){ toast('先点一只自己的企鹅'); return; }
-  const p = S.pengs.find(x => x.id === S.selPeng);
-  const [pr,pc] = rci(p.cell), [tr,tc] = rci(cell);
-  let dr = 0, dc = 0;
-  if(pr === tr && pc !== tc) dc = Math.sign(tc - pc);
-  else if(pc === tc && pr !== tr) dr = Math.sign(tr - pr);
-  else { toast('企鹅只能水平或竖直滑行'); return; }
-  netSend({ g:'slide', id:p.id, dr, dc });
-  S.selPeng = null; render();
-};
-
-const _onPengClick = onPengClick;
-onPengClick = function(id){
-  if(!NET.active || NET.isHost || relayBusy) return _onPengClick(id);
-  if(!S || S.over) return;
-  if(S.effect){
-    if(S.effect.type === 'blue'){
-      if(S.effect.cands.includes(id)) netSend({ g:'blue', id });
-      else toast('这只企鹅不能被冻住（对手最后一只可滑行的企鹅不能被冻结）');
-    }
-    return;
-  }
-  if(S.step === 'ice'){ toast('先完成冰山阶段：放置一块冰山，或抽取冰山'); return; }
-  _onPengClick(id);   // 选中纯本地视觉
-};
-
-const _drawTiles = drawTiles;drawTiles = function(){
-  if(NET.active && !NET.isHost && !relayBusy) return netSend({ g:'draw' });
-  return _drawTiles();
-};
-const _applyRed = applyRed;
-applyRed = function(i){
-  if(NET.active && !NET.isHost && !relayBusy) return netSend({ g:'red', i });
-  return _applyRed(i);
-};
-const _applyYellow = applyYellow;
-applyYellow = function(id){
-  if(NET.active && !NET.isHost && !relayBusy) return netSend({ g:'yellow', id });
-  return _applyYellow(id);
-};
-const _doJump = doJump;
-doJump = function(cell){
-  if(NET.active && !NET.isHost && !relayBusy) return netSend({ g:'jump', cell });
-  return _doJump(cell);
-};
-const _closeEffect = closeEffect;
-closeEffect = function(){
-  if(NET.active && !NET.isHost && !relayBusy){ netSend({ g:'skipEffect' }); closeModal(); return; }
-  return _closeEffect();
-};
-const _requestUndo = requestUndo;
-requestUndo = function(){
-  if(NET.active){ toast('联机时暂不支持悔棋'); return; }
-  return _requestUndo();
-};
-/* 回合切换 / 结束：显式补一次同步，避免节流广播丢失 */
-const _endTurn = endTurn;
-endTurn = function(){ _endTurn(); scheduleBroadcast(); };
-const _startTurn = startTurn;
-startTurn = function(){ _startTurn(); scheduleBroadcast(); };
-const _endGame = endGame;
-endGame = function(){ _endGame.apply(null, arguments); scheduleBroadcast(); };
-
-const _newGame = newGame;
-newGame = function(){
-  if(NET.active && !NET.isHost){ netSend({ g:'again' }); return; }
-  endShown = false;
-  _newGame();
-  if(NET.active && NET.isHost) scheduleBroadcast();
-};
-
-const _log = log;
-log = function(text, cls){
-  _log(text, cls);
-  if(S && !applyingSnap) S.lastLog = { text:text, cls:cls || '', seq:((S.lastLog && S.lastLog.seq) || 0) + 1 };
-};
-
-/* ---- 客人端：效果选择弹窗 + 结束弹窗 ---- */
-function renderGuestEffect(){
-  if(!S || !S.effect) return;
-  const e = S.effect;
-  if(e.type === 'red'){
-    const n = S.hands[1 - myOwner()].length;
-    const opts = Array.from({length:n}, (_, i) =>
-      `<button class="opt" data-red="${i}"><span class="sw" style="background:linear-gradient(160deg,#e4f1fb,#bcd8ec)"></span>对手第 ${i+1} 块冰山</button>`).join('');
-    openModal(`<h3>力力冰山 · 红色效果</h3><div class="optGrid">${opts}</div>
-      <div class="modalFoot"><button class="btn ghost" data-act="skipEffect">不执行</button></div>`);
-    return;
-  }
-  if(e.type === 'yellow'){
-    const list = S.pengs.filter(p => p.owner === myOwner() && p.alive && !p.frozen && jumpTargets(p).length);
-    const opts = list.map(p =>
-      `<button class="opt" data-yellow="${p.id}"><span class="sw" style="background:linear-gradient(160deg,#ffd679,#e5a91f)"></span>${cellName(p.cell)} 的企鹅</button>`).join('');
-    openModal(`<h3>跳跳冰山 · 黄色效果</h3><div class="optGrid">${opts}</div>
-      <div class="modalFoot"><button class="btn ghost" data-act="skipEffect">不执行</button></div>`);
-    return;
-  }
-  closeModal();
-}
-function renderGuestEnd(){
-  if(endShown) return;
-  endShown = true;
-  const win = S.winText && S.winText.indexOf(whoName(myOwner())) === 0;
-  openModal(`<h3>${win ? '🎉 你赢了！' : '本局结束'}</h3><p>${S.winText || ''}</p>
-    <div class="optGrid one"><button class="opt" data-act="restart">再来一局</button></div>`);
-}
-
-/* ---- 快照 ---- */
-function snapshotFor(seat){
-  return {
-    grid: S.grid.slice(),
-    pengs: S.pengs.map(p => ({ ...p })),
-    whale: S.whale,
-    cur: S.cur, step: S.step, over: S.over, acted: S.acted, turnNo: S.turnNo,
-    winText: S.winText || '',
-    effect: S.effect ? JSON.parse(JSON.stringify(S.effect)) : null,
-    handCounts: [S.hands[0].length, S.hands[1].length],
-    hand: (seat === 0 || seat === 1) ? S.hands[seat].slice() : null,
-    poolCount: S.pool.length,
-    lastLog: S.lastLog || null
-  };
-}
-function scheduleBroadcast(){
-  if(!NET.active || !NET.isHost) return;
-  clearTimeout(bcastTimer);
-  bcastTimer = setTimeout(broadcastNow, 60);
-}
-function broadcastNow(){
-  if(!NET.active || !NET.isHost || !netClient || !S) return;
-  netClient.sendSnapshot(snapshotFor(null), null);
-  const map = NET.gameSeats || {};
-  Object.keys(map).forEach(k => {
-    const seat = Number(k), gs = map[k];
-    if(netClient.sendSnapshotTo) netClient.sendSnapshotTo(snapshotFor(gs), seat, null);
-  });
-}
-function applyNetSnapshot(msg){
-  const snap = msg && msg.state;
-  if(!snap) return;
-  applyingSnap = true;
-  GID++; AI_BUSY = false;
-  const oldIds = (S && S.pengs) ? S.pengs.map(p => p.id).join(',') : '';
-  S = S || {};
-  S.grid = snap.grid.slice();
-  S.pengs = snap.pengs.map(p => ({ ...p }));
-  S.whale = snap.whale;
-  S.cur = snap.cur; S.step = snap.step; S.over = snap.over; S.acted = snap.acted;
-  S.turnNo = snap.turnNo; S.winText = snap.winText;
-  S.history = [];
-  const me = myOwner();
-  S.hands = [[], []];
-  S.hands[me] = (snap.hand || []).slice();
-  S.hands[1 - me] = new Array(snap.handCounts[1 - me] || 0).fill('plain');
-  S.pool = new Array(snap.poolCount || 0).fill('plain');
-  S.effect = snap.effect || null;
-  S.selPeng = null; S.selTile = null;
-  const newLog = snap.lastLog;
-  if(newLog && (!S.lastLog || newLog.seq > (S.lastLog.seq || 0))) _log(newLog.text, newLog.cls);
-  S.lastLog = newLog || S.lastLog;
-  if(oldIds !== S.pengs.map(p => p.id).join(',')) buildPenguinEls();
-  if(!S.over) endShown = false;
-  applyingSnap = false;
-  render();
-}
-
-const _render = render;
-render = function(){
-  _render();
-  if(!NET.active) return;
-  if(NET.isHost){ scheduleBroadcast(); return; }
-  if(S && S.over) renderGuestEnd();
-  else if(S && S.effect && S.cur === myOwner()) renderGuestEffect();
-  else if(S && !S.effect) closeModal();
-};
-
-/* ---- 房主执行客人操作 ---- */
-function relayDispatch(a){
-  if(!NET.isHost || !S) return;
-  relayBusy = true;
-  try{
-    switch(a.g){
-      case 'place': S.selTile = a.idx; placeTile(a.cell); break;
-      case 'slide': { const p = S.pengs.find(x => x.id === a.id); if(p) doSlide(p, a.dr, a.dc); break; }
-      case 'draw': drawTiles(); break;
-      case 'red': applyRed(a.i); break;
-      case 'yellow': applyYellow(a.id); break;
-      case 'jump': doJump(a.cell); break;
-      case 'blue': applyBlue(a.id); break;
-      case 'skipEffect': closeEffect(); break;
-      case 'again': _newGame(); break;
-    }
-  } finally { relayBusy = false; }
-  scheduleBroadcast();
-}
-
-/* ---- 房间 UI ---- */
-function updateNetUI(){
-  const on = NET.active;
-  $p('netLobby').classList.toggle('hidden', on);
-  $p('netRoom').classList.toggle('hidden', !on);
-  if(!on) return;
-  $p('netRoomCode').textContent = NET.room || '------';
-  $p('netMeta').textContent = `${NET.isHost ? '房主（蓝企鹅）' : '客人（黑企鹅）'} · 座位 ${(NET.seat || 0) + 1} · ${NET.capacity} 人房 · ${NET.started ? '对局中' : '等待开始'}`;
-  const seats = [];
-  for(let i = 0; i < NET.capacity; i++){
-    const taken = NET.occupied.indexOf(i) >= 0;
-    seats.push(`<div class="netSeat${taken ? ' on' : ''}">${i === 0 ? '蓝企鹅' : '黑企鹅'}：${taken ? (i === NET.seat ? '你' : '已连接') : '空位（AI）'}</div>`);
-  }
-  $p('netSeats').innerHTML = seats.join('');
-  const st = $p('netStart');
-  st.classList.toggle('hidden', !NET.isHost);
-  st.disabled = !!NET.started;
-}
-function ensureClient(){
-  if(netClient) return netClient;
-  netClient = new RelayClient({ game:'penguin-go' });
-  netClient.onWelcome = m => {
-    NET.active = true; NET.room = m.room; NET.seat = m.seat;
-    NET.gameSeat = (typeof m.gameSeat === 'number') ? m.gameSeat : 0;
-    NET.capacity = m.capacity || 2;
-    NET.occupied = (m.occupied || []).slice();
-    NET.started = !!m.started; NET.isHost = m.seat === 0;
-    NET.activeCount = m.activeCount || 0; NET.aiCount = m.aiCount || 0;
-    NET.gameSeats = m.gameSeats || null;
-    updateNetUI();
-    toast('已进入房间 ' + m.room);
-    if(m.snapshot) applyNetSnapshot({ state:m.snapshot });
-  };
-  netClient.onPeer = m => {
-    NET.occupied = (m.occupied || NET.occupied).slice();
-    NET.capacity = m.capacity || NET.capacity;
-    if(m.started) NET.started = true;
-    if(m.activeCount) NET.activeCount = m.activeCount;
-    if(typeof m.aiCount === 'number') NET.aiCount = m.aiCount;
-    updateNetUI();
-    if(NET.isHost && NET.started && S) scheduleBroadcast();
-  };
-  netClient.onStarted = m => {
-    NET.started = true;
-    NET.activeCount = m.activeCount || NET.activeCount;
-    NET.aiCount = typeof m.aiCount === 'number' ? m.aiCount : NET.aiCount;
-    NET.occupied = (m.occupied || NET.occupied).slice();
-    if(m.gameSeats) NET.gameSeats = m.gameSeats;
-    if(typeof m.gameSeat === 'number') NET.gameSeat = m.gameSeat;
-    updateNetUI();
-    $p('netModal').classList.add('hidden');
-    if(NET.isHost){
-      MODE = (NET.aiCount > 0) ? 'pve' : 'pvp';
-      endShown = false;
-      _newGame();
-      broadcastNow();
-    } else {
-      MODE = 'pvp';
-    }
-  };
-  netClient.onAction = m => { if(NET.isHost) relayDispatch(m.action || {}); };
-  netClient.onSnapshot = m => { if(!NET.isHost) applyNetSnapshot(m); };
-  netClient.onError = t => toast(t);
-  netClient.onClose = () => {
-    if(!NET.active) return;
-    NET.active = false; NET.started = false;
-    updateNetUI(); toast('联机已断开');
-  };
-  return netClient;
-}
-
-$p('btnOnline').addEventListener('click', () => { updateNetUI(); $p('netModal').classList.remove('hidden'); });
-$p('netClose').addEventListener('click', () => $p('netModal').classList.add('hidden'));
-$p('netCreate').addEventListener('click', () => { ensureClient().create(2); toast('正在创建房间…'); });
-$p('netJoin').addEventListener('click', () => {
-  const code = String($p('netCode').value || '').trim();
-  if(!/^\d{6}$/.test(code)){ toast('请输入 6 位数字房间码'); return; }
-  ensureClient().join(code);
-  toast('正在加入房间…');
-});
-$p('netCode').addEventListener('keydown', e => { if(e.key === 'Enter') $p('netJoin').click(); });
-$p('netLeave').addEventListener('click', () => {
-  if(netClient) netClient.close();
-  netClient = null;
-  NET.active = false; NET.started = false; NET.room = null; NET.occupied = [];
-  updateNetUI(); toast('已离开房间');
-});
-$p('netStart').addEventListener('click', () => {
-  if(!NET.isHost){ toast('只有房主可以开始'); return; }
-  if(NET.started){ _newGame(); broadcastNow(); return; }
-  const occupied = NET.occupied.length || 1;
-  ensureClient().sendStart(Math.max(0, NET.capacity - occupied));
-});
-/* 客人不能改模式/开局设置 */
-['modeSeg','setupSeg'].forEach(id => {
-  $p(id).addEventListener('click', e => {
-    if(NET.active && !NET.isHost){ e.stopPropagation(); toast('联机时由房主选择模式与开局'); }
-  }, true);
-});
-updateNetUI();
-
 </script>
 </body>
 </html>
