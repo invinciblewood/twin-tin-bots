@@ -22,6 +22,7 @@ const PUBLIC_FILES = new Map([
   ['/century-spice-road.html', ['century-spice-road.html', 'text/html; charset=utf-8']],
   ['/somino.html', ['somino.html', 'text/html; charset=utf-8']],
   ['/penguin-go.html', ['penguin-go.html', 'text/html; charset=utf-8']],
+  ['/war-chest.html', ['war-chest.html', 'text/html; charset=utf-8']],
   ['/client.js', ['client.js', 'text/javascript; charset=utf-8']],
   ['/relay-client.js', ['relay-client.js', 'text/javascript; charset=utf-8']],
   ['/preview-board.jpg', ['preview-board.jpg', 'image/jpeg']],
@@ -54,7 +55,7 @@ const server = http.createServer((req, res) => {
       res.end('Not found');
       return;
     }
-    res.writeHead(200, { 'Content-Type': contentType, 'Content-Length': stat.size });
+    res.writeHead(200, { 'Content-Type': contentType, 'Content-Length': stat.size, 'Cache-Control': 'no-store' });
     if (req.method === 'HEAD') res.end();
     else fs.createReadStream(filePath).pipe(res);
   });
@@ -413,7 +414,7 @@ function relayWelcome(room, ws, seat) {
     aiCount: room.aiCount,
     occupied: relayOccupied(room),
     gameSeat: relayGameSeat(room, ws),
-    snapshot: room.snapshot,
+    snapshot: (room.seatSnapshots && room.seatSnapshots[seat] !== undefined) ? room.seatSnapshots[seat] : room.snapshot,
     turn: room.turn,
     waiting: relayIsWaiting(room),
     logs: room.logs
@@ -458,6 +459,7 @@ function relayCreate(ws, msg) {
     aiCount: 0,
     gameSeats: null,
     snapshot: null,
+    seatSnapshots: {},
     turn: null,
     logs: []
   };
@@ -482,7 +484,18 @@ function relayJoin(ws, room, msg) {
   }
   if (seat >= 0) {
     if (seat >= room.capacity) return sendError(ws, '座位无效。');
-    if (room.seats[seat]) return sendError(ws, '该座位仍在线，不能重复加入。');
+    if (room.seats[seat]) {
+      // 同座位重连：旧连接（刷新或掉线残留）让位给新连接
+      const stale = room.seats[seat];
+      room.seats[seat] = null;
+      try {
+        stale.relay = null;
+        stale.seatIndex = null;
+        if (stale.readyState === 1) stale.close(4000, 'seat-taken');
+        else if (typeof stale.terminate === 'function') stale.terminate();
+      } catch (_) {}
+      relayBroadcastLog(room, `${relaySeatLabel(seat)}重新连接，已接管座位。`, 'l-good');
+    }
     const activeSeat = room.started && room.gameSeats && room.gameSeats[seat] !== undefined;
     if (room.started && !activeSeat) {
       return sendError(ws, '对局已经开始，只有本局玩家可以凭房码重连。');
@@ -505,7 +518,25 @@ function relayJoin(ws, room, msg) {
 
 function relayStart(ws, room, msg) {
   if (room.seats[0] !== ws) return sendError(ws, '只有房主能开始对局。');
-  if (room.started) return sendError(ws, '对局已经开始了。');
+  if (room.started) {
+    // 已开局后再次点“开始”：只把开局信息重发一遍，不再报错（房主重连后需要）
+    const occ = relayOccupied(room);
+    for (const seatIndex of occ) {
+      const client = room.seats[seatIndex];
+      if (client && room.gameSeats && room.gameSeats[seatIndex] !== undefined) {
+        send(client, {
+          type: 'started',
+          activeCount: room.activeCount,
+          aiCount: room.aiCount,
+          occupied: occ,
+          gameSeats: room.gameSeats,
+          seat: seatIndex,
+          gameSeat: room.gameSeats[seatIndex]
+        });
+      }
+    }
+    return;
+  }
   const occupied = relayOccupied(room);
   if (!occupied.length) return sendError(ws, '房间内还没有玩家。');
   let aiCount = Number(msg.aiCount);
@@ -533,6 +564,29 @@ function relayStart(ws, room, msg) {
   relayPeerChanged(room, null, true);
 }
 
+function relayKick(ws, room, msg) {
+  if (room.seats[0] !== ws) return sendError(ws, '只有房主可以移出玩家。');
+  const seat = Number(msg.seat);
+  if (!Number.isInteger(seat) || seat < 0 || seat >= room.capacity) return sendError(ws, '座位无效。');
+  if (seat === 0) return sendError(ws, '不能移出房主。');
+  const target = room.seats[seat];
+  const wasPlayer = !!target || (room.started && room.gameSeats && room.gameSeats[seat] !== undefined);
+  if (!wasPlayer) return sendError(ws, '该座位没有玩家。');
+  if (target) {
+    room.seats[seat] = null;
+    try {
+      target.relay = null;
+      target.seatIndex = null;
+      send(target, { type: 'kicked', room: room.code, seat });
+      if (target.readyState === 1) target.close(4001, 'kicked');
+      else if (typeof target.terminate === 'function') target.terminate();
+    } catch (_) {}
+  }
+  // 座位彻底释放：即使是开局后的座位，也允许其他人凭房码坐进来
+  relayBroadcastLog(room, `${relaySeatLabel(seat)}被房主移出了房间，该座位已空出。`, 'l-warn');
+  relayPeerChanged(room, seat, false);
+}
+
 function relaySnapshot(ws, room, msg) {
   if (room.seats[0] !== ws) return sendError(ws, '只有房主能同步状态。');
   // msg.to 存在时只发给该座位（手牌等私有信息）；否则按公开快照广播
@@ -547,7 +601,12 @@ function relaySnapshot(ws, room, msg) {
     turn: msg.turn !== undefined ? msg.turn : room.turn
   };
   if (targeted) {
-    const client = room.seats[Number(msg.to)];
+    const seatNum = Number(msg.to);
+    if (msg.state !== undefined) {
+      if (!room.seatSnapshots) room.seatSnapshots = {};
+      room.seatSnapshots[seatNum] = msg.state;
+    }
+    const client = room.seats[seatNum];
     if (client && client !== ws) send(client, payload);
     return;
   }
@@ -584,6 +643,14 @@ function relayReset(ws, room) {
   send(host, { type: 'reset', from: relaySideForSeat(seat), seat });
 }
 
+const RELAY_EMPTY_TTL = 15 * 60 * 1000;
+function relayScheduleSweep(code) {
+  setTimeout(() => {
+    const room = relayRooms.get(code);
+    if (room && !relayOccupied(room).length) relayRooms.delete(code);
+  }, RELAY_EMPTY_TTL).unref?.();
+}
+
 function relayLeave(ws) {
   const room = ws.relay;
   if (!room) return;
@@ -593,10 +660,12 @@ function relayLeave(ws) {
   ws.relay = null;
   relayBroadcastLog(room, `${relaySeatLabel(seat)}已断开，可用房码重连。`, 'l-warn');
   relayPeerChanged(room, seat, false);
-  if (!relayOccupied(room).length) relayRooms.delete(room.code);
+  if (!relayOccupied(room).length) relayScheduleSweep(room.code);
 }
 
 wss.on('connection', ws => {
+  ws.isAlive = true;
+  ws.on('pong', () => { ws.isAlive = true; });
   ws.room = null;
   ws.relay = null;
   ws.side = null;
@@ -642,6 +711,9 @@ wss.on('connection', ws => {
     } else if (msg.type === 'action') {
       if (ws.relay) relayAction(ws, ws.relay, msg);
       else handleAction(ws, msg);
+    } else if (msg.type === 'kick') {
+      if (ws.relay) relayKick(ws, ws.relay, msg);
+      else sendError(ws, '无效消息。');
     } else if (msg.type === 'reset') {
       if (ws.relay) relayReset(ws, ws.relay);
       else sendError(ws, '无效消息。');
@@ -654,6 +726,18 @@ wss.on('connection', ws => {
   ws.on('close', () => { leaveRoom(ws); relayLeave(ws); });
   ws.on('error', error => console.error('WebSocket error:', error.message));
 });
+
+const relayHeartbeat = setInterval(() => {
+  wss.clients.forEach(client => {
+    if (client.isAlive === false) {
+      try { client.terminate(); } catch (_) {}
+      return;
+    }
+    client.isAlive = false;
+    try { client.ping(); } catch (_) {}
+  });
+}, 20000);
+if (relayHeartbeat.unref) relayHeartbeat.unref();
 
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`Twin Tin Bots server listening on ${PORT}`);

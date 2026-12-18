@@ -1,0 +1,2033 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>战争宝匣 War Chest</title>
+<style>
+:root{
+  --bg:#14100d; --panel:#1f1a15; --panel2:#261f18; --line:#3b3128;
+  --hex:#e7dcc3; --hexLine:#bda887; --hexDark:#d8c9a8;
+  --gold:#d9a83c; --teal:#4fa6a0; --crimson:#bd5068; --green:#7d9350;
+  --text:#eae0cc; --muted:#a4947c;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;background:radial-gradient(1200px 700px at 50% -10%,#2a2118 0%,var(--bg) 60%);
+  color:var(--text);font-family:"Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;
+  font-size:14px;-webkit-font-smoothing:antialiased;
+}
+#app{max-width:1240px;margin:0 auto;padding:10px 14px 18px;min-height:100%;display:flex;flex-direction:column;gap:10px}
+
+/* ---------- top bar ---------- */
+.topbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  background:linear-gradient(180deg,#2a231a,#1d1813);border:1px solid var(--line);
+  border-radius:10px;padding:8px 14px;box-shadow:0 6px 18px #0006}
+.brand{font-size:18px;font-weight:700;letter-spacing:2px;color:#f0e3c6}
+.brand span{font-size:10px;letter-spacing:3px;color:var(--muted);font-weight:400;margin-left:6px}
+.status{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-left:auto}
+.chip{border:1px solid var(--line);border-radius:999px;padding:3px 11px;font-size:12px;color:#d9cdb6;background:#ffffff08}
+.chip b{color:var(--gold);font-weight:700}
+.chip.me{background:#4fa6a022;border-color:#4fa6a066;color:#a8ded9}
+.chip.ai{background:#bd506822;border-color:#bd506866;color:#f0b3c0}
+.tools{display:flex;gap:8px;margin-left:8px}
+button{font-family:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);
+  background:#ffffff0d;color:var(--text);padding:6px 12px;font-size:13px;transition:.15s}
+button:hover:not(:disabled){background:#ffffff1c;border-color:#6a5a45}
+button:disabled{opacity:.34;cursor:not-allowed}
+button.primary{background:linear-gradient(180deg,#d9a83c,#a97c1f);color:#2a1e06;border-color:#e2b652;font-weight:700}
+button.primary:hover:not(:disabled){filter:brightness(1.08)}
+
+/* ---------- layout ---------- */
+.main{display:grid;grid-template-columns:minmax(0,1fr) 328px;gap:12px;align-items:start}
+@media (max-width:960px){ .main{grid-template-columns:1fr} }
+
+.boardCol{display:flex;flex-direction:column;gap:8px;min-width:0}
+.stripe{display:flex;align-items:center;gap:10px;background:linear-gradient(180deg,#241d17,#1c1712);
+  border:1px solid var(--line);border-radius:10px;padding:7px 12px}
+.stripe .who{font-weight:700;letter-spacing:1px}
+.stripe.opp .who{color:#f0b3c0}
+.stripe.mine .who{color:#a8ded9}
+.stripe .pips{display:flex;gap:4px}
+.pip{width:11px;height:11px;border-radius:50%;border:1px solid #00000055;background:#ffffff14}
+.pip.on{background:var(--gold);box-shadow:0 0 6px #d9a83c99}
+.stripe .meta{color:var(--muted);font-size:12px;display:flex;gap:12px;flex-wrap:wrap}
+.stripe .meta b{color:#ded0b6;font-weight:600}
+.stripe .right{margin-left:auto;display:flex;gap:10px;align-items:center;font-size:12px;color:var(--muted)}
+
+.boardWrap{position:relative;border-radius:14px;padding:8px;display:flex;justify-content:center;
+  background:
+    radial-gradient(circle at 50% 40%,#54402c 0%,#3a2b1e 55%,#241a12 100%);
+  border:1px solid #5b4732;box-shadow:inset 0 0 60px #00000088,0 10px 30px #0007}
+svg#board{width:100%;height:auto;max-height:min(54vh,560px);display:block;touch-action:manipulation}
+.hex{cursor:default}
+.hex .hexbg{transition:.12s}
+.hex.target{curso1:pointer;cursor:pointer}
+.hex.target .hexbg{fill:#f6efd9;filter:drop-shadow(0 0 6px #ffd77acc)}
+.hex.hl .hexbg{fill:#fff6dc;stroke:#ffd77a;stroke-width:2.4}
+.hex.attackable .hexbg{fill:#ffdede;stroke:#e06075;stroke-width:2.4}
+.hex.dim{opacity:.45}
+.unitToken{cursor:pointer}
+.unitToken:hover .utBody{filter:brightness(1.12)}
+
+/* ---------- side panel ---------- */
+.side{display:flex;flex-direction:column;gap:12px}
+.card{background:linear-gradient(180deg,#241d17,#1b1611);border:1px solid var(--line);
+  border-radius:10px;padding:10px 12px}
+.card h3{margin:0 0 8px;font-size:13px;letter-spacing:2px;color:#d8c7a4;font-weight:700}
+.unitrow{display:flex;gap:8px;padding:6px 0;border-top:1px dashed #ffffff12;font-size:12px;line-height:1.45}
+.unitrow:first-of-type{border-top:0}
+.unitrow .ico{width:26px;height:26px;border-radius:50%;flex:0 0 26px;display:grid;place-items:center;font-size:14px;
+  border:1px solid #00000066;box-shadow:inset 0 -2px 4px #00000044}
+.unitrow .nm{font-weight:700;color:#ecdfc4}
+.unitrow .ab{color:#a99a82;margin-top:2px}
+.unitrow .cnt{margin-left:auto;color:var(--muted);font-size:11px;white-space:nowrap;padding-left:6px}
+
+.log{height:170px;overflow:auto;font-size:12px;line-height:1.55;color:#bdb096}
+.log div{padding:2px 0;border-bottom:1px solid #ffffff08}
+.log b{color:var(--gold)}
+.log .ai b{color:#f0b3c0}
+.log .me b{color:#a8ded9}
+
+/* ---------- bottom ---------- */
+.bottom{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:stretch}
+@media (max-width:960px){ .bottom{grid-template-columns:1fr} }
+.handArea{background:linear-gradient(180deg,#241d17,#1a1510);border:1px solid var(--line);
+  border-radius:12px;padding:10px 12px;min-height:118px}
+.hand{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.coin{width:78px;border-radius:10px;border:1px solid #00000066;background:#00000030;
+  padding:8px 6px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;
+  transition:.15s;user-select:none}
+.coin:hover{transform:translateY(-3px);box-shadow:0 8px 16px #0008}
+.coin.sel{outline:2px solid var(--gold);box-shadow:0 0 16px #d9a83c88;transform:translateY(-4px)}
+.coin .disc{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:20px;
+  border:2px solid #f0e3c655;box-shadow:inset 0 -3px 6px #00000055}
+.coin .cn{font-size:11px;color:#d9cdb6;letter-spacing:.5px}
+.coin.back .disc{background:#2a2118 !important;color:#5a4b38;border-style:dashed}
+.coin.royal .disc{border-color:#f7e08a;box-shadow:0 0 10px #f7e08a66}
+.actionArea{display:flex;flex-direction:column;gap:8px;min-width:300px}
+.actGrid{display:flex;flex-wrap:wrap;gap:6px}
+.actGrid button{padding:7px 10px;font-size:12.5px}
+.hint{font-size:12px;color:var(--muted);min-height:16px}
+.hint b{color:var(--gold)}
+
+/* toast */
+.toast{position:fixed;left:50%;top:16px;transform:translate(-50%,-20px);opacity:0;pointer-events:none;
+  background:#1b1511ee;border:1px solid #8a7245;color:#f3e7cd;padding:9px 18px;border-radius:999px;
+  font-size:13px;transition:.25s;z-index:50;box-shadow:0 10px 26px #000a}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* modal */
+.modal{position:fixed;inset:0;background:#000000b8;display:none;place-items:center;z-index:60;padding:20px}
+.modal.on{display:grid}
+.modal .box{max-width:640px;max-height:82vh;overflow:auto;background:linear-gradient(180deg,#262019,#1a1510);
+  border:1px solid #6b5638;border-radius:14px;padding:18px 20px;line-height:1.7;font-size:13px;color:#d9cdb6}
+.modal h2{margin:0 0 10px;font-size:17px;color:#f0e3c6;letter-spacing:2px}
+.modal h4{margin:14px 0 4px;color:var(--gold);font-size:13px}
+.modal p,.modal li{margin:4px 0}
+.modal b{color:#f2e6cb}
+.winbox{text-align:center}
+.winbox .big{font-size:26px;letter-spacing:6px;margin:6px 0 14px}
+
+/* ---------- 联机 ---------- */
+.online-input{width:100%;padding:9px 11px;border-radius:9px;border:1px solid #4a3b2c;background:#15100c;color:var(--text);font:inherit;font-size:18px;letter-spacing:6px;text-align:center;font-family:monospace}
+.online-input:focus{outline:none;border-color:var(--gold)}
+.online-code{margin:4px 0 10px;padding:10px;border:1px dashed #6b5638;border-radius:10px;background:#1b1611;text-align:center;font-family:monospace;font-size:30px;letter-spacing:8px;color:var(--gold);font-weight:700}
+.online-seats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}
+.online-seat{padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:#1b1611;font-size:12.5px;color:var(--muted)}
+.online-seat.on{border-color:#5c7a4e;background:#1f2a1a;color:#b9d6a4;font-weight:700}
+.online-status{margin-top:10px;font-size:12px;color:var(--muted);min-height:16px}
+.online-status.bad{color:#f0b3c0}
+.online-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="topbar">
+    <div class="brand">战争宝匣<span>WAR CHEST</span></div>
+    <div class="status">
+      <span class="chip" id="chipRound">第 <b>1</b> 轮</span>
+      <span class="chip" id="chipInit">先手：—</span>
+      <span class="chip" id="chipTurn">准备中</span>
+      <span class="chip" id="chipPhase">—</span>
+      <span class="chip" id="chipNet" style="display:none"></span>
+      <span class="chip" id="chipVer" style="color:#8a7c66">v12-18f</span>
+    </div>
+    <div class="tools">
+      <button id="btnOnline">联机</button>
+      <button id="btnRestart">重新开始</button>
+      <button id="btnRules">规则</button>
+      <a href="./lobby.html" style="text-decoration:none;border:1px solid var(--line);background:#ffffff0d;color:var(--text);padding:6px 12px;font-size:13px;border-radius:8px">返回大厅</a>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="boardCol">
+      <div class="stripe opp">
+        <span class="who" id="oppWho">对手 AI</span>
+        <span class="pips" id="aiPips"></span>
+        <span class="meta"><span>手牌 <b id="aiHandN">0</b></span><span>弃牌 <b id="aiDiscN">0</b></span><span>袋 <b id="aiBagN">0</b></span><span>供应 <b id="aiSupN">0</b></span></span>
+        <span class="right" id="aiHandFace"></span>
+        <span class="right" id="aiDiscFace" title="对手弃牌堆（仅正面弃置可见）"></span>
+      </div>
+      <div class="boardWrap"><svg id="board" viewBox="0 0 560 400"></svg></div>
+      <div class="stripe mine">
+        <span class="who" id="meWho">你</span>
+        <span class="pips" id="mePips"></span>
+        <span class="meta"><span>手牌 <b id="meHandN">0</b></span><span>弃牌 <b id="meDiscN">0</b></span><span>袋 <b id="meBagN">0</b></span><span>供应 <b id="meSupN">0</b></span></span>
+        <span class="right" id="meDiscFace"></span>
+      </div>
+    </div>
+
+    <div class="side">
+      <div class="card">
+        <h3>你的军队</h3>
+        <div id="unitList"></div>
+      </div>
+      <div class="card">
+        <h3>战报</h3>
+        <div class="log" id="log"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom">
+    <div class="handArea">
+      <h3 style="margin:0 0 8px;font-size:12px;letter-spacing:2px;color:#d8c7a4">手牌 · 点击传令币选择行动</h3>
+      <div class="hand" id="myHand"></div>
+    </div>
+    <div class="actionArea">
+      <div class="actGrid" id="actionBar"></div>
+      <div class="hint" id="hint"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="onlineModal"><div class="box" style="max-width:420px">
+  <h2>联机对战</h2>
+  <div id="onlineLobby">
+    <p style="margin:0 0 10px">与好友各开一个浏览器，用同一个 6 位房间码即可远距对战（固定双人，不启用 AI）。</p>
+    <div class="online-row">
+      <button class="primary" id="btnCreateRoom">创建房间</button>
+    </div>
+    <div class="online-row">
+      <input id="roomCodeInput" class="online-input" inputmode="numeric" maxlength="6" placeholder="000000" style="flex:1;min-width:0">
+    </div>
+    <div class="online-row">
+      <button id="btnJoinRoom">加入房间</button>
+    </div>
+  </div>
+  <div id="onlineRoom" style="display:none">
+    <div class="online-code" id="onlineCode">------</div>
+    <div class="online-seats" id="onlineSeats"></div>
+    <div class="online-row">
+      <button class="primary" id="btnNetStart">开始对局</button>
+      <button id="btnNetLeave">离开房间</button>
+    </div>
+  </div>
+  <div class="online-status" id="onlineStatus"></div>
+  <div class="online-row" style="justify-content:flex-end;margin-bottom:0">
+    <button id="btnCloseOnline">关闭</button>
+  </div>
+</div></div>
+
+<div class="toast" id="toast"></div>
+<div class="modal" id="modal"><div class="box" id="modalBox"></div></div>
+
+<script src="./relay-client.js"></script>
+<script>
+/* ============================================================
+   战争宝匣 War Chest · 网页版（双人规则 + AI + 联机）
+   ============================================================ */
+
+/* ---------- 单位数据 ---------- */
+const UNITS = {
+  footman:   {cn:'步兵',    icon:'🪖', color:'#94a3b8', tactic:'footman',
+    ab:'可同时部署 2 个步兵。战术：每个步兵各执行一次行动（移动/控制/攻击）。'},
+  archer:    {cn:'弓箭手',  icon:'🏹', color:'#7fa650', tactic:'archer',
+    ab:'限制：不能普通攻击。战术：攻击 2 格外的敌方单位（不限方向）。'},
+  pikeman:   {cn:'长枪兵',  icon:'🔱', color:'#5f9c8c', tactic:null,
+    ab:'特性：被相邻单位攻击时，攻击者同时失去 1 枚传令币。'},
+  swordsman: {cn:'剑士',    icon:'⚔️', color:'#cf5566', tactic:'swordsman',
+    ab:'战术：攻击相邻敌人，然后可以移动 1 格。'},
+  crossbowman:{cn:'弩手',   icon:'🎯', color:'#a879b8', tactic:'crossbow',
+    ab:'战术：攻击同一直线 2 格外的敌方单位（中间必须为空）。也可普通攻击。'},
+  cavalry:   {cn:'骑兵',    icon:'🐎', color:'#e0913c', tactic:'cavalry',
+    ab:'战术：先移动 1 格，再攻击相邻的敌方单位。'},
+  lightcav:  {cn:'轻骑兵',  icon:'🐴', color:'#f0b055', tactic:'lightcav',
+    ab:'战术：沿直线移动最多 2 格。'},
+  lancer:    {cn:'枪骑兵',  icon:'🗡️', color:'#b4697d', tactic:'lancer',
+    ab:'限制：不能普通攻击。战术：沿直线冲锋 1-2 格，攻击该方向 3 格内最近的敌人。'},
+  berserker: {cn:'狂战士',  icon:'🪓', color:'#9c6b45', tactic:'berserker',
+    ab:'战术：移动 1 格；可弃置自身堆叠中的传令币继续移动，每枚 1 格。'},
+  ensign:    {cn:'指挥旗',  icon:'🚩', color:'#e0bf5a', tactic:'ensign',
+    ab:'战术：让 2 格内的一个友军单位移动 1 格（普通移动）。'},
+  marshal:   {cn:'统帅',    icon:'👑', color:'#8f7bc4', tactic:'marshal',
+    ab:'战术：让 2 格内的一个友军单位普通攻击相邻敌人。'},
+  mercenary: {cn:'雇佣兵',  icon:'💰', color:'#c9a227', tactic:null,
+    ab:'特性：招募雇佣兵传令币时，若它已在场上，该雇佣兵可免费移动 1 格。'},
+  royalguard:{cn:'皇室卫兵',icon:'💂', color:'#5b7fbf', tactic:'royalguard',
+    ab:'特性：被攻击时改为从你的供应区弃置 1 枚该币（供应区没有才失去堆叠）。战术：沿直线移动最多 2 格。'},
+  scout:     {cn:'斥候',    icon:'🦅', color:'#6f9a4e', tactic:null,
+    ab:'特性：部署时可放在与你任一单位相邻的任意空格。'},
+  priest:    {cn:'战争祭司',icon:'✝️', color:'#c08552', tactic:null,
+    ab:'特性：攻击或控制后，立刻抽取 1 枚传令币并立即使用（额外行动）。'},
+  knight:    {cn:'骑士',    icon:'🛡️', color:'#6f9ad0', tactic:null,
+    ab:'限制：只能被堆叠数为 2 或以上的单位攻击。'}
+};
+const UNIT_KEYS = Object.keys(UNITS);
+const ROYAL = {cn:'皇家传令币', icon:'👑', color:'#b08d3a', ab:'只能用于面朝下行动（宣告先手/招募/跳过），或发动皇室卫兵的战术。'};
+const SUPPLY_PER_TYPE = 4;   // 供应区每类 4 枚，起手袋中 2 枚
+
+/* ---------- 棋盘 ---------- */
+/* ---------- 棋盘：按原版版图还原（平顶六边形，竖列 11 列 / 47 格） ---------- */
+const R = 34, VH = Math.sqrt(3) * R, COLW = R * 1.5, LV = VH / 2;
+const PADX = 52, PADY = 34;
+/* 列定义：列号 -> 依次的层号（层差 1 = 半格） */
+const COLS = {
+  1: [5, 7],
+  2: [4, 6, 8],
+  3: [3, 5, 7, 9],
+  4: [2, 4, 6, 8, 10],
+  5: [1, 3, 5, 7, 9, 11],
+  6: [0, 2, 4, 6, 8, 10, 12],
+  7: [1, 3, 5, 7, 9, 11],
+  8: [2, 4, 6, 8, 10],
+  9: [3, 5, 7, 9],
+  10:[4, 6, 8],
+  11:[5, 7]
+};
+const SHADOW_COLS = [1, 2, 10, 11];
+const CELLS = [], SHADOW_CELLS = [];
+Object.keys(COLS).forEach(k => {
+  const c = Number(k);
+  COLS[c].forEach(L => (SHADOW_COLS.includes(c) ? SHADOW_CELLS : CELLS).push(c + ',' + L));
+});
+/* 特殊标记格：狼头/鹰 = 双方起始点，十字 = 中立点（位置取自原版版图） */
+const LOCATIONS = {
+  '5,1':'B', '8,2':'B',
+  '7,11':'A', '4,10':'A',
+  '4,4':'N', '5,7':'N', '7,5':'N',
+  '9,5':'N', '8,8':'N', '3,7':'N'
+};
+/* 四人局暗影区里的特殊标记（仅装饰） */
+const SHADOW_MARK = {'10,8':'eagle'};
+const hexId = (c, r) => c + ',' + r;
+const H = {}, SH = {};
+function geo(id){
+  const [c, L] = id.split(',').map(Number);
+  return {c, r:L, id, cx:PADX + (c - 1) * COLW, cy:PADY + L * LV + VH / 2};
+}
+CELLS.forEach(id => { H[id] = geo(id); });
+SHADOW_CELLS.forEach(id => { SH[id] = geo(id); });
+function nbrs(id){
+  const {c, r} = H[id];
+  const out = [];
+  const push = (cc, rr) => { const k = hexId(cc, rr); if (H[k]) out.push(k); };
+  push(c, r - 2); push(c, r + 2);
+  push(c - 1, r - 1); push(c - 1, r + 1);
+  push(c + 1, r - 1); push(c + 1, r + 1);
+  return out;
+}
+/* 6 个方向：0=N 1=S 2=NE 3=NW 4=SE 5=SW */
+function step(id, dir){
+  const {c, r} = H[id];
+  const M = [
+    [0, -2], [0, 2],
+    [1, -1], [-1, -1],
+    [1, 1], [-1, 1]
+  ][dir];
+  if (!M) return null;
+  const k = hexId(c + M[0], r + M[1]);
+  return H[k] ? k : null;
+}
+function dist(a, b){
+  if (a === b) return 0;
+  const seen = {[a]:0}, q = [a];
+  while (q.length){
+    const cur = q.shift();
+    if (cur === b) return seen[cur];
+    for (const n of nbrs(cur)) if (seen[n] === undefined){ seen[n] = seen[cur] + 1; q.push(n); }
+  }
+  return 99;
+}
+function within(id, hex, d){ return dist(id, hex) <= d; }
+
+/* ---------- 状态 ---------- */
+let S = null;
+let MY = 'A', OPP = 'B';      // 本端操控方 / 对手方（单机人机固定 A/B；联机时客人操控 B）
+let ONLINE = false;           // 是否联机模式（联机时关闭 AI，双方均由真人操作）
+const other = s => s === 'A' ? 'B' : 'A';
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+function makePlayer(side){
+  return {side, bag:[], hand:[], discard:[], supply:{}, placed:0, lost:0};
+}
+function newGame(){
+  const st = {
+    hexes:{}, players:{A:makePlayer('A'), B:makePlayer('B')},
+    initiative:'A', round:1, phase:'use', turn:'A',
+    initClaimed:false, bonus:null, winner:null, freeMove:null,
+    lastAction:null, roundActions:0, idleRounds:0, log:[]
+  };
+  CELLS.forEach(id => {
+    st.hexes[id] = {loc: !!LOCATIONS[id], startOwner: LOCATIONS[id] || null, owner:null, unit:null};
+  });
+  const deck = shuffle(UNIT_KEYS.slice());
+  const army = {A:deck.slice(0, 4), B:deck.slice(4, 8)};
+  for (const side of ['A', 'B']){
+    const p = st.players[side];
+    p.units = army[side];
+    for (const t of army[side]){
+      p.supply[t] = SUPPLY_PER_TYPE;
+      p.bag.push(t, t);
+    }
+    p.bag.push('royal');
+  }
+  for (const id in LOCATIONS){
+    if (LOCATIONS[id] === 'A' || LOCATIONS[id] === 'B'){
+      st.hexes[id].owner = LOCATIONS[id];
+      st.players[LOCATIONS[id]].placed++;
+    }
+  }
+  S = st;
+  log('A', '初始军队：' + army.A.map(t => UNITS[t].cn).join('、') + '。');
+  log('B', '初始军队：' + army.B.map(t => UNITS[t].cn).join('、') + '。');
+  startRound();
+  return st;
+}
+function drawCoins(side, n){
+  const p = S.players[side];
+  for (let i = 0; i < n; i++){
+    if (p.hand.length >= 3) break;
+    if (!p.bag.length){
+      if (!p.discard.length) break;
+      p.bag = p.discard.map(d => d.t); p.discard = [];
+      shuffle(p.bag);
+    }
+    p.hand.push(p.bag.pop());
+  }
+}
+function startRound(){
+  S.phase = 'use';
+  S.initClaimed = false;
+  S.roundActions = 0;
+  drawCoins('A', 3); drawCoins('B', 3);
+  S.turn = S.initiative;
+  log('sys', '—— 第 ' + S.round + ' 轮 · 抽取传令币 ——');
+}
+function endRound(){
+  if (S.roundActions === 0){
+    S.idleRounds = (S.idleRounds || 0) + 1;
+    if (S.idleRounds >= 3 && !S.winner){
+      S.winner = S.players.A.placed >= S.players.B.placed ? 'A' : 'B';
+    }
+  } else S.idleRounds = 0;
+  S.round++;
+  startRound();
+}
+function advanceTurn(){
+  if (S.winner) return;
+  const cur = S.turn, opp = other(cur);
+  if (S.players[opp].hand.length > 0){ S.turn = opp; return; }
+  if (S.players[cur].hand.length > 0) return;
+  endRound();
+}
+function log(side, txt){
+  if (!S) return;
+  S.log.push({side, txt});
+  if (S.log.length > 60) S.log.splice(0, S.log.length - 60);
+}
+function unitAt(id){ return S.hexes[id] && S.hexes[id].unit; }
+function findUnit(side, type){
+  const out = [];
+  for (const id in S.hexes){ const u = S.hexes[id].unit; if (u && u.side === side && u.type === type) out.push(id); }
+  return out;
+}
+function unitCount(side){
+  let n = 0;
+  for (const id in S.hexes){ const u = S.hexes[id].unit; if (u && u.side === side) n++; }
+  return n;
+}
+function myLocations(side){
+  const out = [];
+  for (const id in S.hexes){ const h = S.hexes[id]; if (h.loc && h.owner === side) out.push(id); }
+  return out;
+}
+function maxUnits(type){ return type === 'footman' ? 2 : 1; }
+/* ---------- 合法性判定 ---------- */
+function unitsOnBoard(side, type){ return findUnit(side, type); }
+function deployTargets(side, type){
+  if (findUnit(side, type).length >= maxUnits(type)) return [];
+  const out = [];
+  for (const id in S.hexes){
+    const h = S.hexes[id];
+    if (h.unit) continue;
+    if (h.loc && h.owner === side && !out.includes(id)) out.push(id);
+  }
+  if (type === 'scout'){
+    for (const id in S.hexes){
+      const h = S.hexes[id];
+      if (h.unit || out.includes(id)) continue;
+      if (nbrs(id).some(n => { const u = unitAt(n); return u && u.side === side; })) out.push(id);
+    }
+  }
+  return out;
+}
+function canNormalAttackType(type){ return type !== 'archer' && type !== 'lancer'; }
+function attackTargets(from){
+  const u = unitAt(from); if (!u) return [];
+  if (!canNormalAttackType(u.type)) return [];
+  return nbrs(from).filter(id => {
+    const t = unitAt(id);
+    return t && t.side !== u.side && !(t.type === 'knight' && u.coins < 2);
+  });
+}
+function moveTargets(from){
+  return nbrs(from).filter(id => !S.hexes[id].unit);
+}
+function controlOk(side, from){
+  const h = S.hexes[from], u = h.unit;
+  return !!(h.loc && u && u.side === side && h.owner !== side);
+}
+function supplyTotal(side){
+  const p = S.players[side]; let n = 0;
+  for (const k in p.supply) n += p.supply[k];
+  return n;
+}
+
+/* ---------- 基础结算 ---------- */
+function takeCoin(side, coin){
+  if (coin === 'bonus'){
+    if (!S.bonus || S.bonus.side !== side) return null;
+    const t = S.bonus.coin; S.bonus = null; return t;
+  }
+  const p = S.players[side];
+  if (typeof coin !== 'number' || coin < 0 || coin >= p.hand.length) return null;
+  return p.hand.splice(coin, 1)[0];
+}
+function toDiscard(side, t, up){ S.players[side].discard.push({t, up:!!up}); }
+function removeCoinFromUnit(id){
+  const h = S.hexes[id], u = h.unit; if (!u) return null;
+  if (u.type === 'royalguard'){
+    const p = S.players[u.side];
+    if (p.supply.royalguard > 0){ p.supply.royalguard--; p.lost++; return 'supply'; }
+  }
+  u.coins--; S.players[u.side].lost++;
+  if (u.coins <= 0) h.unit = null;
+  return 'stack';
+}
+function removeCoinDirect(id){
+  const h = S.hexes[id], u = h.unit; if (!u) return;
+  u.coins--; S.players[u.side].lost++;
+  if (u.coins <= 0) h.unit = null;
+}
+function resolveAttack(side, from, to){
+  const a = unitAt(from), t = unitAt(to);
+  if (!a || !t) return false;
+  const tType = t.type, tSide = t.side;
+  log(side, UNITS[a.type].cn + ' 攻击 ' + UNITS[tType].cn + '。');
+  removeCoinFromUnit(to);
+  if (tType === 'pikeman'){
+    log(tSide, '长枪兵反击：攻击者失去 1 枚传令币。');
+    removeCoinDirect(from);
+  }
+  if (a.type === 'priest') priestBonus(side);
+  if (unitAt(to) === null && S.hexes[to].loc) { /* 据点无人，控制标记不变 */ }
+  return true;
+}
+function doControl(side, id){
+  const h = S.hexes[id];
+  if (!h.loc || h.owner === side) return false;
+  if (h.owner) S.players[h.owner].placed--;
+  h.owner = side; S.players[side].placed++;
+  log(side, '占领控制点（' + S.players[side].placed + '/6）。');
+  if (S.players[side].placed >= 6) S.winner = side;
+  return true;
+}
+function priestBonus(side){
+  if (S.bonus) return;
+  const p = S.players[side];
+  if (!p.bag.length && !p.discard.length) return;
+  if (!p.bag.length){ p.bag = p.discard.map(d => d.t); p.discard = []; shuffle(p.bag); }
+  const t = p.bag.pop();
+  S.bonus = {side, coin:t};
+  log(side, '战争祭司：立刻抽取 1 枚传令币，必须立即使用。');
+}
+
+/* ---------- 动作应用 ---------- */
+function peekCoin(side, coin){
+  if (coin === 'bonus') return (S.bonus && S.bonus.side === side) ? S.bonus.coin : null;
+  const p = S.players[side];
+  return (typeof coin === 'number' && p.hand[coin] !== undefined) ? p.hand[coin] : null;
+}
+function applyAction(side, act){
+  const coinType = peekCoin(side, act.coin);
+  if (coinType === null) return false;
+  if (!validateAction(side, act, coinType)) return false;
+  takeCoin(side, act.coin);
+  const p = S.players[side];
+  switch (act.kind){
+    case 'deploy': {
+      const h = S.hexes[act.hex];
+      if (h.unit) return false;
+      h.unit = {side, type:coinType, coins:1};
+      log(side, '部署 ' + UNITS[coinType].cn + (act.hex === undefined ? '' : '。'));
+      break;
+    }
+    case 'bolster': {
+      const u = unitAt(act.hex);
+      if (!u || u.side !== side || u.type !== coinType) return false;
+      u.coins++;
+      log(side, '增援 ' + UNITS[u.type].cn + '（堆叠 ' + u.coins + '）。');
+      break;
+    }
+    case 'move': {
+      const u = unitAt(act.from);
+      if (!u || u.side !== side || u.type !== coinType) return false;
+      if (!moveTargets(act.from).includes(act.to)) return false;
+      S.hexes[act.to].unit = u; S.hexes[act.from].unit = null;
+      toDiscard(side, coinType, true);
+      log(side, UNITS[u.type].cn + ' 移动。');
+      break;
+    }
+    case 'control': {
+      const u = unitAt(act.hex);
+      if (!u || u.side !== side || u.type !== coinType) return false;
+      toDiscard(side, coinType, true);
+      const priest = u.type === 'priest';
+      doControl(side, act.hex);
+      if (priest) priestBonus(side);
+      break;
+    }
+    case 'attack': {
+      const u = unitAt(act.from);
+      if (!u || u.side !== side || u.type !== coinType) return false;
+      if (!attackTargets(act.from).includes(act.to)) return false;
+      toDiscard(side, coinType, true);
+      resolveAttack(side, act.from, act.to);
+      break;
+    }
+    case 'tactic': {
+      if (!applyTactic(side, act, coinType)) return false;
+      break;
+    }
+    case 'init': {
+      S.initiative = side; S.initClaimed = true;
+      toDiscard(side, coinType, false);
+      log(side, '宣告先手，下轮先行动。');
+      break;
+    }
+    case 'recruit': {
+      const t = act.type;
+      if (p.supply[t] === undefined || p.supply[t] <= 0) return false;
+      p.supply[t]--;
+      toDiscard(side, coinType, false);
+      toDiscard(side, t, true);
+      log(side, '招募 1 枚 ' + UNITS[t].cn + ' 传令币。');
+      const merc = findUnit(side, 'mercenary');
+      if (merc.length && t === 'mercenary' && moveTargets(merc[0]).length){
+        S.freeMove = {side, hex:merc[0]};
+        log(side, '雇佣兵特性：招募后免费移动 1 格。');
+      }
+      break;
+    }
+    case 'pass': {
+      toDiscard(side, coinType, false);
+      log(side, '跳过（弃置 1 枚传令币）。');
+      break;
+    }
+    default: return false;
+  }
+  S.lastAction = act;
+  S.roundActions = (S.roundActions || 0) + 1;
+  return true;
+}
+/* ---------- 直线与战术目标 ---------- */
+function lineInfo(from, to){
+  for (let d = 0; d < 6; d++){
+    let cur = from, path = [];
+    for (let i = 1; i <= 3; i++){
+      cur = step(cur, d);
+      if (!cur) break;
+      path.push(cur);
+      if (cur === to) return {dir:d, len:i, path:path.slice()};
+    }
+  }
+  return null;
+}
+function firstUnitInDir(from, dir, range){
+  let cur = from;
+  for (let i = 1; i <= range; i++){
+    cur = step(cur, dir); if (!cur) return null;
+    if (S.hexes[cur].unit) return cur;
+  }
+  return null;
+}
+function archerTargets(side, from){
+  const u = unitAt(from), out = [];
+  if (!u) return out;
+  for (const id in S.hexes){
+    const t = unitAt(id);
+    if (!t || t.side === side) continue;
+    if (dist(from, id) !== 2) continue;
+    if (t.type === 'knight' && u.coins < 2) continue;
+    out.push(id);
+  }
+  return out;
+}
+function crossbowTargets(side, from){
+  const u = unitAt(from), out = [];
+  if (!u) return out;
+  for (let d = 0; d < 6; d++){
+    const p1 = step(from, d); if (!p1) continue;
+    const p2 = step(p1, d); if (!p2) continue;
+    if (S.hexes[p1].unit) continue;
+    const t = unitAt(p2);
+    if (!t || t.side === side) continue;
+    if (t.type === 'knight' && u.coins < 2) continue;
+    out.push(p2);
+  }
+  return out;
+}
+function lancerOptions(side, from){
+  const u = unitAt(from), out = [];
+  if (!u) return out;
+  for (let d = 0; d < 6; d++){
+    let cur = from;
+    for (let i = 1; i <= 2; i++){
+      const nx = step(cur, d); if (!nx) break;
+      if (S.hexes[nx].unit) break;
+      cur = nx;
+      const tgt = firstUnitInDir(cur, d, 3);
+      if (tgt){
+        const t = unitAt(tgt);
+        if (t && t.side !== side && !(t.type === 'knight' && u.coins < 2)) out.push({to:cur, target:tgt});
+      }
+    }
+  }
+  return out;
+}
+function ensignOptions(side, from){
+  const out = [];
+  for (const id in S.hexes){
+    const u = unitAt(id);
+    if (!u || u.side !== side || id === from) continue;
+    if (dist(from, id) > 2) continue;
+    for (const to of moveTargets(id)) out.push({ally:id, to});
+  }
+  return out;
+}
+function marshalOptions(side, from){
+  const out = [];
+  for (const id in S.hexes){
+    const u = unitAt(id);
+    if (!u || u.side !== side || id === from) continue;
+    if (dist(from, id) > 2) continue;
+    if (!canNormalAttackType(u.type)) continue;
+    for (const t of nbrs(id)){
+      const v = unitAt(t);
+      if (!v || v.side === side) continue;
+      if (v.type === 'knight' && u.coins < 2) continue;
+      out.push({ally:id, target:t});
+    }
+  }
+  return out;
+}
+function footmanOrderLegal(side, o){
+  if (!o || !o.unit) return false;
+  const u = unitAt(o.unit);
+  if (!u || u.side !== side || u.type !== 'footman') return false;
+  if (o.kind === 'move') return moveTargets(o.unit).includes(o.to);
+  if (o.kind === 'control') return controlOk(side, o.unit);
+  if (o.kind === 'attack') return attackTargets(o.unit).includes(o.target);
+  return false;
+}
+// 步兵下令顺序：玩家点选的步兵先下令，再轮到另一个
+function footmanActors(side, first){
+  const list = findUnit(side, 'footman');
+  const i = first ? list.indexOf(first) : -1;
+  if (i > 0){ list.splice(i, 1); list.unshift(first); }
+  return list;
+}
+// 已被其他步兵指令占用的落点（防止两个步兵选同一格互相覆盖）
+function footmanReserved(orders){
+  const res = {};
+  (orders || []).forEach(o => { if (o && o.kind === 'move' && o.to) res[o.to] = true; });
+  return res;
+}
+function royalguardDest(side, from){
+  const out = [];
+  for (let d = 0; d < 6; d++){
+    let cur = from;
+    for (let i = 1; i <= 2; i++){
+      const nx = step(cur, d); if (!nx) break;
+      if (S.hexes[nx].unit) break;
+      cur = nx; out.push(cur);
+    }
+  }
+  return out;
+}
+
+/* ---------- 战术结算 ---------- */
+function applyTactic(side, act, coinType){
+  const from = act.hex, u = unitAt(from);
+  if (!u || u.side !== side) return false;
+  const isRoyal = coinType === 'royal';
+  if (isRoyal ? u.type !== 'royalguard' : u.type !== coinType) return false;
+  const type = u.type;
+  const moveUnitTo = (to) => { S.hexes[to].unit = u; S.hexes[from].unit = null; };
+
+  if (type === 'archer'){
+    if (!archerTargets(side, from).includes(act.target)) return false;
+    toDiscard(side, coinType, true);
+    log(side, '弓箭手战术：远程射击。');
+    resolveAttack(side, from, act.target);
+    return true;
+  }
+  if (type === 'crossbowman'){
+    if (!crossbowTargets(side, from).includes(act.target)) return false;
+    toDiscard(side, coinType, true);
+    log(side, '弩手战术：直线穿射。');
+    resolveAttack(side, from, act.target);
+    return true;
+  }
+  if (type === 'cavalry'){
+    if (!moveTargets(from).includes(act.to)) return false;
+    if (!nbrs(act.to).includes(act.target)) return false;
+    const t = unitAt(act.target);
+    if (!t || t.side === side) return false;
+    if (t.type === 'knight' && u.coins < 2) return false;
+    toDiscard(side, coinType, true);
+    log(side, '骑兵战术：冲锋。');
+    moveUnitTo(act.to);
+    resolveAttack(side, act.to, act.target);
+    return true;
+  }
+  if (type === 'swordsman'){
+    if (!attackTargets(from).includes(act.target)) return false;
+    toDiscard(side, coinType, true);
+    log(side, '剑士战术：突击。');
+    resolveAttack(side, from, act.target);
+    if (act.dest && S.hexes[from].unit === u && moveTargets(from).includes(act.dest)){
+      moveUnitTo(act.dest);
+      log(side, '剑士顺势移动。');
+    }
+    return true;
+  }
+  if (type === 'lightcav'){
+    const li = lineInfo(from, act.to);
+    if (!li || li.len > 2) return false;
+    if (li.path.some(id => S.hexes[id].unit)) return false;
+    toDiscard(side, coinType, true);
+    moveUnitTo(act.to);
+    log(side, '轻骑兵战术：疾行 ' + li.len + ' 格。');
+    return true;
+  }
+  if (type === 'lancer'){
+    const opt = lancerOptions(side, from).find(o => o.to === act.to && o.target === act.target);
+    if (!opt) return false;
+    toDiscard(side, coinType, true);
+    log(side, '枪骑兵战术：直线冲锋。');
+    moveUnitTo(act.to);
+    resolveAttack(side, act.to, act.target);
+    return true;
+  }
+  if (type === 'berserker'){
+    const path = act.path || [];
+    if (!path.length) return false;
+    let cur = from;
+    for (const p of path){
+      if (!nbrs(cur).includes(p) || S.hexes[p].unit) return false;
+      cur = p;
+    }
+    const extra = path.length - 1;
+    if (u.coins - extra < 1) return false;
+    toDiscard(side, coinType, true);
+    for (let i = 0; i < extra; i++){ u.coins--; toDiscard(side, type, true); }
+    moveUnitTo(cur);
+    log(side, '狂战士战术：狂暴突进 ' + path.length + ' 格。');
+    return true;
+  }
+  if (type === 'ensign'){
+    if (!ensignOptions(side, from).some(o => o.ally === act.ally && o.to === act.to)) return false;
+    toDiscard(side, coinType, true);
+    const au = unitAt(act.ally);
+    S.hexes[act.to].unit = au; S.hexes[act.ally].unit = null;
+    log(side, '指挥旗战术：指挥友军移动。');
+    return true;
+  }
+  if (type === 'marshal'){
+    if (!marshalOptions(side, from).some(o => o.ally === act.ally && o.target === act.target)) return false;
+    toDiscard(side, coinType, true);
+    log(side, '统帅战术：命令友军进攻。');
+    resolveAttack(side, act.ally, act.target);
+    return true;
+  }
+  if (type === 'footman'){
+    const orders = act.orders || [];
+    if (!orders.some(o => footmanOrderLegal(side, o))) return false;
+    toDiscard(side, coinType, true);
+    log(side, '步兵战术：协同行动。');
+    for (const o of orders){
+      // 逐个按当前局面重新校验：落点被占、目标已消失等失效指令直接跳过，绝不覆盖已有单位
+      if (!footmanOrderLegal(side, o)) continue;
+      const ou = unitAt(o.unit);
+      if (!ou || ou.side !== side || ou.type !== 'footman') continue;
+      if (o.kind === 'move'){
+        if (S.hexes[o.to].unit) continue;
+        S.hexes[o.to].unit = ou; S.hexes[o.unit].unit = null;
+      }
+      else if (o.kind === 'control') doControl(side, o.unit);
+      else if (o.kind === 'attack') resolveAttack(side, o.unit, o.target);
+    }
+    return true;
+  }
+  if (type === 'royalguard'){
+    if (!royalguardDest(side, from).includes(act.to)) return false;
+    toDiscard(side, coinType, true);
+    moveUnitTo(act.to);
+    log(side, '皇室卫兵战术：缓步推进。');
+    return true;
+  }
+  return false;
+}
+
+/* ---------- 统一校验 ---------- */
+function validateAction(side, act, coinType){
+  const p = S.players[side];
+  if (coinType === null) return false;
+  if (act.kind !== 'init' && act.kind !== 'recruit' && act.kind !== 'pass' && coinType === 'royal'){
+    if (!(act.kind === 'tactic' && unitAt(act.hex) && unitAt(act.hex).type === 'royalguard')) return false;
+  }
+  switch (act.kind){
+    case 'deploy':
+      return !!UNITS[coinType] && deployTargets(side, coinType).includes(act.hex);
+    case 'bolster': {
+      const u = unitAt(act.hex);
+      return !!u && u.side === side && u.type === coinType;
+    }
+    case 'move': {
+      const u = unitAt(act.from);
+      return !!u && u.side === side && u.type === coinType && moveTargets(act.from).includes(act.to);
+    }
+    case 'control': {
+      const u = unitAt(act.hex);
+      return !!u && u.side === side && u.type === coinType && controlOk(side, act.hex);
+    }
+    case 'attack': {
+      const u = unitAt(act.from);
+      return !!u && u.side === side && u.type === coinType && attackTargets(act.from).includes(act.to);
+    }
+    case 'tactic':
+      return checkTactic(side, act, coinType);
+    case 'init':
+      return !S.initClaimed && S.initiative !== side;
+    case 'recruit':
+      return !!(act.type && p.supply[act.type] > 0 && UNITS[act.type]);
+    case 'pass':
+      return true;
+  }
+  return false;
+}
+function checkTactic(side, act, coinType){
+  const from = act.hex, u = unitAt(from);
+  if (!u || u.side !== side) return false;
+  const isRoyal = coinType === 'royal';
+  if (isRoyal ? u.type !== 'royalguard' : u.type !== coinType) return false;
+  const t = u.type;
+  if (t === 'archer') return archerTargets(side, from).includes(act.target);
+  if (t === 'crossbowman') return crossbowTargets(side, from).includes(act.target);
+  if (t === 'cavalry'){
+    if (!moveTargets(from).includes(act.to)) return false;
+    if (!nbrs(act.to).includes(act.target)) return false;
+    const v = unitAt(act.target);
+    return !!v && v.side !== side && !(v.type === 'knight' && u.coins < 2);
+  }
+  if (t === 'swordsman') return attackTargets(from).includes(act.target);
+  if (t === 'lightcav'){
+    const li = lineInfo(from, act.to);
+    return !!li && li.len <= 2 && !li.path.some(id => S.hexes[id].unit);
+  }
+  if (t === 'lancer') return lancerOptions(side, from).some(o => o.to === act.to && o.target === act.target);
+  if (t === 'berserker'){
+    const path = act.path || [];
+    if (!path.length) return false;
+    let cur = from;
+    for (const q of path){
+      if (!nbrs(cur).includes(q) || S.hexes[q].unit) return false;
+      cur = q;
+    }
+    return u.coins - (path.length - 1) >= 1;
+  }
+  if (t === 'ensign') return ensignOptions(side, from).some(o => o.ally === act.ally && o.to === act.to);
+  if (t === 'marshal') return marshalOptions(side, from).some(o => o.ally === act.ally && o.target === act.target);
+  if (t === 'footman') return (act.orders || []).some(o => footmanOrderLegal(side, o));
+  if (t === 'royalguard') return royalguardDest(side, from).includes(act.to);
+  return false;
+}
+/* ---------- 流程控制 ---------- */
+let DIFF = 'normal';
+let AI_BUSY = false;
+
+function continueFlow(){
+  if (S.winner) return;
+  if (S.bonus) return;
+  if (S.freeMove) return;
+  advanceTurn();
+}
+
+/* ---------- 评估 ---------- */
+function evaluate(side){
+  const opp = other(side);
+  const p = S.players[side], q = S.players[opp];
+  let sc = 0;
+  sc += (p.placed - q.placed) * 100;
+  for (const id in S.hexes){
+    const h = S.hexes[id], u = h.unit;
+    if (h.loc){
+      if (h.owner === side) sc += 7;
+      else if (h.owner === opp) sc -= 7;
+    }
+    if (!u) continue;
+    const sign = u.side === side ? 1 : -1;
+    let best = 9;
+    for (const hid in S.hexes){
+      const h2 = S.hexes[hid];
+      if (!h2.loc) continue;
+      const want = u.side === side ? (h2.owner !== side) : (h2.owner === side);
+      if (want) best = Math.min(best, dist(id, hid));
+    }
+    let v = 6 + u.coins * 4.5 + (6 - Math.min(best, 6)) * 2.2;
+    if (h.loc) v += (h.owner === u.side ? 2 : 10);
+    sc += sign * v;
+  }
+  sc += p.hand.length * 1.6 + supplyTotal(side) * 0.5 + p.discard.length * 0.25;
+  sc -= q.hand.length * 1.2 + supplyTotal(opp) * 0.35;
+  return sc;
+}
+
+/* ---------- AI 候选动作 ---------- */
+function aiCandidates(side, onlyBonus){
+  const p = S.players[side];
+  const acts = [];
+  const coins = [];
+  if (!onlyBonus) p.hand.forEach((t, i) => coins.push({t, i}));
+  if (S.bonus && S.bonus.side === side && (!onlyBonus || onlyBonus)) coins.push({t:S.bonus.coin, i:'bonus'});
+  for (const {t, i} of coins){
+    if (t === 'royal'){
+      acts.push({kind:'init', coin:i}, {kind:'pass', coin:i});
+      for (const type in p.supply) if (p.supply[type] > 0) acts.push({kind:'recruit', coin:i, type});
+      for (const hex of findUnit(side, 'royalguard'))
+        for (const to of royalguardDest(side, hex)) acts.push({kind:'tactic', coin:i, hex, to});
+      continue;
+    }
+    for (const hex of deployTargets(side, t)) acts.push({kind:'deploy', coin:i, hex});
+    for (const hex of findUnit(side, t)){
+      const u = unitAt(hex);
+      if (u.coins < 3) acts.push({kind:'bolster', coin:i, hex});
+      for (const to of moveTargets(hex)) acts.push({kind:'move', coin:i, from:hex, to});
+      if (controlOk(side, hex)) acts.push({kind:'control', coin:i, hex});
+      for (const to of attackTargets(hex)) acts.push({kind:'attack', coin:i, from:hex, to});
+      const tac = u.tactic;
+      if (tac === 'archer') for (const target of archerTargets(side, hex)) acts.push({kind:'tactic', coin:i, hex, target});
+      if (tac === 'crossbow') for (const target of crossbowTargets(side, hex)) acts.push({kind:'tactic', coin:i, hex, target});
+      if (tac === 'cavalry'){
+        for (const to of moveTargets(hex)) for (const target of nbrs(to)){
+          const v = unitAt(target);
+          if (!v || v.side === side) continue;
+          if (v.type === 'knight' && u.coins < 2) continue;
+          acts.push({kind:'tactic', coin:i, hex, to, target});
+        }
+      }
+      if (tac === 'swordsman') for (const target of attackTargets(hex)) acts.push({kind:'tactic', coin:i, hex, target});
+      if (tac === 'lightcav'){
+        for (let d = 0; d < 6; d++){
+          let cur = hex, pathOk = true;
+          for (let st = 1; st <= 2; st++){
+            const nx = step(cur, d); if (!nx) break;
+            if (S.hexes[nx].unit){ pathOk = false; break; }
+            cur = nx;
+            if (pathOk) acts.push({kind:'tactic', coin:i, hex, to:cur});
+          }
+        }
+      }
+      if (tac === 'lancer') for (const o of lancerOptions(side, hex)) acts.push({kind:'tactic', coin:i, hex, to:o.to, target:o.target});
+      if (tac === 'berserker'){
+        const p1 = moveTargets(hex).map(x => [x]);
+        for (const path of p1) acts.push({kind:'tactic', coin:i, hex, path});
+      }
+      if (tac === 'ensign') for (const o of ensignOptions(side, hex)) acts.push({kind:'tactic', coin:i, hex, ally:o.ally, to:o.to});
+      if (tac === 'marshal') for (const o of marshalOptions(side, hex)) acts.push({kind:'tactic', coin:i, hex, ally:o.ally, target:o.target});
+      if (tac === 'footman'){
+        for (const other2 of findUnit(side, 'footman')){
+          for (const to of moveTargets(other2)) acts.push({kind:'tactic', coin:i, hex, orders:[{unit:other2, kind:'move', to}]});
+          for (const target of attackTargets(other2)) acts.push({kind:'tactic', coin:i, hex, orders:[{unit:other2, kind:'attack', target}]});
+          if (controlOk(side, other2)) acts.push({kind:'tactic', coin:i, hex, orders:[{unit:other2, kind:'control'}]});
+        }
+      }
+      if (tac === 'royalguard') for (const to of royalguardDest(side, hex)) acts.push({kind:'tactic', coin:i, hex, to});
+    }
+    acts.push({kind:'init', coin:i}, {kind:'pass', coin:i});
+    for (const type in p.supply) if (p.supply[type] > 0) acts.push({kind:'recruit', coin:i, type});
+  }
+  return acts.filter(a => validateAction(side, a, peekCoin(side, a.coin)));
+}
+function simScore(side, act){
+  const save = S;
+  S = JSON.parse(JSON.stringify(save));
+  let sc = -1e9;
+  try { if (applyAction(side, act)) sc = evaluate(side); } catch (e){ sc = -1e9; }
+  S = save;
+  return sc;
+}
+function pickBest(side, acts){
+  const noise = DIFF === 'easy' ? 12 : DIFF === 'hard' ? 1.2 : 4;
+  let best = null, bestV = -1e9;
+  for (const a of acts){
+    let v = simScore(side, a);
+    if (a.kind === 'pass') v -= 8;
+    if (a.kind === 'init') v -= 5;
+    if (a.kind === 'bolster') v -= 4;
+    if (a.kind === 'recruit') v += 1.5;
+    v += Math.random() * noise;
+    if (v > bestV){ bestV = v; best = a; }
+  }
+  return best;
+}
+function aiPlayOne(onlyBonus){
+  if (ONLINE) return;
+  const side = 'B';
+  if (S.freeMove && S.freeMove.side === side){ aiFreeMove(); return; }
+  if (S.bonus && S.bonus.side === side){
+    const acts = aiCandidates(side, true);
+    if (acts.length && applyAction(side, pickBest(side, acts))){
+      log('B', '（战争祭司额外行动）');
+    } else {
+      applyAction(side, {kind:'pass', coin:'bonus'});
+    }
+    afterAIAction();
+    return;
+  }
+  if (!S.players[side].hand.length){
+    afterAIAction();
+    return;
+  }
+  const acts = aiCandidates(side, false);
+  const act = acts.length ? pickBest(side, acts) : {kind:'pass', coin:0};
+  if (!applyAction(side, act)){
+    if (!applyAction(side, {kind:'pass', coin:0})){ advanceTurn(); }
+  }
+  afterAIAction();
+}
+function aiFreeMove(){
+  const fm = S.freeMove;
+  if (!fm){ return; }
+  const opts = moveTargets(fm.hex);
+  let best = null, bestV = -1e9;
+  for (const to of opts){
+    const save = S;
+    S = JSON.parse(JSON.stringify(save));
+    const u = S.hexes[fm.hex].unit;
+    S.hexes[to].unit = u; S.hexes[fm.hex].unit = null;
+    const v = evaluate('B') + Math.random() * 4;
+    S = save;
+    if (v > bestV){ bestV = v; best = to; }
+  }
+  if (best){
+    const u = unitAt(fm.hex);
+    S.hexes[best].unit = u; S.hexes[fm.hex].unit = null;
+    log('B', '雇佣兵免费移动。');
+  }
+  S.freeMove = null;
+  afterAIAction();
+}
+function afterAIAction(){
+  render();
+  if (S.winner){ showWin(); return; }
+  if (S.freeMove && S.freeMove.side === 'B'){ setTimeout(() => { aiPlayOne(false); }, 480); return; }
+  if (S.bonus && S.bonus.side === 'B'){ setTimeout(() => { aiPlayOne(true); }, 480); return; }
+  advanceTurn();
+  render();
+  if (S.winner){ showWin(); return; }
+  if (S.turn === 'B') setTimeout(() => { aiPlayOne(false); }, 620);
+}
+/* ---------- 渲染 ---------- */
+const $ = s => document.querySelector(s);
+const UI = {coin:null, kind:null, step:0, unitHex:null, ally:null, dest:null, path:[], orders:[], hl:{}, msg:''};
+function sideColor(side){ return side === MY ? '#2f7f78' : '#a8384f'; }
+function sideLabel(side){
+  if (side === MY) return '你';
+  return ONLINE ? '对手' : '对手 AI';
+}
+let boardW = 0, boardH = 0;
+(function calcView(){
+  let mx = 0, my = 0;
+  const all = Object.assign({}, H, SH);
+  for (const id in all){
+    mx = Math.max(mx, all[id].cx + R + 22);
+    my = Math.max(my, all[id].cy + R + 22);
+  }
+  boardW = mx; boardH = my;
+})();
+
+function hexPoints(cx, cy){
+  const pts = [[cx + R, cy], [cx + R / 2, cy - VH / 2], [cx - R / 2, cy - VH / 2],
+               [cx - R, cy], [cx - R / 2, cy + VH / 2], [cx + R / 2, cy + VH / 2]];
+  return pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
+}
+function locGlyph(cx, cy, kind){
+  const ol = '#8a7a42';
+  if (kind === 'B' || kind === 'A'){
+    const ico = kind === 'B' ? '🐺' : '🦅';
+    return `<text x="${cx}" y="${cy + 3}" text-anchor="middle" font-size="21" opacity="0.75" style="filter:sepia(1) saturate(0.7) brightness(0.85)">${ico}</text>`;
+  }
+  /* 中立点：四臂罗盘十字 */
+  let s = `<g opacity="0.85" stroke="${ol}" fill="none" stroke-width="1.8">`;
+  for (let i = 0; i < 4; i++){
+    const a = Math.PI / 2 * i;
+    const x1 = cx + Math.cos(a) * 4, y1 = cy + Math.sin(a) * 4;
+    const x2 = cx + Math.cos(a) * 15, y2 = cy + Math.sin(a) * 15;
+    s += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"/>`;
+    s += `<circle cx="${x2.toFixed(1)}" cy="${y2.toFixed(1)}" r="2.6"/>`;
+  }
+  s += `<circle cx="${cx}" cy="${cy}" r="3.4" fill="${ol}" stroke="none"/></g>`;
+  return s;
+}
+function controlMark(cx, cy, owner){
+  const col = sideColor(owner), my = cy + R * 0.45;
+  return `<g><rect x="${cx - 7}" y="${my.toFixed(1)}" width="14" height="14" rx="3"
+    transform="rotate(45 ${cx} ${my.toFixed(1)})" fill="${col}" stroke="#1a1410" stroke-width="2"/>
+    <text x="${cx}" y="${(my + 4.5).toFixed(1)}" text-anchor="middle" font-size="10" fill="#fff">${owner === MY ? '你' : '敌'}</text></g>`;
+}
+function unitToken(cx, cy, u){
+  const col = UNITS[u.type].color, sc = sideColor(u.side);
+  let s = `<g class="unitToken">`;
+  s += `<circle class="utBody" cx="${cx}" cy="${cy}" r="26" fill="${col}" stroke="${sc}" stroke-width="4"/>`;
+  s += `<text x="${cx}" y="${cy + 8}" text-anchor="middle" font-size="24">${UNITS[u.type].icon}</text>`;
+  if (u.coins > 1){
+    s += `<circle cx="${cx + 19}" cy="${cy + 19}" r="11" fill="#150f0a" stroke="${sc}" stroke-width="2"/>`;
+    s += `<text x="${cx + 19}" y="${cy + 23}" text-anchor="middle" font-size="12" fill="#f4e9d0" font-weight="700">${u.coins}</text>`;
+  }
+  s += `</g>`;
+  return s;
+}
+function renderBoard(){
+  const svg = $('#board');
+  let out = '';
+  for (const id in SH){
+    const g = SH[id];
+    out += `<g class="hex shadow" style="pointer-events:none" opacity="0.62">`;
+    out += `<polygon class="hexbg" points="${hexPoints(g.cx, g.cy)}" fill="#c2a184" stroke="#96775a" stroke-width="1.6"/>`;
+    if (SHADOW_MARK[id] === 'eagle'){
+      out += `<text x="${g.cx}" y="${g.cy + 7}" text-anchor="middle" font-size="18" opacity="0.6">🦅</text>`;
+    } else {
+      out += `<text x="${g.cx}" y="${g.cy + 5}" text-anchor="middle" font-size="12" fill="#5f4832" letter-spacing="1">四人局</text>`;
+    }
+    out += `</g>`;
+  }
+  for (const id in H){
+    const g = H[id], st = S.hexes[id];
+    const cls = ['hex'];
+    if (UI.hl[id] === 'hl') cls.push('hl');
+    if (UI.hl[id] === 'atk') cls.push('attackable');
+    if (UI.msg === 'dim' && !UI.hl[id]) cls.push('dim');
+    let fill = st.loc ? '#efe6d8' : '#e0d4c6';
+    if (st.owner === MY) fill = '#d7e8e2';
+    else if (st.owner) fill = '#f1dbe0';
+    out += `<g class="${cls.join(' ')}" data-id="${id}">`;
+    out += `<polygon class="hexbg" points="${hexPoints(g.cx, g.cy)}" fill="${fill}" stroke="#cbb9a2" stroke-width="2"/>`;
+    if (st.loc) out += locGlyph(g.cx, g.cy, LOCATIONS[id]);
+    if (st.owner) out += controlMark(g.cx, g.cy, st.owner);
+    if (st.unit) out += unitToken(g.cx, g.cy, st.unit);
+    out += `</g>`;
+  }
+  svg.setAttribute('viewBox', `0 0 ${boardW} ${boardH}`);
+  svg.innerHTML = out;
+}
+function pips(n){
+  let s = '';
+  for (let i = 0; i < 6; i++) s += `<span class="pip ${i < n ? 'on' : ''}"></span>`;
+  return s;
+}
+function faceCoins(list){
+  return list.filter(d => d.up).slice(-8).map(d =>
+    `<span title="${d.t === 'royal' ? ROYAL.cn : UNITS[d.t].cn}" style="display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;font-size:11px;background:${d.t === 'royal' ? '#b08d3a' : (UNITS[d.t] ? UNITS[d.t].color : '#666')}">${d.t === 'royal' ? '👑' : UNITS[d.t].icon}</span>`
+  ).join('');
+}
+function renderPanels(){
+  const me = S.players[MY], op = S.players[OPP];
+  const ow = $('#oppWho'); if (ow) ow.textContent = sideLabel(OPP);
+  const mw = $('#meWho'); if (mw) mw.textContent = '你';
+  $('#aiPips').innerHTML = pips(op.placed);
+  $('#mePips').innerHTML = pips(me.placed);
+  $('#aiHandN').textContent = op.hand.length;
+  $('#meHandN').textContent = me.hand.length;
+  $('#aiDiscN').textContent = op.discard.length;
+  $('#meDiscN').textContent = me.discard.length;
+  $('#aiBagN').textContent = op.bag.length;
+  $('#meBagN').textContent = me.bag.length;
+  $('#aiSupN').textContent = supplyTotal(OPP);
+  $('#meSupN').textContent = supplyTotal(MY);
+  $('#aiHandFace').innerHTML = op.hand.map(() => '<span style="display:inline-block;width:16px;height:22px;border-radius:4px;background:#2a2118;border:1px dashed #5a4b38"></span>').join(' ');
+  const adf = $('#aiDiscFace'); if (adf) adf.innerHTML = faceCoins(op.discard);
+  $('#meDiscFace').innerHTML = faceCoins(me.discard);
+  $('#chipRound').innerHTML = '第 <b>' + S.round + '</b> 轮';
+  $('#chipInit').textContent = '先手：' + sideLabel(S.initiative);
+  $('#chipTurn').textContent = S.winner ? '对局结束' : (S.turn === MY ? '你的行动' : (ONLINE ? '等待对手行动…' : '对手思考中…'));
+  $('#chipTurn').className = 'chip ' + (S.winner ? '' : (S.turn === MY ? 'me' : 'ai'));
+  $('#chipPhase').textContent = S.bonus ? '额外行动' : (S.freeMove ? '免费移动' : '行动阶段');
+  const cn = $('#chipNet');
+  if (cn){
+    cn.style.display = (ONLINE && NET.active) ? '' : 'none';
+    if (ONLINE && NET.active) cn.textContent = '房间 ' + NET.room + ' · ' + (NET.isHost ? '房主' : '客人');
+  }
+  // 军队面板
+  let ul = '';
+  for (const t of me.units){
+    const cnt = me.supply[t] || 0;
+    const on = findUnit(MY, t).length;
+    ul += `<div class="unitrow">
+      <div class="ico" style="background:${UNITS[t].color}">${UNITS[t].icon}</div>
+      <div style="min-width:0"><div class="nm">${UNITS[t].cn}</div><div class="ab">${UNITS[t].ab}</div></div>
+      <div class="cnt">场上 ${on}<br>供应 ${cnt}</div>
+    </div>`;
+  }
+  ul += `<div class="unitrow">
+      <div class="ico" style="background:${ROYAL.color}">👑</div>
+      <div><div class="nm">皇家传令币</div><div class="ab">${ROYAL.ab}</div></div>
+    </div>`;
+  $('#unitList').innerHTML = ul;
+  // 日志
+  const lg = $('#log');
+  lg.innerHTML = S.log.map(e => {
+    const cls = e.side === 'sys' ? '' : (e.side === MY ? 'me' : 'ai');
+    const who = e.side === 'sys' ? '·' : (e.side === MY ? '你' : '对手');
+    return `<div class="${cls}"><b>${who}</b> ${e.txt}</div>`;
+  }).join('');
+  lg.scrollTop = lg.scrollHeight;
+}
+/* ---------- 目标高亮 ---------- */
+function tacticPossible(side, type, id){
+  const tac = UNITS[type].tactic, u = unitAt(id);
+  if (!tac || !u) return false;
+  switch (tac){
+    case 'archer': return archerTargets(side, id).length > 0;
+    case 'crossbow': return crossbowTargets(side, id).length > 0;
+    case 'swordsman': return attackTargets(id).length > 0;
+    case 'cavalry': return moveTargets(id).some(to => nbrs(to).some(x => {
+      const v = unitAt(x); return v && v.side !== side && !(v.type === 'knight' && u.coins < 2);
+    }));
+    case 'lightcav': return moveTargets(id).length > 0;
+    case 'lancer': return lancerOptions(side, id).length > 0;
+    case 'berserker': return moveTargets(id).length > 0;
+    case 'ensign': return ensignOptions(side, id).length > 0;
+    case 'marshal': return marshalOptions(side, id).length > 0;
+    case 'footman': return true;
+    case 'royalguard': return royalguardDest(side, id).length > 0;
+  }
+  return false;
+}
+function tacticHL(hl, side, type){
+  const from = UI.unitHex;
+  const tac = UNITS[type].tactic;
+  if (!from){
+    findUnit(side, type).filter(id => tacticPossible(side, type, id)).forEach(id => hl[id] = 'hl');
+    return;
+  }
+  const u = unitAt(from);
+  if (!u) return;
+  if (tac === 'archer'){ archerTargets(side, from).forEach(id => hl[id] = 'atk'); return; }
+  if (tac === 'crossbow'){ crossbowTargets(side, from).forEach(id => hl[id] = 'atk'); return; }
+  if (tac === 'swordsman'){
+    if (UI.step === 0) attackTargets(from).forEach(id => hl[id] = 'atk');
+    else if (S.hexes[from].unit) moveTargets(from).forEach(id => hl[id] = 'hl');
+    return;
+  }
+  if (tac === 'cavalry'){
+    if (UI.step === 0){
+      moveTargets(from).filter(to => nbrs(to).some(x => {
+        const v = unitAt(x); return v && v.side !== side && !(v.type === 'knight' && u.coins < 2);
+      })).forEach(id => hl[id] = 'hl');
+    } else {
+      nbrs(UI.dest).forEach(id => {
+        const v = unitAt(id);
+        if (v && v.side !== side && !(v.type === 'knight' && u.coins < 2)) hl[id] = 'atk';
+      });
+    }
+    return;
+  }
+  if (tac === 'lightcav'){
+    for (let d = 0; d < 6; d++){
+      let cur = from;
+      for (let i = 1; i <= 2; i++){
+        const nx = step(cur, d); if (!nx) break;
+        if (S.hexes[nx].unit) break;
+        cur = nx; hl[cur] = 'hl';
+      }
+    }
+    return;
+  }
+  if (tac === 'lancer'){ lancerOptions(side, from).forEach(o => hl[o.to] = 'hl'); return; }
+  if (tac === 'berserker'){
+    const last = UI.path.length ? UI.path[UI.path.length - 1] : from;
+    if (u.coins - UI.path.length >= 1) moveTargets(last).forEach(id => hl[id] = 'hl');
+    return;
+  }
+  if (tac === 'ensign'){
+    if (UI.step === 0){
+      const seen = {};
+      for (const o of ensignOptions(side, from)) if (!seen[o.ally]){ seen[o.ally] = 1; hl[o.ally] = 'hl'; }
+    } else moveTargets(UI.ally).forEach(id => hl[id] = 'hl');
+    return;
+  }
+  if (tac === 'marshal'){
+    if (UI.step === 0){
+      const seen = {};
+      for (const o of marshalOptions(side, from)) if (!seen[o.ally]){ seen[o.ally] = 1; hl[o.ally] = 'hl'; }
+    } else marshalOptions(side, from).filter(o => o.ally === UI.ally).forEach(o => hl[o.target] = 'atk');
+    return;
+  }
+  if (tac === 'footman'){
+    const fs = footmanActors(side, UI.unitHex);
+    if (UI.step < fs.length){
+      const cur = fs[UI.step];
+      const reserved = footmanReserved(UI.orders);   // 已被前一个步兵指令占用的落点
+      if (controlOk(side, cur)) hl[cur] = 'hl';
+      moveTargets(cur).forEach(id => { if (!reserved[id]) hl[id] = 'hl'; });
+      attackTargets(cur).forEach(id => hl[id] = 'atk');
+    }
+    return;
+  }
+  if (tac === 'royalguard'){ royalguardDest(side, from).forEach(id => hl[id] = 'hl'); }
+}
+function computeHL(){
+  const hl = {}, side = MY;
+  if (S.freeMove && S.freeMove.side === MY){ moveTargets(S.freeMove.hex).forEach(id => hl[id] = 'hl'); return hl; }
+  if (UI.coin === null) return hl;
+  const t = coinType(); if (!t) return hl;
+  const type = t === 'royal' ? 'royalguard' : t;
+  if (!UI.kind){
+    // 选中传令币后直接高亮可部署的控制点：点版图即可部署
+    if (t !== 'royal') deployTargets(side, t).forEach(id => hl[id] = 'hl');
+    return hl;
+  }
+  if (UI.kind === 'deploy'){ deployTargets(side, t).forEach(id => hl[id] = 'hl'); }
+  else if (UI.kind === 'bolster'){ findUnit(side, t).forEach(id => hl[id] = 'hl'); }
+  else if (UI.kind === 'control'){ findUnit(side, t).filter(id => controlOk(side, id)).forEach(id => hl[id] = 'hl'); }
+  else if (UI.kind === 'move'){
+    if (!UI.unitHex) findUnit(side, t).forEach(id => hl[id] = 'hl');
+    else moveTargets(UI.unitHex).forEach(id => hl[id] = 'hl');
+  } else if (UI.kind === 'attack'){
+    if (!UI.unitHex) findUnit(side, t).filter(id => attackTargets(id).length).forEach(id => hl[id] = 'hl');
+    else attackTargets(UI.unitHex).forEach(id => hl[id] = 'atk');
+  } else if (UI.kind === 'tactic'){
+    tacticHL(hl, side, type);
+  }
+  return hl;
+}
+
+/* ---------- 手牌与行动条 ---------- */
+function coinType(){ return UI.coin === null ? null : peekCoin(MY, UI.coin); }
+function myTurn(){ return !S.winner && S.turn === MY && (!ONLINE || NET.started); }
+function renderHand(){
+  const p = S.players[MY];
+  let html = '';
+  p.hand.forEach((t, i) => {
+    const isRoyal = t === 'royal', u = isRoyal ? ROYAL : UNITS[t];
+    const sel = UI.coin === i;
+    html += `<div class="coin ${sel ? 'sel' : ''} ${isRoyal ? 'royal' : ''}" data-i="${i}">
+      <div class="disc" style="background:${u.color}">${u.icon}</div>
+      <div class="cn">${u.cn}</div></div>`;
+  });
+  if (S.bonus && S.bonus.side === MY){
+    const t = S.bonus.coin, u = t === 'royal' ? ROYAL : UNITS[t];
+    html += `<div class="coin sel royal" data-i="bonus" title="战争祭司抽取的额外传令币">
+      <div class="disc" style="background:${u.color}">${u.icon}</div>
+      <div class="cn">${u.cn}<br><span style="color:#d9a83c;font-size:10px">立即使用</span></div></div>`;
+  }
+  if (!html) html = '<div style="color:#a4947c;font-size:12px">本轮手牌已用完</div>';
+  $('#myHand').innerHTML = html;
+}
+function renderActions(){
+  const bar = $('#actionBar'), hint = $('#hint');
+  if (S.winner){ bar.innerHTML = ''; hint.textContent = ''; return; }
+  if (S.freeMove && S.freeMove.side === MY){
+    bar.innerHTML = `<button data-act="skipfree">跳过免费移动</button>`;
+    hint.innerHTML = '雇佣兵特性：点击<b>高亮空格</b>免费移动 1 格。';
+    return;
+  }
+  if (UI.coin === null){
+    bar.innerHTML = '';
+    hint.innerHTML = myTurn() ? '点击手牌中的<b>传令币</b>，选择要执行的行动。' : (ONLINE ? '等待对手行动…' : '对手正在思考…');
+    return;
+  }
+  const t = coinType(), royal = t === 'royal';
+  if (UI.kind === 'recruit'){
+    const p = S.players[MY];
+    let html = '<span style="font-size:12px;color:#a4947c;align-self:center">招募：</span>';
+    for (const tt of p.units){
+      html += `<button data-act="recruit" data-type="${tt}" ${p.supply[tt] > 0 ? '' : 'disabled'}>${UNITS[tt].icon} ${UNITS[tt].cn} ×${p.supply[tt]}</button>`;
+    }
+    html += `<button data-act="cancel">取消</button>`;
+    bar.innerHTML = html;
+    hint.innerHTML = '招募会把一枚传令币从供应区放入弃牌堆，稍后洗入袋中。';
+    return;
+  }
+  if (UI.kind){
+    let extra = '';
+    if (UI.kind === 'tactic'){
+      const type = royal ? 'royalguard' : t;
+      const tac = UNITS[type].tactic;
+      if (tac === 'swordsman' && UI.step === 1) extra = `<button data-act="finish">不移动，完成</button>`;
+      if (tac === 'berserker' && UI.path.length) extra = `<button data-act="finish">结束突击</button>`;
+      if (tac === 'footman') extra = `<button data-act="finish">放弃剩余步兵行动</button>`;
+    }
+    bar.innerHTML = extra + `<button data-act="cancel">取消</button>`;
+    hint.innerHTML = hintFor();
+    return;
+  }
+  const cnt = (n) => n ? `<span style="color:#d9a83c">${n}</span>` : '';
+  const canDeploy = !royal && deployTargets(MY, t).length;
+  const bolster = royal ? 0 : findUnit(MY, t).length;
+  const mv = royal ? 0 : findUnit(MY, t).filter(id => moveTargets(id).length).length;
+  const ct = royal ? 0 : findUnit(MY, t).filter(id => controlOk(MY, id)).length;
+  const atk = royal ? 0 : findUnit(MY, t).filter(id => attackTargets(id).length).length;
+  const typeT = royal ? 'royalguard' : t;
+  const tac = royal
+    ? (findUnit(MY, 'royalguard').some(id => tacticPossible(MY, 'royalguard', id)) ? 1 : 0)
+    : (findUnit(MY, t).some(id => tacticPossible(MY, t, id)) ? 1 : 0);
+  let html = '';
+  html += `<button data-act="begin" data-kind="deploy" ${canDeploy ? '' : 'disabled'}>部署${cnt(canDeploy)}</button>`;
+  html += `<button data-act="begin" data-kind="bolster" ${bolster ? '' : 'disabled'}>增援${cnt(bolster)}</button>`;
+  html += `<button data-act="begin" data-kind="move" ${mv ? '' : 'disabled'}>移动${cnt(mv)}</button>`;
+  html += `<button data-act="begin" data-kind="control" ${ct ? '' : 'disabled'}>控制${cnt(ct)}</button>`;
+  html += `<button data-act="begin" data-kind="attack" ${atk ? '' : 'disabled'}>攻击${cnt(atk)}</button>`;
+  html += `<button data-act="begin" data-kind="tactic" ${tac ? '' : 'disabled'} title="${UNITS[typeT].tactic ? UNITS[typeT].ab : '该单位没有战术'}">战术${cnt(tac)}</button>`;
+  html += `<button data-act="begin" data-kind="init" ${(!S.initClaimed && S.initiative !== MY) ? '' : 'disabled'}>宣告先手</button>`;
+  const rec = supplyTotal(MY);
+  html += `<button data-act="begin" data-kind="recruit" ${rec ? '' : 'disabled'}>招募</button>`;
+  html += `<button data-act="begin" data-kind="pass">跳过</button>`;
+  bar.innerHTML = html;
+  const quickDeploy = !royal && deployTargets(MY, t).length > 0;
+  hint.innerHTML = '已选择 <b>' + (royal ? ROYAL.cn : UNITS[t].cn) + '</b>，选择要执行的行动。' + (quickDeploy ? '也可直接点击版图高亮的<b>控制点</b>部署。' : '');
+}
+function hintFor(){
+  const t = coinType(), royal = t === 'royal';
+  const type = royal ? 'royalguard' : t;
+  const tac = UNITS[type].tactic;
+  if (UI.kind === 'deploy') return '点击一个你控制的<b>空控制点</b>部署单位。';
+  if (UI.kind === 'bolster') return '点击你要增援的<b>同类型单位</b>。';
+  if (UI.kind === 'move') return UI.unitHex ? '点击相邻的<b>空格</b>移动。' : '点击要移动的<b>单位</b>。';
+  if (UI.kind === 'control') return '点击要占领控制点的<b>单位</b>。';
+  if (UI.kind === 'attack') return UI.unitHex ? '点击相邻的<b>敌方单位</b>发起攻击。' : '点击发起攻击的<b>单位</b>。';
+  if (UI.kind === 'tactic'){
+    if (!UI.unitHex){
+      if (tac === 'footman') return '点击要发动战术的<b>步兵</b>：两个步兵各执行一次行动（移动 / 进攻 / 占领控制）。';
+      return '点击要发动战术的<b>' + UNITS[type].cn + '</b>。';
+    }
+    if (tac === 'archer') return '点击 2 格外的敌人射击（可越过单位）。';
+    if (tac === 'crossbow') return '点击同一直线 2 格外、中间空无一物的敌人。';
+    if (tac === 'cavalry') return UI.step === 0 ? '先点击冲锋后的<b>空格</b>。' : '再点击相邻的敌人。';
+    if (tac === 'swordsman') return UI.step === 0 ? '点击相邻敌人进行攻击。' : '可再点击相邻空格移动，或选择“完成”。';
+    if (tac === 'lightcav') return '点击直线方向上的<b>空格</b>（最多 2 格）。';
+    if (tac === 'lancer') return '点击冲锋落点（高亮格），将攻击该直线上最近的敌人。';
+    if (tac === 'berserker') return '点击相邻空格移动；可消耗自身堆叠继续移动。';
+    if (tac === 'ensign') return UI.step === 0 ? '点击 2 格内要指挥的<b>友军</b>。' : '点击该友军可移动到的空格。';
+    if (tac === 'marshal') return UI.step === 0 ? '点击 2 格内要下令的<b>友军</b>。' : '点击该友军相邻的敌人。';
+    if (tac === 'footman'){
+      const fs = footmanActors(MY, UI.unitHex), cur = fs[UI.step];
+      const reserved = footmanReserved(UI.orders), ways = [];
+      if (cur){
+        if (moveTargets(cur).some(id => !reserved[id])) ways.push('点相邻<b>空格</b>=移动');
+        if (attackTargets(cur).length) ways.push('点相邻<b>敌人</b>=进攻');
+        if (controlOk(MY, cur)) ways.push('点自身<b>所在格</b>=占领控制');
+      }
+      const which = fs.length > 1 && cur ? '（第 ' + (UI.step + 1) + '/' + fs.length + ' 个步兵）' : '';
+      return '步兵战术' + which + '：' + (ways.length ? ways.join(' / ') : '该步兵暂无可选行动') + '；也可点“放弃剩余”。';
+    }
+    if (tac === 'royalguard') return '点击直线方向上的空格（最多 2 格）。';
+  }
+  return '';
+}
+
+/* ---------- 交互 ---------- */
+function resetSel(){
+  UI.coin = null; UI.kind = null; UI.step = 0; UI.unitHex = null;
+  UI.ally = null; UI.dest = null; UI.path = []; UI.orders = []; UI.target = null;
+}
+function refresh(){ UI.hl = computeHL(); render(); }
+function render(){ renderBoard(); renderPanels(); renderHand(); renderActions(); }
+function toast(msg){
+  const el = $('#toast'); el.textContent = msg; el.classList.add('on');
+  clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove('on'), 1900);
+}
+function doAct(act){
+  if (ONLINE && !NET.isHost){
+    sendGuestAction({ g:'act', act });
+    resetSel();
+    refresh();
+    return;
+  }
+  if (!applyAction(MY, act)){ toast('该行动不合法'); return; }
+  resetSel();
+  afterHumanAction();
+}
+function afterHumanAction(){
+  refresh();
+  if (S.winner){ netBroadcast(); showWin(); return; }
+  if (S.freeMove && S.freeMove.side === MY){ toast('雇佣兵可免费移动 1 格'); netBroadcast(); return; }
+  if (S.bonus && S.bonus.side === MY){
+    toast('战争祭司：立即抽取 1 枚传令币，必须马上使用');
+    UI.coin = 'bonus'; UI.kind = null; refresh(); netBroadcast(); return;
+  }
+  advanceTurn();
+  render();
+  netBroadcast();
+  if (S.winner){ showWin(); return; }
+  if (!ONLINE && S.turn === OPP) setTimeout(() => aiPlayOne(false), 560);
+}
+function beginAction(kind){
+  const t = coinType(), side = MY;
+  // 步兵币：点「移动」也直接走步兵战术，两个步兵各行动一次，不会只动一个就结束回合
+  // 轻骑兵币：点「移动」直接走轻骑兵战术（沿直线最多移动 2 格）
+  if (kind === 'move' && (t === 'footman' || t === 'lightcav')) kind = 'tactic';
+  UI.kind = kind; UI.step = 0; UI.unitHex = null; UI.ally = null; UI.dest = null;
+  UI.path = []; UI.orders = []; UI.target = null;
+  if (kind === 'init'){ doAct({kind:'init', coin:UI.coin}); return; }
+  if (kind === 'pass'){ doAct({kind:'pass', coin:UI.coin}); return; }
+  if (kind === 'recruit'){ refresh(); return; }
+  if (kind === 'bolster'){
+    const us = findUnit(side, t);
+    if (us.length === 1){ doAct({kind:'bolster', coin:UI.coin, hex:us[0]}); return; }
+  }
+  if (kind === 'control'){
+    const us = findUnit(side, t).filter(id => controlOk(side, id));
+    if (us.length === 1){ doAct({kind:'control', coin:UI.coin, hex:us[0]}); return; }
+  }
+  refresh();
+}
+function handlePick(id){
+  const side = MY, t = coinType(), royal = t === 'royal';
+  const type = royal ? 'royalguard' : t;
+  if (UI.kind === 'deploy') return doAct({kind:'deploy', coin:UI.coin, hex:id});
+  if (UI.kind === 'bolster') return doAct({kind:'bolster', coin:UI.coin, hex:id});
+  if (UI.kind === 'control') return doAct({kind:'control', coin:UI.coin, hex:id});
+  if (UI.kind === 'move'){
+    if (!UI.unitHex){ UI.unitHex = id; return refresh(); }
+    return doAct({kind:'move', coin:UI.coin, from:UI.unitHex, to:id});
+  }
+  if (UI.kind === 'attack'){
+    if (!UI.unitHex){ UI.unitHex = id; return refresh(); }
+    return doAct({kind:'attack', coin:UI.coin, from:UI.unitHex, to:id});
+  }
+  if (UI.kind !== 'tactic') return;
+  if (!UI.unitHex){ UI.unitHex = id; UI.step = 0; return refresh(); }
+  const from = UI.unitHex, tac = UNITS[type].tactic, u = unitAt(from);
+  if (!u) return;
+  if (tac === 'archer' || tac === 'crossbow') return doAct({kind:'tactic', coin:UI.coin, hex:from, target:id});
+  if (tac === 'swordsman'){
+    if (UI.step === 0){ UI.target = id; UI.step = 1; return refresh(); }
+    return doAct({kind:'tactic', coin:UI.coin, hex:from, target:UI.target, dest:id});
+  }
+  if (tac === 'cavalry'){
+    if (UI.step === 0){ UI.dest = id; UI.step = 1; return refresh(); }
+    return doAct({kind:'tactic', coin:UI.coin, hex:from, to:UI.dest, target:id});
+  }
+  if (tac === 'lightcav' || tac === 'royalguard') return doAct({kind:'tactic', coin:UI.coin, hex:from, to:id});
+  if (tac === 'lancer'){
+    const opt = lancerOptions(side, from).find(o => o.to === id);
+    if (!opt) return;
+    return doAct({kind:'tactic', coin:UI.coin, hex:from, to:id, target:opt.target});
+  }
+  if (tac === 'berserker'){ UI.path.push(id); return refresh(); }
+  if (tac === 'ensign'){
+    if (UI.step === 0){ UI.ally = id; UI.step = 1; return refresh(); }
+    return doAct({kind:'tactic', coin:UI.coin, hex:from, ally:UI.ally, to:id});
+  }
+  if (tac === 'marshal'){
+    if (UI.step === 0){ UI.ally = id; UI.step = 1; return refresh(); }
+    return doAct({kind:'tactic', coin:UI.coin, hex:from, ally:UI.ally, target:id});
+  }
+  if (tac === 'footman'){
+    const fs = footmanActors(side, UI.unitHex);
+    const cur = fs[UI.step]; if (!cur) return;
+    const reserved = footmanReserved(UI.orders);
+    let order = null;
+    if (id === cur && controlOk(side, cur)) order = {unit:cur, kind:'control'};
+    else if (attackTargets(cur).includes(id)) order = {unit:cur, kind:'attack', target:id};
+    else if (moveTargets(cur).includes(id) && !reserved[id]) order = {unit:cur, kind:'move', to:id};
+    if (!order) return;
+    UI.orders.push(order);
+    UI.step++;
+    if (UI.step >= fs.length){
+      const orders = UI.orders.slice();
+      return doAct({kind:'tactic', coin:UI.coin, hex:from, orders});
+    }
+    return refresh();
+  }
+}
+function finishPartial(){
+  const t = coinType(), royal = t === 'royal';
+  const type = royal ? 'royalguard' : t;
+  const from = UI.unitHex;
+  if (UI.kind === 'tactic' && UNITS[type].tactic === 'swordsman'){
+    return doAct({kind:'tactic', coin:UI.coin, hex:from, target:UI.target});
+  }
+  if (UI.kind === 'tactic' && UNITS[type].tactic === 'berserker'){
+    if (!UI.path.length){ toast('请先移动至少 1 格'); return; }
+    return doAct({kind:'tactic', coin:UI.coin, hex:from, path:UI.path.slice()});
+  }
+  if (UI.kind === 'tactic' && UNITS[type].tactic === 'footman'){
+    if (!UI.orders.length){ toast('请至少给一个步兵下令'); return; }
+    return doAct({kind:'tactic', coin:UI.coin, hex:from, orders:UI.orders.slice()});
+  }
+  refresh();
+}
+$('#myHand').addEventListener('click', e => {
+  const el = e.target.closest('.coin'); if (!el || !myTurn()) return;
+  if (S.bonus && S.bonus.side === MY && el.dataset.i !== 'bonus'){ toast('必须立刻使用额外抽取的传令币'); return; }
+  if (UI.kind){ resetSel(); }
+  UI.coin = el.dataset.i === 'bonus' ? 'bonus' : Number(el.dataset.i);
+  refresh();
+});
+$('#actionBar').addEventListener('click', e => {
+  const btn = e.target.closest('button'); if (!btn || !myTurn()) return;
+  const act = btn.dataset.act;
+  if (act === 'cancel'){ resetSel(); return refresh(); }
+  if (act === 'finish') return finishPartial();
+  if (act === 'skipfree'){
+    if (ONLINE && !NET.isHost){ sendGuestAction({ g:'skipFree' }); return; }
+    S.freeMove = null; return afterHumanAction();
+  }
+  if (act === 'recruit') return doAct({kind:'recruit', coin:UI.coin, type:btn.dataset.type});
+  if (act === 'begin') return beginAction(btn.dataset.kind);
+});
+$('#board').addEventListener('click', e => {
+  const g = e.target.closest('.hex'); if (!g || S.winner) return;
+  const id = g.dataset.id;
+  if (S.freeMove && S.freeMove.side === MY){
+    if (UI.hl[id] === 'hl'){ resolveFreeMove(id); }
+    return;
+  }
+  if (!myTurn() || UI.coin === null) return;
+  if (!UI.kind){
+    // 选中传令币后直接点版图上高亮的控制点 = 部署
+    const t = coinType();
+    if (t && t !== 'royal' && deployTargets(MY, t).includes(id)){
+      doAct({kind:'deploy', coin:UI.coin, hex:id});
+    }
+    return;
+  }
+  if (UI.hl[id]) handlePick(id);
+});
+function resolveFreeMove(id){
+  if (ONLINE && !NET.isHost){ sendGuestAction({ g:'freeMove', to:id }); return; }
+  const fm = S.freeMove;
+  const u = unitAt(fm.hex);
+  if (!u || !moveTargets(fm.hex).includes(id)) return;
+  S.hexes[id].unit = u; S.hexes[fm.hex].unit = null;
+  S.freeMove = null;
+  log(MY, '雇佣兵免费移动。');
+  afterHumanAction();
+}
+/* ---------- 启动 / 弹窗 ---------- */
+function showWin(){
+  const win = S.winner === MY;
+  const box = $('#modalBox');
+  box.innerHTML = `<div class="winbox">
+    <div class="big" style="color:${win ? '#a8ded9' : '#f0b3c0'}">${win ? '你 赢 了' : '你 输 了'}</div>
+    <p>${win ? '你已把全部 6 枚控制标记放上控制点，战场归你所有。' : '对手把全部 6 枚控制标记放上了控制点。'}</p>
+    <p style="color:#a4947c">共进行 ${S.round} 轮。</p>
+    <button class="primary" id="againBtn" style="margin-top:14px">${ONLINE && !NET.isHost ? '请求房主再来一局' : '再来一局'}</button>
+  </div>`;
+  $('#modal').classList.add('on');
+  box.querySelector('#againBtn').onclick = () => {
+    $('#modal').classList.remove('on');
+    if (ONLINE && !NET.isHost){ sendGuestAction({ g:'again' }); toast('已请求房主再来一局'); return; }
+    startNew();
+  };
+}
+const RULES_HTML = `
+<h2>战争宝匣 · 规则速览</h2>
+<p><b>目标：</b>先把手上的 <b>6 枚控制标记</b>全部放到控制点（棋盘上的绿色花纹格）上者获胜。开局你已控制 2 个据点，还需再夺取 4 个。</p>
+<h4>每轮流程</h4>
+<p>1. <b>抽币</b>：双方各从袋中抽 3 枚传令币（袋空时把弃牌堆洗回袋中）。<br>
+2. <b>用币</b>：持有先手标记的一方先行动，双方交替，每次用 1 枚币执行 1 个行动，直到手牌用尽。</p>
+<h4>九种行动</h4>
+<p><b>正面放置：</b>部署（放到你控制的空控制点）、增援（叠在同类型单位上，被攻击时先掉叠币）。</p>
+<p><b>背面弃置：</b>宣告先手、招募（从供应区取 1 枚币放入弃牌堆）、跳过。</p>
+<p><b>正面弃置（调遣）：</b>移动 1 格、控制脚下据点、攻击相邻敌人（移除其 1 枚币）、发动单位战术。</p>
+<h4>要点</h4>
+<p>· 单位只能部署在你控制的控制点上，所以<b>抢据点 = 扩军</b>。<br>
+· 每种单位同时只能有 1 个在场上（步兵 2 个）。<br>
+· 被攻击时若堆叠清空即被消灭；被消灭的币<b>移出游戏</b>，不能再用。<br>
+· 你和对手各 4 种单位，随机分配、互不重复。</p>
+<div style="margin-top:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+  <span style="color:#a4947c">AI 难度：</span>
+  <button data-diff="easy">简单</button><button data-diff="normal">普通</button><button data-diff="hard">困难</button>
+</div>`;
+function openRules(){
+  $('#modalBox').innerHTML = RULES_HTML + '<div style="margin-top:16px"><button class="primary" id="closeRules">知道了</button></div>';
+  $('#modal').classList.add('on');
+  $('#modalBox').querySelectorAll('[data-diff]').forEach(b => {
+    b.style.outline = b.dataset.diff === DIFF ? '2px solid #d9a83c' : 'none';
+    b.onclick = () => { DIFF = b.dataset.diff; syncDiffBtn(); openRules(); };
+  });
+  $('#closeRules').onclick = () => $('#modal').classList.remove('on');
+}
+$('#modal').addEventListener('click', e => { if (e.target.id === 'modal') $('#modal').classList.remove('on'); });
+function syncDiffBtn(){
+  const map = {easy:'简单', normal:'普通', hard:'困难'};
+  const b = $('#btnDiff'); if (b) b.textContent = '难度：' + map[DIFF];
+}
+function startNew(){
+  newGame();
+  S.freeMove = null;
+  S.initiative = Math.random() < 0.5 ? 'A' : 'B';
+  S.turn = S.initiative;
+  log(S.initiative, '掷出先手，本局先行动。');
+  resetSel();
+  refresh();
+  netBroadcast();
+  if (!ONLINE && S.turn === OPP) setTimeout(() => aiPlayOne(false), 900);
+}
+$('#btnRestart').onclick = () => {
+  if (ONLINE && !NET.isHost){ sendGuestAction({ g:'again' }); toast('已请求房主重新开始'); return; }
+  startNew();
+};
+$('#btnRules').onclick = openRules;
+/* ---------- 联机（房主权威，固定双人，手牌保密） ---------- */
+const NET = { active:false, started:false, room:null, seat:null, capacity:2, occupied:[], isHost:false };
+let netClient = null;
+
+function setOnlineStatus(text, bad){
+  const el = $('#onlineStatus'); if (!el) return;
+  el.textContent = text || '';
+  el.className = 'online-status' + (bad ? ' bad' : '');
+}
+function updateOnlineUI(){
+  const on = !!NET.active;
+  $('#onlineLobby').style.display = on ? 'none' : '';
+  $('#onlineRoom').style.display = on ? '' : 'none';
+  if (!on) return;
+  $('#onlineCode').textContent = NET.room || '------';
+  const seats = [];
+  for (let i = 0; i < 2; i++){
+    const taken = NET.occupied.indexOf(i) >= 0;
+    const label = taken ? (i === NET.seat ? '你' : (i === 0 ? '房主' : '玩家 2')) : '空位';
+    seats.push(`<div class="online-seat${taken ? ' on' : ''}">${i + 1} 号座位：${label}</div>`);
+  }
+  $('#onlineSeats').innerHTML = seats.join('');
+  const sb = $('#btnNetStart');
+  sb.style.display = NET.isHost ? '' : 'none';
+  sb.disabled = !NET.isHost || NET.occupied.length < 2 || !!NET.started;
+  if (NET.started) setOnlineStatus(NET.isHost ? '对局已开始。' : '对局进行中。');
+  else if (NET.isHost) setOnlineStatus(NET.occupied.length < 2 ? '等待另一名玩家输入房间码加入…' : '两名玩家已就位，点击「开始对局」。');
+  else setOnlineStatus('等待房主开始对局。');
+}
+function sendGuestAction(action){
+  if (netClient) netClient.sendAction(action);
+}
+function ensureClient(){
+  if (netClient) return netClient;
+  netClient = new RelayClient({ game:'war-chest' });
+  netClient.onWelcome = msg => {
+    NET.active = true;
+    NET.room = msg.room; NET.seat = msg.seat;
+    NET.capacity = msg.capacity || 2;
+    NET.occupied = Array.isArray(msg.occupied) ? msg.occupied.slice() : [];
+    NET.started = !!msg.started;
+    NET.isHost = msg.seat === 0;
+    const snap = msg.snapshot || null;
+    if (NET.started){
+      $('#onlineModal').classList.remove('on');
+      if (NET.isHost){
+        ONLINE = true; MY = 'A'; OPP = 'B';
+        if (snap && snap.view === 'A'){
+          S = JSON.parse(JSON.stringify(snap));
+          delete S.view;
+          resetSel(); refresh(); netBroadcast();
+          if (S.winner) showWin();
+        } else {
+          startNew();
+        }
+      } else {
+        ONLINE = true; MY = 'B'; OPP = 'A';
+        if (snap && snap.view === 'B'){
+          applyNetSnapshot(snap);
+        } else {
+          resetSel(); refresh(); toast('正在同步对局…');
+        }
+      }
+    } else {
+      updateOnlineUI();
+      $('#onlineModal').classList.add('on');
+    }
+  };
+  netClient.onPeer = msg => {
+    NET.occupied = Array.isArray(msg.occupied) ? msg.occupied.slice() : NET.occupied;
+    NET.capacity = msg.capacity || NET.capacity;
+    if (msg.started) NET.started = true;
+    updateOnlineUI();
+    if (NET.active && NET.started && NET.isHost && S) netBroadcast();
+  };
+  netClient.onStarted = msg => {
+    NET.started = true;
+    if (Array.isArray(msg.occupied)) NET.occupied = msg.occupied.slice();
+    updateOnlineUI();
+    $('#onlineModal').classList.remove('on');
+    if (NET.isHost){
+      ONLINE = true; MY = 'A'; OPP = 'B';
+      startNew();
+    } else {
+      ONLINE = true; MY = 'B'; OPP = 'A';
+      toast('对局开始，等待房主同步…');
+    }
+  };
+  netClient.onAction = msg => { if (NET.isHost) hostHandleAction(msg); };
+  netClient.onSnapshot = msg => { if (!NET.isHost) applyNetSnapshot(msg && msg.state); };
+  netClient.onError = text => { setOnlineStatus(text, true); toast(text); };
+  netClient.onClose = () => {
+    if (!NET.active) return;
+    NET.active = false; NET.started = false;
+    updateOnlineUI();
+    toast('联机已断开，可用房间码重连');
+  };
+  netClient.onKicked = () => {
+    toast('你已被房主移出房间。');
+    leaveNetRoom(true);
+  };
+  return netClient;
+}
+function createNetRoom(){
+  const client = ensureClient();
+  setOnlineStatus('正在创建房间…');
+  client.create(2);
+}
+function joinNetRoom(){
+  const input = $('#roomCodeInput');
+  const code = String(input.value || '').trim();
+  if (!/^\d{6}$/.test(code)){ setOnlineStatus('请输入 6 位数字房间码。', true); return; }
+  const client = ensureClient();
+  setOnlineStatus('正在加入房间…');
+  client.join(code);
+}
+function leaveNetRoom(silent){
+  if (netClient){ try { netClient.close(); } catch (e){} }
+  netClient = null;
+  NET.active = false; NET.started = false; NET.room = null; NET.seat = null;
+  NET.occupied = []; NET.isHost = false;
+  const wasOnline = ONLINE;
+  ONLINE = false; MY = 'A'; OPP = 'B';
+  $('#onlineModal').classList.remove('on');
+  updateOnlineUI();
+  setOnlineStatus('');
+  if (!silent || wasOnline) toast('已离开房间');
+  startNew();
+}
+function requestNetStart(){
+  if (!NET.active || !NET.isHost) return;
+  if (NET.occupied.length < 2){ setOnlineStatus('还需要一名玩家加入才能开始。', true); return; }
+  netClient.sendStart(0);
+}
+function netBroadcast(){
+  if (!ONLINE || !NET.isHost || !netClient || !S) return;
+  netClient.sendSnapshotTo(snapshotFor('A'), 0, null);
+  netClient.sendSnapshotTo(snapshotFor('B'), 1, null);
+  netClient.sendSnapshot(snapshotFor(null), null);
+}
+function snapshotFor(viewer){
+  const snap = JSON.parse(JSON.stringify(S));
+  snap.view = viewer || null;
+  ['A', 'B'].forEach(sd => {
+    if (sd === viewer) return;
+    const p = snap.players[sd];
+    p.hand = p.hand.map(() => 'hidden');
+    p.bag = p.bag.map(() => 'hidden');
+    p.discard = p.discard.map(d => d.up ? d : {t:'hidden', up:false});
+  });
+  if (snap.bonus && snap.bonus.side !== viewer) snap.bonus = { side: snap.bonus.side, coin: 'hidden' };
+  return snap;
+}
+function applyNetSnapshot(s){
+  if (!s) return;
+  if (s.view && s.view !== MY) return;          // 不是发给本端的私有快照
+  if (!s.view) return;                          // 公共快照不含任何一方手牌，联机时不采用
+  ONLINE = true;
+  S = JSON.parse(JSON.stringify(s));
+  delete S.view;
+  resetSel();
+  if (S.bonus && S.bonus.side === MY && !S.winner){
+    UI.coin = 'bonus';
+    toast('战争祭司：立即抽取 1 枚传令币，必须马上使用');
+  }
+  refresh();
+  if (S.winner) showWin();
+  else {
+    const m = $('#modal');
+    if (m.classList.contains('on') && $('#modalBox').querySelector('.winbox')) m.classList.remove('on');
+  }
+}
+function hostAfterSideAction(side){
+  if (S.winner){ render(); netBroadcast(); showWin(); return; }
+  if (S.freeMove && S.freeMove.side === side){ render(); netBroadcast(); return; }
+  if (S.bonus && S.bonus.side === side){ render(); netBroadcast(); return; }
+  advanceTurn();
+  render();
+  netBroadcast();
+  if (S.winner) showWin();
+}
+function hostHandleAction(msg){
+  const a = (msg && msg.action) || {};
+  if (a.g === 'again'){ startNew(); return; }
+  if (!S || S.winner){ netBroadcast(); return; }
+  if (S.turn !== 'B'){ netBroadcast(); return; }
+  if (a.g === 'act'){
+    if (!applyAction('B', a.act || {})){ netBroadcast(); return; }   // 非法操作：回推当前局面
+    hostAfterSideAction('B');
+    return;
+  }
+  if (a.g === 'freeMove'){
+    if (!S.freeMove || S.freeMove.side !== 'B'){ netBroadcast(); return; }
+    const to = String(a.to || '');
+    if (!moveTargets(S.freeMove.hex).includes(to)){ netBroadcast(); return; }
+    const u = unitAt(S.freeMove.hex);
+    S.hexes[to].unit = u; S.hexes[S.freeMove.hex].unit = null;
+    S.freeMove = null;
+    log('B', '雇佣兵免费移动。');
+    hostAfterSideAction('B');
+    return;
+  }
+  if (a.g === 'skipFree'){
+    if (!S.freeMove || S.freeMove.side !== 'B') return;
+    S.freeMove = null;
+    hostAfterSideAction('B');
+  }
+}
+$('#btnOnline').onclick = () => { updateOnlineUI(); $('#onlineModal').classList.add('on'); };
+$('#btnCloseOnline').onclick = () => $('#onlineModal').classList.remove('on');
+$('#onlineModal').addEventListener('click', e => { if (e.target.id === 'onlineModal') $('#onlineModal').classList.remove('on'); });
+$('#btnCreateRoom').onclick = createNetRoom;
+$('#btnJoinRoom').onclick = joinNetRoom;
+$('#btnNetStart').onclick = requestNetStart;
+$('#btnNetLeave').onclick = () => leaveNetRoom(false);
+$('#roomCodeInput').addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); });
+$('#roomCodeInput').addEventListener('keydown', e => { if (e.key === 'Enter') joinNetRoom(); });
+try { if (typeof RelayClient !== 'undefined') ensureClient().tryRestore(); } catch (e){}
+
+(function injectDiff(){
+  const b = document.createElement('button');
+  b.id = 'btnDiff'; b.textContent = '难度：普通';
+  b.onclick = () => {
+    DIFF = DIFF === 'easy' ? 'normal' : DIFF === 'normal' ? 'hard' : 'easy';
+    syncDiffBtn();
+  };
+  document.querySelector('.tools').prepend(b);
+})();
+startNew();
+
+</script>
+</body>
+</html>
