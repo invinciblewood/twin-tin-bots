@@ -1974,6 +1974,9 @@ button.purple { background: rgb(155, 89, 182); }
 .die.pw-player.blue .pw-val  { background: #3498db; color: #fff; }
 .die.pw-player.green .pw-val { background: #27ae60; color: #fff; }
 .die.pw-player.wild .pw-val  { background: #9b59b6; color: #fff; }
+/* 部署面板「可用骰子」里的守门员棋子：和普通骰子一样可点选，躯干显示 GK */
+.die.pw-player.gk-pool .pw-img { filter: drop-shadow(0 0 6px rgba(255, 215, 0, 0.75)); }
+.die.pw-player.gk-pool .pw-val { background: #ffd700; color: #3a2a00; font-size: calc(var(--pw-h) * 0.105); letter-spacing: -0.3px; }
 .die.pw-player.pw-sm { --pw-h: 52px; }
 .die.pw-player.selected { outline: 3px solid #ffd700; outline-offset: 1px; border-radius: 8px; }
 .die.pw-player.locked { outline: 2px dashed #00d2ff; outline-offset: 1px; border-radius: 8px; }
@@ -2197,9 +2200,9 @@ button.purple { background: rgb(155, 89, 182); }
 <div id="tut-menu">
   <div class="tut-card">
     <h3>🎓 新手教程</h3>
-    <p>用高亮指引带你实际操作一遍，随时可以跳过。</p>
-    <button class="tut-basic" onclick="startTutorial('basic')">① 基础教程 · 拼点规则与回合流程</button>
-    <button class="tut-adv" onclick="startTutorial('advanced')">② 进阶教程 · VP 用法与特殊骰技能</button>
+    <p>实战教程是一段固定剧本：骰子点数预设好，你亲手走完重投、跑位、花 VP 的完整一轮。</p>
+    <button class="tut-basic" onclick="startTutorial('basic')">① 实战教程 · 固定剧本（重投 / 跑位 / VP 实操）</button>
+    <button class="tut-adv" onclick="startTutorial('advanced')">② 进阶讲解 · VP 用法与特殊骰技能</button>
     <button class="tut-cancel" onclick="closeTutorialMenu()">取消</button>
   </div>
 </div>
@@ -2208,9 +2211,9 @@ button.purple { background: rgb(155, 89, 182); }
 <div id="tut-intro">
   <div class="tut-card">
     <h3>🎓 要不要先学一下新手教程？</h3>
-    <p>第一次玩的话，建议让高亮引导带你走完第一回合；教程随时可以跳过。</p>
-    <button class="tut-basic" onclick="startTutorial('basic')">① 基础教程 · 拼点规则与回合流程</button>
-    <button class="tut-adv" onclick="startTutorial('advanced')">② 进阶教程 · VP 用法与特殊骰技能</button>
+    <p>实战教程用一段固定剧本（骰子点数预设）带你亲手走完一轮：重投、跑位、花 VP 都能实操一遍。</p>
+    <button class="tut-basic" onclick="startTutorial('basic')">① 实战教程 · 固定剧本（重投 / 跑位 / VP 实操）</button>
+    <button class="tut-adv" onclick="startTutorial('advanced')">② 进阶讲解 · VP 用法与特殊骰技能</button>
     <button class="tut-cancel" onclick="tutIntroSkip()">先不用，直接开始对局</button>
   </div>
 </div>
@@ -2320,7 +2323,7 @@ game.openSetup = function() {
   html += `<button class="purple" onclick="game.chooseHumanSide('B')" style="padding:14px;font-size:15px;">🤖 人机对战 · 我是 🔵 玩家B</button>`;
   html += `<button class="green" onclick="startOnlineUI()" style="padding:14px;font-size:15px;">🌐 联机对战（创建/加入房间，与好友远距对战）</button>`;
   html += `<button onclick="openRules()" style="padding:10px;font-size:14px;background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:8px;cursor:pointer;">📖 查看玩法说明</button>`;
-  html += `<button onclick="openTutorialMenu()" style="padding:10px;font-size:14px;background:rgba(255,215,0,.18);color:#ffd700;border:1px solid rgba(255,215,0,.55);border-radius:8px;cursor:pointer;">🎓 新手教程（高亮引导）</button>`;
+  html += `<button onclick="openTutorialMenu()" style="padding:10px;font-size:14px;background:rgba(255,215,0,.18);color:#ffd700;border:1px solid rgba(255,215,0,.55);border-radius:8px;cursor:pointer;">🎓 新手教程（实战教学）</button>`;
   html += `</div>`;
   html += `<p class="hint">每次对决：进攻方先投（含最多2次免费重投），花VP可额外重投；全部完成后再换防守方。</p>`;
   html += `<p class="hint">战术跑位：双方每回合各有 1 次免费移动，可花 1VP/次额外追跑（只能朝对方球门方向）。</p>`;
@@ -2352,6 +2355,8 @@ game.newGame = function() {
   this.roundResult = null;
   this.shootPhase = null;
   this.gameOverPending = null;
+  this.finished = false;
+  this.tutScript = null; // 新开一局：清掉教学剧本的骰子队列
   // 终局倒计时与金球阶段
   this.countdownMax = COUNTDOWN_MAX;
   this.countdown = COUNTDOWN_MAX;
@@ -2638,11 +2643,14 @@ game.promptRoll = function() {
     this.roundResult = { winner, loser };
     this.ballOwner = winner;
     this.comboFromZone = z;
-    let html = `<h2>🏆 不战而胜</h2>`;
-    html += `<p>${loser}在【${ZONES[z]}】没有任何骰子。</p>`;
-    html += `<p class="win" style="font-size:18px;">${winner} 直接获胜，无需投掷！</p>`;
-    html += `<div class="button-row" style="margin-top:15px;"><button class="green" onclick="game.continueRound()">⏭️ 继续</button></div>`;
-    this.showModal(html);
+    this.comboData = { [PLAYER_A]: null, [PLAYER_B]: null };
+    // 与对决结果一致：版图中央气泡 + 烟花，2 秒后自动继续
+    this._showResultBubble(winner, `${loser} 在【${ZONES[z]}】没有骰子 · 无需投掷`, {
+      title: '🏆 不战而胜',
+      headline: `${winner} 直接获胜`,
+      body: `<div class="rb-combo"><span class="${winner === PLAYER_A ? 'win-line' : 'lose-line'}">🔴 A: ${aDice.length} 枚骰子</span></div>`
+          + `<div class="rb-combo"><span class="${winner === PLAYER_B ? 'win-line' : 'lose-line'}">🔵 B: ${bDice.length} 枚骰子</span></div>`
+    });
     return;
   }
 
@@ -2726,6 +2734,8 @@ game._resolveLongShot = function() {
   }
   this.addLog(`🔴 ${atk}【远射】红骰投出 ${shot}！${reason}`, goal ? 'win' : 'info');
   this.renderAll();
+  // 远射结果一出就先播进球音效，不等 1 秒后的结算
+  if (goal) playGoalMusicEarly();
 
   if (goal) {
     setTimeout(() => this._scoreGoal(atk), 1000);
@@ -2749,6 +2759,13 @@ game._markThrowSpin = function(dice) {
   }, 900);
 };
 
+// 掷骰取值：教学剧本里从预设队列取值（保证骰子点数固定），否则正常随机
+game._rollVal = function(die) {
+  const q = this.tutScript && this.tutScript.rolls && die ? this.tutScript.rolls[die.id] : null;
+  if (q && q.length) return q.shift();
+  return Math.floor(Math.random() * 6) + 1;
+};
+
 // 开始某方的投掷阶段
 game._beginPlayerRoll = function(p) {
   const z = this.comboFromZone;
@@ -2757,7 +2774,7 @@ game._beginPlayerRoll = function(p) {
   this.players[p].zones[z].forEach(did => {
     const d = this.players[p].dice.find(x => x.id === did);
     d.defeated = false; d.selected = false; d.locked = false; d.lockedByTackle = false;
-    d.value = Math.floor(Math.random() * 6) + 1;
+    d.value = this._rollVal(d);
     thrown.push(d);
   });
   this._markThrowSpin(thrown);
@@ -2793,7 +2810,7 @@ game._doFreeReRoll = function() {
   const thrown = [];
   this.players[p].zones[z].forEach(did => {
     const d = this.players[p].dice.find(x => x.id === did);
-    if (!d.locked) { d.value = Math.floor(Math.random() * 6) + 1; n++; thrown.push(d); }
+    if (!d.locked) { d.value = this._rollVal(d); n++; thrown.push(d); }
   });
   if (n === 0) { this.showToast('🔒 所有骰子已锁定，无法重投'); return; }
   this._markThrowSpin(thrown);
@@ -2811,7 +2828,7 @@ game._doPaidReRoll = function() {
   const thrown = [];
   this.players[p].zones[z].forEach(did => {
     const d = this.players[p].dice.find(x => x.id === did);
-    if (!d.locked) { d.value = Math.floor(Math.random() * 6) + 1; n++; thrown.push(d); }
+    if (!d.locked) { d.value = this._rollVal(d); n++; thrown.push(d); }
   });
   if (n === 0) { this.showToast('🔒 所有骰子已锁定，无法重投'); return; }
   this._markThrowSpin(thrown);
@@ -3000,6 +3017,12 @@ game._applyTackleAI = function(cands) {
 
 // AI 重投决策：基于当前最好牌型 vs 重投期望值（每次决策后回到落地技能窗口）
 game._aiRollTurn = function(p) {
+  // 教学剧本：AI 不重投，保证点数按预设走完
+  if (this.tutScript && this.tutScript.aiPass === p) {
+    this.addLog(`🤖 AI(${p}) 投掷完成`, 'info');
+    setTimeout(() => this._finishPlayerRoll(), 400);
+    return;
+  }
   const player = this.players[p];
   const z = this.comboFromZone;
   const dice = player.zones[z].map(did => player.dice.find(d => d.id === did)).filter(Boolean);
@@ -3514,6 +3537,8 @@ game.resolveDuel = function() {
 // 版图中央气泡 + 烟花 + 自动消失
 game._showResultBubble = function(winner, reason, opts) {
   opts = opts || {};
+  // 对决结果音效：你在赢的一方 → 升调；你在输的一方 → 降调（平局不播）
+  playDuelResultSound(winner);
   const pitch = document.getElementById('pitch');
   if (!pitch) { if (opts.onDone) opts.onDone(); else this.continueRound(); return; }
 
@@ -3536,8 +3561,9 @@ game._showResultBubble = function(winner, reason, opts) {
   }
 
   // 结果气泡（直接用 comboDesc 显示）
-  const aCombo = this.comboData[PLAYER_A];
-  const bCombo = this.comboData[PLAYER_B];
+  const cd = this.comboData || {};
+  const aCombo = cd[PLAYER_A];
+  const bCombo = cd[PLAYER_B];
   const tieCls = winner ? 'lose-line' : '';
   const aLine = aCombo ? `<span class="${winner === PLAYER_A ? 'win-line' : tieCls}">🔴 A: ${this.comboDesc(aCombo)}</span>` : '';
   const bLine = bCombo ? `<span class="${winner === PLAYER_B ? 'win-line' : tieCls}">🔵 B: ${this.comboDesc(bCombo)}</span>` : '';
@@ -3552,6 +3578,7 @@ game._showResultBubble = function(winner, reason, opts) {
     <div class="rb-winner">${opts.headline || `🏆 ${winner} 获胜！`}</div>
     ${aLine ? `<div class="rb-combo">${aLine}</div>` : ''}
     ${bLine ? `<div class="rb-combo">${bLine}</div>` : ''}
+    ${opts.body || ''}
     ${extra}
     <div class="rb-combo" style="margin-top:6px;font-size:11px;color:#888;">${reason}</div>
   `;
@@ -4666,16 +4693,15 @@ game.promptShootDeploy = function() {
   const pool = p === sp.offense ? sp.offenseDicePool : sp.defenseDicePool;
 
   // 防守方还需额外放置守门员
-  const needKeeper = p === sp.defense && !sp.keeperAssigned;
+  const needKeeper = p === sp.defense && sp.keeperSlot < 0;
 
   let html = `<h2>🥅 禁区决战 - ${p} 部署</h2>`;
   html += `<p class="hint">请将你的 ${pool.length} 枚骰子分配到5个射门/防守区域。</p>`;
-  if (needKeeper) html += `<p class="hint">🛡️ 防守方免费获得1个守门员Token，需指派到某一区域。</p>`;
+  if (needKeeper) html += `<p class="hint">🛡️ 防守方免费获得1个守门员Token，在「可用骰子」里点击 GK 再点目标区域放置。</p>`;
 
   // 剩余骰子数
   const usedIds = new Set();
   sp.slots.forEach(s => { s.off.forEach(d => usedIds.add(d.id)); s.def.forEach(d => usedIds.add(d.id)); });
-  const keeperPlaced = sp.keeperSlot >= 0;
 
   html += `<div class="section-title">可用骰子（点击选中，再点目标区域）</div>`;
   html += `<div id="shoot-pool" style="display:flex;flex-wrap:wrap;gap:5px;margin:8px 0;padding:8px;background:rgba(0,0,0,0.3);border-radius:6px;min-height:50px;">`;
@@ -4685,11 +4711,12 @@ game.promptShootDeploy = function() {
       html += `<div class="die pw-player ${d.type === 'normal' ? 'normal-' + pcolor : d.type}${p === PLAYER_B ? ' pw-mirror' : ''}${this._shootSelectedDid === d.id ? ' selected' : ''}" data-did="${d.id}" data-owner="${p}" onclick="game._shootSelectDie('${d.id}')" style="cursor:pointer;"><img class="pw-img" src="player-a.png" alt="" draggable="false"><span class="pw-val">?</span></div>`;
     }
   });
-  html += `</div>`;
-
-  if (needKeeper && !keeperPlaced) {
-    html += `<div class="section-title">守门员（点击区域放置）</div>`;
+  // 守门员同样放在「可用骰子」区：点击选中 GK，再点目标区域放置（与普通骰子操作一致）
+  if (needKeeper) {
+    const kcolor = p === PLAYER_A ? 'a' : 'b';
+    html += `<div class="die pw-player gk-pool normal-${kcolor}${p === PLAYER_B ? ' pw-mirror' : ''}${this._shootSelectedDid === '__GK__' ? ' selected' : ''}" data-did="__GK__" data-owner="${p}" onclick="game._shootSelectDie('__GK__')" style="cursor:pointer;"><img class="pw-img" src="player-a.png" alt="" draggable="false"><span class="pw-val">GK</span></div>`;
   }
+  html += `</div>`;
 
   // 5个射门/防守区域（只显示自己的部署，对手内容保密，双方确认后统一公开）
   const isOffense = p === sp.offense;
@@ -4891,6 +4918,8 @@ game.resolveShootout = function() {
   html += `<p class="hint" style="margin:2px 0 6px;">规则：任意一个碰撞区域由进攻方获胜即进球</p>`;
   html += `<p class="win" style="font-size:18px;">${goalSuccess ? '⚽🎉 进球成功！' : '🛡️😤 防守成功！'}</p>`;
   html += `<div class="button-row" style="margin-top:15px;"><button class="green" onclick="game.finishShootout(${goalSuccess})">⏭️ 继续</button></div>`;
+  // 结果一出就先播进球音效，不等庆祝动画和结算
+  if (goalSuccess) playGoalMusicEarly();
   this.showModal(html);
 };
 
@@ -5070,6 +5099,7 @@ game._startGoldenGoal = function() {
 };
 
 game.finishGame = function(type, winner) {
+  this.finished = true;
   let html = `<h2>🏆 终局！</h2>`;
   let finalWinner;
 
@@ -5721,9 +5751,17 @@ game._shootSelectDie = function(did){
 game._shootClickSlot = function(idx){
   var p = this.shootDeployOrder[this.shootDeployIdx];
   var sp = this.shootPhase;
-  var needKeeper = p === sp.defense && !sp.keeperAssigned;
-  var keeperPlaced = sp.keeperSlot >= 0;
+  var needKeeper = p === sp.defense && sp.keeperSlot < 0;
   var did = this._shootSelectedDid;
+  // 选中的是「可用骰子」里的 GK：放到该区域当守门员
+  if (did === '__GK__'){
+    if (needKeeper){
+      sp.keeperSlot = idx;
+      this._shootSelectedDid = null;
+      this.promptShootDeploy();
+    }
+    return;
+  }
   if (did){
     var pool = p === sp.offense ? sp.offenseDicePool : sp.defenseDicePool;
     var die = pool.find(function(d){ return d.id === did; });
@@ -5733,9 +5771,6 @@ game._shootClickSlot = function(idx){
       this._shootSelectedDid = null;
       this.promptShootDeploy();
     }
-  } else if (needKeeper && !keeperPlaced){
-    sp.keeperSlot = idx;
-    this.promptShootDeploy();
   }
 };
 
@@ -5759,7 +5794,15 @@ function onlineOnWelcome(w){
   relaySide = w.side; relayConnected = true; relayWaiting = !!w.waiting;
   if (isHost()){
     game.gameMode = 'online'; game.humanPlayer = PLAYER_A; game.aiPlayer = null;
-    game.newGame(); // 开局布阵 A，渲染后广播
+    if (game.players && game.players[PLAYER_A] && game.players[PLAYER_A].dice && game.players[PLAYER_A].dice.length){
+      broadcast(); // 房主瞬断重连：本地局面还在，直接补推
+    } else if (w.snapshot && w.snapshot.players && w.snapshot.players[PLAYER_A]){
+      applySnapshot(w.snapshot); // 房主刷新/重开浏览器：从服务器存档恢复整局
+      game.gameMode = 'online'; game.humanPlayer = PLAYER_A; game.aiPlayer = null;
+      broadcast();
+    } else {
+      game.newGame(); // 首次开局布阵 A，渲染后广播
+    }
   } else if (w.snapshot){
     applySnapshot(w.snapshot);
   }
@@ -5810,105 +5853,108 @@ function startOnlineUI(){
 }
 
 // === 新手教程（高亮引导） ===
-const tutZoneSel = () => `.pitch .zone[data-zone="${game.ballZone != null ? game.ballZone : 2}"]`;
-const TUT_BASIC_STEPS = [
-  {
-    sel: '#phase-indicator',
-    when: () => !!document.querySelector('#phase-indicator.ready'),
-    title: '① 开始一局',
-    text: '点击这条橙色横条开始人机对战，教程会带你走完第一回合。',
-    action: 'click',
-    autoNext: () => document.getElementById('modal-overlay').classList.contains('active'),
-    validate: () => document.getElementById('modal-overlay').classList.contains('active'),
-    failHint: '👆 请点击橙色横条开始游戏'
-  },
-  {
-    sel: '#setup-pve-a',
-    title: '② 选择人机对战',
-    text: '点「🤖 人机对战 · 我是 🔴 玩家A」，你会对阵电脑，教程带你走完第一回合。',
-    action: 'click',
-    autoNext: () => game.state === 'formation',
-    validate: () => game.state === 'formation',
-    failHint: '👆 请点击「🤖 人机对战 · 我是 🔴 玩家A」'
-  },
-  {
-    sel: '#pool-area',
-    when: () => game.state === 'formation',
-    autoNext: () => !document.getElementById('pool-area') || !document.getElementById('pool-area').children.length,
-    avoidSel: '#formation-panel',
-    allow: ['#formation-panel'],
-    title: '③ 布阵：先选骰子',
-    text: '这里是你的 10 枚骰子：7 枚普通骰 + 红/蓝/绿特殊骰各 1 枚。点一下骰子即可选中；也可以直接点「🎲 随机分配」快速布阵。'
-  },
-  {
-    sel: '.pitch .zone[data-zone="2"]',
-    when: () => game.state === 'formation',
-    autoNext: () => !document.getElementById('pool-area') || !document.getElementById('pool-area').children.length,
-    avoidSel: '#formation-panel',
-    allow: ['#formation-panel', '.pitch .zone'],
-    title: '④ 布阵：放进区域',
-    text: '再点球场上的区域把骰子放进去，每区最多 5 枚。足球在中场，建议先在中场放 3–5 枚，保证第一回合能拼点。'
-  },
-  {
-    sel: '#confirm-formation',
-    when: () => game.state === 'formation',
-    avoidSel: '#formation-panel',
-    allow: ['#formation-panel', '.pitch .zone'],
-    title: '⑤ 确认布阵',
-    text: '10 枚骰子全部放好后，「确认布阵」才会亮起，点击它开始比赛。',
-    action: 'click',
-    autoNext: () => game.state === 'round',
-    validate: () => game.state === 'round',
-    failHint: '⬆️ 还有骰子没放完：点「🎲 随机分配」或把骰子全部放进区域，再确认'
-  },
+// === 新手教程（固定剧本实战教学） ===
+// 剧本内骰子点数全部预设：玩家必须亲手完成 重投 → 完成投掷 → 跑位 → 花 VP 追跑
+const TUT_SCRIPT_ROLLS = {
+  'A-n2': [1, 4], 'A-n3': [3, 5], 'A-n4': [5, 6], // 首投 1/3/5（单牌5）→ 重投后 4/5/6（顺子）
+  'B-n2': [2], 'B-n3': [2], 'B-n4': [6]           // AI 防守方 2/2/6（两枚炸弹）
+};
+
+// 布置剧本：固定布阵 + 固定球权 + 固定骰子队列，然后直接进入第一轮对决
+game.tutStartScenario = function() {
+  this.gameMode = 'pve';
+  this.humanPlayer = PLAYER_A;
+  this.aiPlayer = PLAYER_B;
+  this.ruleMode = 'normal';
+  this.newGame();
+  this.players[PLAYER_A].zones = [
+    ['A-red', 'A-blue', 'A-green'], ['A-n0', 'A-n1'], ['A-n2', 'A-n3', 'A-n4'], ['A-n5', 'A-n6'], []
+  ];
+  this.players[PLAYER_B].zones = [
+    [], ['B-n0', 'B-n1'], ['B-n2', 'B-n3', 'B-n4'], ['B-n5', 'B-n6'], ['B-red', 'B-blue', 'B-green']
+  ];
+  this.players[PLAYER_A].vp = 2; // 教学先给 2 VP，用来体验「花 VP 追跑」
+  this.players[PLAYER_B].vp = 1;
+  this.formingPlayer = null;
+  const fp = document.getElementById('formation-panel');
+  if (fp) { fp.style.display = 'none'; fp.innerHTML = ''; }
+  this.ballZone = 2;
+  this.ballOwner = PLAYER_A;
+  this.tutScript = { rolls: JSON.parse(JSON.stringify(TUT_SCRIPT_ROLLS)), aiPass: PLAYER_B };
+  this.addLog('🎬 教学剧本：骰子点数已预设，跟着气泡完成重投、跑位与 VP 操作', 'info');
+  this.beginRound();
+};
+
+const TUT_SCRIPT_STEPS = [
   {
     sel: '#ball-token',
-    ready: () => game.state === 'round',
-    title: '⑥ 找到对决区',
-    text: '⚽ 足球所在的区域就是本回合的对决区，进攻方先投骰子、防守方后投。'
-  },
-  {
-    sel: tutZoneSel,
-    ready: () => game.state === 'round',
-    title: '⑦ 拼点怎么比',
-    text: '先比骰子数量，再比组合类型（炸弹 ＞ 顺子 ＞ 单牌），最后比最大点数；完全相同时防守方获胜。'
+    title: '① 固定剧本开局',
+    text: '这是教学剧本：双方骰子已经摆好，点数也是固定的。足球在【中场】，你是 🔴 玩家A，这一轮由你先投。'
   },
   {
     sel: '.rp-free',
     ready: () => !!document.querySelector('.rp-free'),
-    title: '⑧ 免费重投',
-    text: '投掷会自动完成。不满意就点这里重投「未锁定」的骰子，每回合有 2 次免费；用完后可花 1 VP 继续重投。点高亮按钮试试。',
-    action: 'click'
+    title: '② 这手牌必须重投',
+    text: '你在【中场】的 3 枚骰子投出 1、3、5 → 最强只有 1 枚单牌 5 点；对手同样 3 枚，这样拼必输。点【🔄 重投未锁定】换一手。',
+    action: 'click',
+    autoNext: () => !!game.rollState && game.rollState.freeReRollsLeft === 1,
+    failHint: '👆 请点击高亮的【🔄 重投未锁定】'
   },
   {
     sel: '.rp-done',
     ready: () => !!document.querySelector('.rp-done'),
-    allow: ['.pitch .zone .die'],
-    title: '⑨ 完成投掷',
-    text: '想保留的骰子先点一下锁定（🔒），再点「✅ 完成，换人」交给对手。',
+    allow: ['.pitch .zone[data-zone="2"] .die'],
+    title: '③ 顺子了，完成投掷',
+    text: '重投后是 4、5、6 → 3 枚顺子！想保留的骰子先点它锁定 🔒（锁定后不会被重投）。满意就点【✅ 完成，换人】把投掷权交给 AI。',
     action: 'click',
-    autoNext: () => game.currentPhase !== 'dice_roll',
-    validate: () => game.currentPhase !== 'dice_roll',
-    failHint: '👆 请点击「✅ 完成，换人」继续'
+    failHint: '👆 请点击高亮的【✅ 完成，换人】'
   },
   {
-    sel: '#move-panel',
-    ready: () => !!document.querySelector('#move-panel button.green'),
+    sel: '#move-panel .fp-title',
     avoidSel: '#move-panel',
-    allow: ['#move-panel', '.pitch .zone'],
-    title: '⑩ 跑位阶段',
-    text: '双方各有 1 次免费移动，只能朝对方球门方向走一格；也可以花 1 VP 额外追跑。'
+    ready: () => game.currentPhase === 'movement',
+    title: '④ 赢在哪里：数量优先',
+    text: 'AI 掷出 2、2、6 → 2 枚炸弹。拼点顺序是「数量 → 类型 → 点数」：你的 3 枚顺子数量更多，3 > 2，所以你赢。赢得对决后球权归你，足球推进到【B前场】。'
+  },
+  {
+    sel: '.pitch .zone[data-zone="3"] .die[data-owner="A"]',
+    ready: () => game.currentPhase === 'movement',
+    allow: ['.pitch .die', '.pitch .zone'],
+    title: '⑤ 跑位：亲手推一格',
+    text: '每回合有 1 次免费跑位。点这枚高亮球员选中它，再点它右边的【B后场】区域 —— 他会向前跑一格（跑位只能朝对方球门方向）。',
+    action: 'click',
+    autoNext: () => !!(game.movementFreeUsed && game.movementFreeUsed[PLAYER_A] >= 1),
+    failHint: '👆 先点高亮球员，再点它右边相邻的区域'
+  },
+  {
+    sel: '#move-panel button.purple',
+    avoidSel: '#move-panel',
+    ready: () => !!document.querySelector('#move-panel button.purple'),
+    title: '⑥ VP 能再换一次行动',
+    text: 'VP 是战术点数（剧本先给你 2 点），可以换额外重投、额外跑位、技能升级。免费跑位用完后，点【💰 花1VP额外移动】进入付费移动模式。',
+    action: 'click',
+    autoNext: () => !!game._forceBuyMode,
+    failHint: '👆 请点击高亮的【💰 花1VP额外移动】'
+  },
+  {
+    sel: '.pitch .zone[data-zone="3"] .die[data-owner="A"]',
+    ready: () => game.currentPhase === 'movement',
+    allow: ['.pitch .die', '.pitch .zone'],
+    title: '⑦ 花 1 VP 再跑一格',
+    text: '同一套操作：点一枚球员 → 点右边相邻区域，VP 从 2 变 1。注意付费追跑只能向前，不能后退。',
+    action: 'click',
+    autoNext: () => game.players[PLAYER_A].vp <= 1,
+    failHint: '👆 点球员 → 点右边相邻区域，完成这次付费跑位'
   },
   {
     sel: '#move-panel button.green',
-    ready: () => !!document.querySelector('#move-panel button.green'),
     avoidSel: '#move-panel',
-    autoNext: () => game.currentPhase !== 'movement',
-    title: '⑪ 完成回合',
-    text: '点「✅ 完成回合」结束本回合，然后进入下一次区域对决。',
-    action: 'click'
+    ready: () => game.currentPhase === 'movement',
+    title: '🎉 教程结束',
+    text: '你已经亲手走完：重投改牌 → 完成投掷 → 拼点 → 跑位 → 花 VP 追跑。点【✅ 完成回合】把回合交给 AI，之后按正常对局（随机骰子）继续。'
   }
 ];
+
 const TUT_ADV_STEPS = [
   {
     sel: '#vp-a',
@@ -5973,7 +6019,10 @@ function startTutorial(kind) {
   closeTutIntro();
   closeTutorialMenu();
   if (tutCtx && tutCtx.timer) clearInterval(tutCtx.timer);
-  tutCtx = { steps: kind === 'advanced' ? TUT_ADV_STEPS : TUT_BASIC_STEPS, i: 0, timer: null, lastAct: 0, target: null };
+  const advanced = kind === 'advanced';
+  tutCtx = { steps: advanced ? TUT_ADV_STEPS : TUT_SCRIPT_STEPS, i: 0, timer: null, lastAct: 0, target: null };
+  // 实战教程：先摆好固定的教学剧本（骰子点数预设）；进阶教程只讲解，不改变对局
+  if (!advanced) game.tutStartScenario();
   document.getElementById('tut-layer').classList.add('active');
   document.getElementById('tut-bubble').classList.add('on');
   tutGo(0, true);
@@ -5981,6 +6030,8 @@ function startTutorial(kind) {
 function endTutorial(msg) {
   if (tutCtx && tutCtx.timer) clearInterval(tutCtx.timer);
   tutCtx = null;
+  // 退出教程：解除骰子预设队列，后续按正常随机取点
+  if (game) game.tutScript = null;
   const layer = document.getElementById('tut-layer');
   layer.classList.remove('active');
   document.getElementById('tut-spot').classList.remove('on');
@@ -6018,6 +6069,7 @@ function tutGo(index, skipWhen) {
   if (i >= tutCtx.steps.length) { endTutorial('🎉 教程完成，祝你旗开得胜！'); return; }
   tutCtx.i = i;
   const step = tutCtx.steps[i];
+  if (step.pre) { try { step.pre(); } catch (_) {} }
   document.getElementById('tut-progress').textContent = `教程 ${i + 1} / ${tutCtx.steps.length}`;
   document.getElementById('tut-title').textContent = step.title;
   document.getElementById('tut-text').textContent = step.text;
@@ -6030,10 +6082,13 @@ function tutGo(index, skipWhen) {
   document.getElementById('tut-next').style.display = '';
 
   tutPosition();
-  // 目标可能在折叠区域外，先滚动到可视区
+  // 目标可能在折叠区域外，先滚动到可视区（已经可见就不滚动，避免版图跳动）
   const el = tutFindTarget(step);
   if (el && el.scrollIntoView) {
-    try { el.scrollIntoView({ block: 'center', inline: 'nearest' }); } catch (_) {}
+    const r0 = el.getBoundingClientRect();
+    if (r0.top < 60 || r0.bottom > window.innerHeight - 60) {
+      try { el.scrollIntoView({ block: 'center', inline: 'nearest' }); } catch (_) {}
+    }
   }
   if (tutCtx.timer) clearInterval(tutCtx.timer);
   tutCtx.timer = setInterval(tutPosition, 350);
@@ -6149,6 +6204,8 @@ document.addEventListener('click', function (e) {
   const inside = e.clientX >= r.left - pad && e.clientX <= r.right + pad
     && e.clientY >= r.top - pad && e.clientY <= r.bottom + pad;
   if (!inside) return;
+  // 声明了 autoNext 的步骤：交给轮询判断操作是否真的生效（例如选中球员后还要点区域），点一下不直接过关
+  if (step.autoNext) return;
   const now = Date.now();
   if (now - tutCtx.lastAct < 500) return;
   tutCtx.lastAct = now;
@@ -6177,6 +6234,54 @@ document.addEventListener('keydown', function (e) {
   if (e.key === 'Escape' && tutCtx) endTutorial('已跳过教程');
 });
 window.addEventListener('resize', tutPosition);
+
+// === 对决结果音效（Web Audio 现场合成，不依赖音频文件）===
+let _sfxCtx = null;
+function sfxContext() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return null;
+  if (!_sfxCtx) _sfxCtx = new AC();
+  if (_sfxCtx.state === 'suspended') { try { _sfxCtx.resume(); } catch (_) {} }
+  return _sfxCtx;
+}
+// 依次播放一串音符：freqs 为频率数组，step 为相邻音符间隔，dur 为单音时长
+function sfxPlayNotes(freqs, step, dur, type, peak) {
+  const ctx = sfxContext();
+  if (!ctx) return;
+  const t0 = ctx.currentTime + 0.02;
+  freqs.forEach((f, i) => {
+    const start = t0 + i * step;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type || 'triangle';
+    osc.frequency.setValueAtTime(f, start);
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(peak || 0.2, start + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(start);
+    osc.stop(start + dur + 0.05);
+  });
+}
+// 判定“我在哪一方”：人机=人类方，联机=本地座位，同屏双人=默认看待红方 A
+function sfxMySide() {
+  if (typeof onlineMode === 'function' && onlineMode()) return localPlayer();
+  if (game.gameMode === 'pve') return game.humanPlayer;
+  return PLAYER_A;
+}
+function playDuelResultSound(winner) {
+  if (!winner) return; // 打平 / 双方皆负：没有赢家，不播升降调
+  const mine = sfxMySide();
+  const up = !!mine && winner === mine;
+  if (up) {
+    // 升调：C5 → E5 → G5 → C6
+    sfxPlayNotes([523.25, 659.25, 783.99, 1046.50], 0.085, 0.2, 'triangle', 0.22);
+  } else {
+    // 降调：E5 → C5 → G#4 → Eb4
+    sfxPlayNotes([659.25, 523.25, 415.30, 311.13], 0.095, 0.22, 'sine', 0.2);
+  }
+}
 
 // === 背景音乐 ===
 // 1：初始界面与布阵；2/3：正式比赛交替循环；44：进球庆祝。
@@ -6246,6 +6351,15 @@ function playGoalMusic() {
   rewindMusic(goalMusic);
   safePlayMusic(goalMusic);
 }
+// 进球判定结果一出现就播音效（此时比分还没加），并记下时间窗，结算时不再重复
+let goalAnnouncedUntil = 0;
+function goalAlreadyAnnounced() {
+  return Date.now() < goalAnnouncedUntil;
+}
+function playGoalMusicEarly() {
+  goalAnnouncedUntil = Date.now() + 20000;
+  playGoalMusic();
+}
 matchMusic.forEach((audio, index) => {
   audio.addEventListener('ended', () => {
     if (musicScene !== 'match' || currentMusic !== audio) return;
@@ -6260,7 +6374,7 @@ function syncMusicWithGame() {
   setMusicScene(inGame && game.state !== 'formation' ? 'match' : 'menu');
   if (!inGame) { lastGoalScore = null; return; }
   const score = [game.players[PLAYER_A].goals, game.players[PLAYER_B].goals];
-  if (lastGoalScore && (score[0] > lastGoalScore[0] || score[1] > lastGoalScore[1])) playGoalMusic();
+  if (!goalAlreadyAnnounced() && lastGoalScore && (score[0] > lastGoalScore[0] || score[1] > lastGoalScore[1])) playGoalMusic();
   lastGoalScore = score;
 }
 const musicRenderAll = game.renderAll;
@@ -6278,7 +6392,8 @@ game.openSetup = function() {
 const musicScoreGoal = game._scoreGoal;
 game._scoreGoal = function(scorer) {
   const result = musicScoreGoal.call(this, scorer);
-  playGoalMusic();
+  // 比分结算：如果结果弹窗时已经播过进球音效，这里就不再重复
+  if (!goalAlreadyAnnounced()) playGoalMusic();
   lastGoalScore = [this.players[PLAYER_A].goals, this.players[PLAYER_B].goals];
   return result;
 };

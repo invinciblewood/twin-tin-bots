@@ -38,6 +38,8 @@
       this.room = null;
       this.seat = null;
       this.side = null;
+      this.token = null;
+      this.hostState = null;
       this.capacity = 2;
       this.started = false;
       this.occupied = [];
@@ -70,39 +72,59 @@
       return !/^https?:$/.test(location.protocol);
     }
 
+    // 房间身份（房号 / 座位 / 凭证）存 localStorage：关闭标签页或浏览器后再打开也能凭房号恢复
+    _store() {
+      try { if (typeof localStorage !== 'undefined') return localStorage; } catch (_) {}
+      try { if (typeof sessionStorage !== 'undefined') return sessionStorage; } catch (_) {}
+      return null;
+    }
+    _readSaved() {
+      const store = this._store();
+      if (!store) return null;
+      try { return JSON.parse(store.getItem(this._storageKey) || 'null'); } catch (_) { return null; }
+    }
     _persist() {
+      const store = this._store();
+      if (!store) return;
       try {
-        sessionStorage.setItem(this._storageKey, JSON.stringify({
-          room: this.room, seat: this.seat, side: this.side
+        store.setItem(this._storageKey, JSON.stringify({
+          room: this.room, seat: this.seat, side: this.side, token: this.token || null
         }));
       } catch (_) {}
     }
     _clearPersist() {
-      try { sessionStorage.removeItem(this._storageKey); } catch (_) {}
+      const store = this._store();
+      if (!store) return;
+      try { store.removeItem(this._storageKey); } catch (_) {}
     }
     // 被房主移出过的房间：本端不再自动重连（刷新后也不会自己挤回去）
     _markKicked(code) {
       if (!code) return;
+      const store = this._store();
+      if (!store) return;
       try {
-        const list = JSON.parse(sessionStorage.getItem('relay:kicked') || '[]');
+        const list = JSON.parse(store.getItem('relay:kicked') || '[]');
         if (list.indexOf(String(code)) < 0) list.push(String(code));
-        sessionStorage.setItem('relay:kicked', JSON.stringify(list));
+        store.setItem('relay:kicked', JSON.stringify(list));
       } catch (_) {}
     }
     _isKicked(code) {
+      const store = this._store();
+      if (!store) return false;
       try {
-        const list = JSON.parse(sessionStorage.getItem('relay:kicked') || '[]');
+        const list = JSON.parse(store.getItem('relay:kicked') || '[]');
         return list.indexOf(String(code)) >= 0;
       } catch (_) { return false; }
     }
 
     tryRestore() {
       if (!this.autoReconnect) return false;
-      let saved = null;
-      try { saved = JSON.parse(sessionStorage.getItem(this._storageKey) || 'null'); } catch (_) {}
+      if (this._isFileMode()) return false;
+      const saved = this._readSaved();
       if (saved && saved.room) {
         this.room = saved.room;
         this.seat = saved.seat === undefined ? null : saved.seat;
+        this.token = saved.token || null;
         this.reconnect();
         return true;
       }
@@ -157,7 +179,7 @@
     create(capacity) {
       if (!this.game) { this._fire('error', '缺少游戏标识。'); return; }
       this._closeSocket(true);
-      this.room = null; this.seat = null; this.side = null; this.started = false;
+      this.room = null; this.seat = null; this.side = null; this.token = null; this.hostState = null; this.started = false;
       this._clearPersist();
       const cap = Number(capacity);
       const hasCap = Number.isFinite(cap);
@@ -174,20 +196,36 @@
       if (!/^\d{6}$/.test(code)) { this._fire('error', '请输入完整的 6 位数字房间码。'); return; }
       if (this._isKicked(code)) { this._fire('error', '你已被房主移出该房间，无法再次加入。'); return; }
       this._closeSocket(true);
+      const saved = this._readSaved();
+      const sameRoom = !!(saved && String(saved.room) === code);
       this.room = code;
-      if (seat !== undefined && seat !== null && seat !== '') this.seat = Number(seat);
+      if (seat !== undefined && seat !== null && seat !== '') {
+        this.seat = Number(seat);
+      } else if (sameRoom && saved.seat !== undefined && saved.seat !== null) {
+        this.seat = Number(saved.seat);
+      } else {
+        this.seat = null;
+      }
+      // 同房间重进/重连时带上原座位凭证，服务器据此把原座位还给自己
+      this.token = sameRoom ? (saved.token || null) : null;
       this._persist();
       this._open(() => {
         const msg = { type: 'join', room: code };
         if (this.seat !== null && this.seat !== undefined && Number.isFinite(Number(this.seat))) {
           msg.seat = Number(this.seat);
         }
+        if (this.token) msg.token = this.token;
         this._send(msg);
       });
     }
 
     reconnect() {
       if (!this.room) { this._fire('error', '没有可重连的房间。'); return; }
+      const saved = this._readSaved();
+      if (saved && String(saved.room) === String(this.room)) {
+        if (this.token === null || this.token === undefined) this.token = saved.token || null;
+        if ((this.seat === null || this.seat === undefined) && saved.seat !== undefined && saved.seat !== null) this.seat = saved.seat;
+      }
       this.join(this.room, this.seat === null ? undefined : this.seat);
     }
 
@@ -213,6 +251,11 @@
       this._send({ type: 'snapshot', state, turn, to: Number(seat) });
     }
 
+    // 房主上传完整权威存档：保存在服务器，房主重连时发回房主恢复整局
+    sendHostState(state, turn) {
+      this._send({ type: 'hostState', state, turn });
+    }
+
     requestReset() {
       this._send({ type: 'reset' });
     }
@@ -220,7 +263,7 @@
     close() {
       this._manualClose = true;
       this._closeSocket(false);
-      this.room = null; this.seat = null; this.side = null; this.started = false;
+      this.room = null; this.seat = null; this.side = null; this.token = null; this.hostState = null; this.started = false;
       this._clearPersist();
     }
 
@@ -239,6 +282,8 @@
           if (msg.room) this.room = msg.room;
           if (msg.seat !== undefined) this.seat = msg.seat;
           if (msg.side) this.side = msg.side;
+          if (msg.token !== undefined) this.token = msg.token || null;
+          if (msg.hostState !== undefined) this.hostState = msg.hostState;
           if (msg.capacity !== undefined) this.capacity = msg.capacity;
           this.started = !!msg.started;
           this.occupied = Array.isArray(msg.occupied) ? msg.occupied.slice() : this.occupied;
@@ -285,6 +330,8 @@
           this.room = msg.room || this.room;
           this.seat = null;
           this.side = null;
+          this.token = null;
+          this.hostState = null;
           this.started = false;
           this.occupied = [];
           this._fire('kicked', msg);

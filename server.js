@@ -339,6 +339,149 @@ function handleChoice(ws, msg) {
 const relayRooms = new Map();
 const RELAY_MAX_SEATS = 6;
 
+/* ============================================================
+   房间存档：与房间号绑定，房主/客人掉线后凭房码和座位凭证恢复，
+   直到对局分出胜负才清除存档。
+   ============================================================ */
+const RELAY_SAVE_FILE = process.env.RELAY_SAVE_FILE || path.join(ROOT, 'relay-saves.json');
+let relaySaveTimer = null;
+let relaySaveLoading = false;
+
+function relayNewToken() {
+  return crypto.randomBytes(16).toString('hex');
+}
+
+function relaySaveRecord(room) {
+  return {
+    code: room.code,
+    game: room.game,
+    capacity: room.capacity,
+    requiresStart: !!room.requiresStart,
+    started: !!room.started,
+    activeCount: room.activeCount || 0,
+    aiCount: room.aiCount || 0,
+    gameSeats: room.gameSeats || null,
+    snapshot: room.snapshot === undefined ? null : room.snapshot,
+    seatSnapshots: room.seatSnapshots || {},
+    hostState: room.hostState === undefined ? null : room.hostState,
+    turn: room.turn === undefined ? null : room.turn,
+    logs: Array.isArray(room.logs) ? room.logs.slice(-200) : [],
+    seatTokens: room.seatTokens || {},
+    everSeated: Array.from(room.everSeated || []),
+    updatedAt: room.updatedAt || Date.now()
+  };
+}
+
+function flushRelaySaves() {
+  if (relaySaveLoading) return;
+  const list = [];
+  for (const room of relayRooms.values()) {
+    if (room.finished) continue; // 分出胜负后存档消失
+    list.push(relaySaveRecord(room));
+  }
+  try {
+    const tmp = RELAY_SAVE_FILE + '.tmp';
+    fs.writeFileSync(tmp, JSON.stringify({ version: 1, savedAt: Date.now(), rooms: list }));
+    fs.renameSync(tmp, RELAY_SAVE_FILE);
+  } catch (error) {
+    console.error('保存房间存档失败:', error.message);
+  }
+}
+
+function scheduleSave() {
+  if (relaySaveLoading || relaySaveTimer) return;
+  relaySaveTimer = setTimeout(() => {
+    relaySaveTimer = null;
+    flushRelaySaves();
+  }, 300);
+  if (relaySaveTimer.unref) relaySaveTimer.unref();
+}
+
+function loadRelaySaves() {
+  relaySaveLoading = true;
+  let raw;
+  try {
+    raw = fs.readFileSync(RELAY_SAVE_FILE, 'utf8');
+  } catch (_) {
+    relaySaveLoading = false;
+    return;
+  }
+  let data = null;
+  try { data = JSON.parse(raw); } catch (_) {}
+  const list = data && Array.isArray(data.rooms) ? data.rooms : [];
+  for (const rec of list) {
+    if (!rec || !/^\d{6}$/.test(String(rec.code))) continue;
+    if (relayRooms.has(rec.code)) continue;
+    let capacity = Number(rec.capacity);
+    if (!Number.isInteger(capacity)) capacity = 2;
+    capacity = Math.max(2, Math.min(RELAY_MAX_SEATS, capacity));
+    const seatTokens = {};
+    if (rec.seatTokens && typeof rec.seatTokens === 'object') {
+      for (const key of Object.keys(rec.seatTokens)) {
+        if (rec.seatTokens[key]) seatTokens[key] = String(rec.seatTokens[key]);
+      }
+    }
+    relayRooms.set(rec.code, {
+      code: rec.code,
+      game: rec.game || '',
+      capacity,
+      requiresStart: !!rec.requiresStart,
+      seats: new Array(capacity).fill(null),
+      seatTokens,
+      everSeated: new Set(Array.isArray(rec.everSeated) ? rec.everSeated : []),
+      started: !!rec.started,
+      activeCount: rec.activeCount || 0,
+      aiCount: rec.aiCount || 0,
+      gameSeats: rec.gameSeats || null,
+      snapshot: rec.snapshot === undefined ? null : rec.snapshot,
+      seatSnapshots: rec.seatSnapshots && typeof rec.seatSnapshots === 'object' ? rec.seatSnapshots : {},
+      hostState: rec.hostState === undefined ? null : rec.hostState,
+      turn: rec.turn === undefined ? null : rec.turn,
+      logs: Array.isArray(rec.logs) ? rec.logs.slice(-200) : [],
+      finished: false,
+      updatedAt: rec.updatedAt || Date.now()
+    });
+  }
+  relaySaveLoading = false;
+  if (relayRooms.size) console.log(`已从存档恢复 ${relayRooms.size} 个联机房间。`);
+}
+
+function relayTokenSeat(room, token) {
+  if (!token || typeof token !== 'string' || !room.seatTokens) return -1;
+  for (const key of Object.keys(room.seatTokens)) {
+    if (room.seatTokens[key] === token) return Number(key);
+  }
+  return -1;
+}
+
+function relayStateFinished(state) {
+  if (!state || typeof state !== 'object') return false;
+  if (state.winner !== undefined && state.winner !== null && state.winner !== false &&
+      state.winner !== '' && state.winner !== -1) return true;
+  if (state.over === true) return true;
+  if (state.gameover === true) return true;
+  if (state.gameover && typeof state.gameover === 'object') return true;
+  if (state.finished === true) return true;
+  if (state.phase === 'gameover' || state.phase === 'over') return true;
+  return false;
+}
+
+function relayNoteFinished(room, state) {
+  const over = relayStateFinished(state);
+  if (over && !room.finished) {
+    room.finished = true;
+    room.finishedAt = Date.now();
+    relayBroadcastLog(room, '对局已分出胜负，本房间存档已清除。', 'l-good');
+    flushRelaySaves();
+  } else if (!over && room.finished) {
+    // 再来一局：重新开始存档
+    room.finished = false;
+    room.finishedAt = null;
+    scheduleSave();
+  }
+  room.updatedAt = Date.now();
+}
+
 function makeRelayCode() {
   let code;
   do { code = String(crypto.randomInt(0, 1000000)).padStart(6, '0'); }
@@ -408,13 +551,17 @@ function relayWelcome(room, ws, seat) {
     game: room.game,
     seat,
     side: relaySideForSeat(seat),
+    token: (room.seatTokens && room.seatTokens[seat]) || null,
     capacity: room.capacity,
     started: room.started,
     activeCount: room.activeCount,
     aiCount: room.aiCount,
     occupied: relayOccupied(room),
+    gameSeats: room.gameSeats || null,
     gameSeat: relayGameSeat(room, ws),
     snapshot: (room.seatSnapshots && room.seatSnapshots[seat] !== undefined) ? room.seatSnapshots[seat] : room.snapshot,
+    hostState: (seat === 0 && room.hostState !== undefined) ? room.hostState : null,
+    finished: !!room.finished,
     turn: room.turn,
     waiting: relayIsWaiting(room),
     logs: room.logs
@@ -453,6 +600,7 @@ function relayCreate(ws, msg) {
     capacity,
     requiresStart,
     seats: new Array(capacity).fill(null),
+    seatTokens: {},
     everSeated: new Set(),
     started: false,
     activeCount: 0,
@@ -460,52 +608,83 @@ function relayCreate(ws, msg) {
     gameSeats: null,
     snapshot: null,
     seatSnapshots: {},
+    hostState: null,
     turn: null,
-    logs: []
+    logs: [],
+    finished: false,
+    updatedAt: Date.now()
   };
   relayRooms.set(room.code, room);
   room.seats[0] = ws;
+  room.seatTokens[0] = relayNewToken();
   room.everSeated.add(0);
   ws.relay = room;
   ws.seatIndex = 0;
   send(ws, relayWelcome(room, ws, 0));
   relayBroadcastLog(room, `房间 ${room.code} 已创建（最多 ${capacity} 人），等待其他玩家加入。`);
+  scheduleSave();
 }
 
 function relayJoin(ws, room, msg) {
   if (ws.room || ws.relay) return sendError(ws, '你已在一个房间中。');
-  let seat = -1;
+  let requestedSeat = -1;
   if (msg.seat !== undefined && msg.seat !== null && msg.seat !== '') {
-    seat = Number(msg.seat);
-    if (!Number.isInteger(seat)) return sendError(ws, '座位无效。');
+    requestedSeat = Number(msg.seat);
+    if (!Number.isInteger(requestedSeat)) return sendError(ws, '座位无效。');
   } else if (msg.side !== undefined && msg.side !== null && msg.side !== '') {
-    seat = relaySeatFromSide(msg.side);
-    if (seat < 0) return sendError(ws, '玩家方无效。');
+    requestedSeat = relaySeatFromSide(msg.side);
+    if (requestedSeat < 0) return sendError(ws, '玩家方无效。');
   }
-  if (seat >= 0) {
+  const tokenSeat = relayTokenSeat(room, msg.token);
+  let seat = -1;
+  let byToken = false;
+  if (tokenSeat >= 0) {
+    // 原座位凭证：无论座位是否已被掉线残留的连接占着，都归还给本人
+    seat = tokenSeat;
+    byToken = true;
     if (seat >= room.capacity) return sendError(ws, '座位无效。');
-    if (room.seats[seat]) {
-      // 同座位重连：旧连接（刷新或掉线残留）让位给新连接
-      const stale = room.seats[seat];
-      room.seats[seat] = null;
-      try {
-        stale.relay = null;
-        stale.seatIndex = null;
-        if (stale.readyState === 1) stale.close(4000, 'seat-taken');
-        else if (typeof stale.terminate === 'function') stale.terminate();
-      } catch (_) {}
-      relayBroadcastLog(room, `${relaySeatLabel(seat)}重新连接，已接管座位。`, 'l-good');
+    if (room.started && !(room.gameSeats && room.gameSeats[seat] !== undefined)) {
+      return sendError(ws, '对局已经开始，该座位不是本局玩家。');
     }
+  } else if (requestedSeat >= 0) {
+    seat = requestedSeat;
+    if (seat >= room.capacity) return sendError(ws, '座位无效。');
     const activeSeat = room.started && room.gameSeats && room.gameSeats[seat] !== undefined;
     if (room.started && !activeSeat) {
       return sendError(ws, '对局已经开始，只有本局玩家可以凭房码重连。');
     }
+  } else if (room.started) {
+    // 没带凭证（换了设备/清了缓存）：只允许接管当前离线的本局座位，
+    // 优先非房主座位，避免客人先回来时误占房主位。
+    const offline = [];
+    for (let i = 0; i < room.capacity; i++) {
+      if (!room.seats[i] && room.gameSeats && room.gameSeats[i] !== undefined) offline.push(i);
+    }
+    if (!offline.length) {
+      return sendError(ws, '对局已经开始，请用原来的浏览器/设备打开以恢复座位。');
+    }
+    offline.sort((a, b) => (a === 0 ? 1 : 0) - (b === 0 ? 1 : 0) || a - b);
+    seat = offline[0];
   } else {
-    if (room.started) return sendError(ws, '对局已经开始，只有原玩家可以凭房码重连。');
     const free = [];
     for (let i = 0; i < room.capacity; i++) if (!room.seats[i]) free.push(i);
     if (!free.length) return sendError(ws, '房间已满员。');
     seat = free[0];
+  }
+  if (room.seats[seat]) {
+    // 同座位重连：旧连接（刷新或掉线残留）让位给新连接
+    const stale = room.seats[seat];
+    room.seats[seat] = null;
+    try {
+      stale.relay = null;
+      stale.seatIndex = null;
+      if (stale.readyState === 1) stale.close(4000, 'seat-taken');
+      else if (typeof stale.terminate === 'function') stale.terminate();
+    } catch (_) {}
+    relayBroadcastLog(room, `${relaySeatLabel(seat)}重新连接，已接管座位。`, 'l-good');
+  }
+  if (!(byToken && room.seatTokens[seat])) {
+    room.seatTokens[seat] = relayNewToken();
   }
   room.everSeated.add(seat);
   room.seats[seat] = ws;
@@ -514,6 +693,7 @@ function relayJoin(ws, room, msg) {
   send(ws, relayWelcome(room, ws, seat));
   relayBroadcastLog(room, `${relaySeatLabel(seat)}已连接。`, 'l-good');
   relayPeerChanged(room, seat, true);
+  scheduleSave();
 }
 
 function relayStart(ws, room, msg) {
@@ -562,6 +742,7 @@ function relayStart(ws, room, msg) {
   }
   relayBroadcastLog(room, `对局开始：${room.activeCount} 名玩家${aiCount ? `、${aiCount} 个 AI` : ''}。`, 'l-good');
   relayPeerChanged(room, null, true);
+  scheduleSave();
 }
 
 function relayKick(ws, room, msg) {
@@ -583,8 +764,10 @@ function relayKick(ws, room, msg) {
     } catch (_) {}
   }
   // 座位彻底释放：即使是开局后的座位，也允许其他人凭房码坐进来
+  delete room.seatTokens[seat];
   relayBroadcastLog(room, `${relaySeatLabel(seat)}被房主移出了房间，该座位已空出。`, 'l-warn');
   relayPeerChanged(room, seat, false);
+  scheduleSave();
 }
 
 function relaySnapshot(ws, room, msg) {
@@ -600,19 +783,35 @@ function relaySnapshot(ws, room, msg) {
     state: msg.state !== undefined ? msg.state : room.snapshot,
     turn: msg.turn !== undefined ? msg.turn : room.turn
   };
+  if (msg.state !== undefined && !targeted) relayNoteFinished(room, msg.state);
   if (targeted) {
     const seatNum = Number(msg.to);
     if (msg.state !== undefined) {
       if (!room.seatSnapshots) room.seatSnapshots = {};
       room.seatSnapshots[seatNum] = msg.state;
+      relayNoteFinished(room, msg.state);
     }
+    room.updatedAt = Date.now();
+    if (!room.finished) scheduleSave();
     const client = room.seats[seatNum];
     if (client && client !== ws) send(client, payload);
     return;
   }
+  room.updatedAt = Date.now();
+  if (!room.finished) scheduleSave();
   for (const client of room.seats) {
     if (client && client !== ws) send(client, payload);
   }
+}
+
+// 房主上传完整权威存档（含双方手牌等私有信息），只保存在服务器；
+// 房主重连时原样发回给房主，其他座位只能拿到各自受限快照。
+function relayHostState(ws, room, msg) {
+  if (room.seats[0] !== ws) return sendError(ws, '只有房主能同步存档。');
+  if (msg.state !== undefined) room.hostState = msg.state;
+  if (msg.turn !== undefined) room.turn = msg.turn;
+  relayNoteFinished(room, msg.state);
+  if (!room.finished) scheduleSave();
 }
 
 function relayAction(ws, room, msg) {
@@ -643,11 +842,15 @@ function relayReset(ws, room) {
   send(host, { type: 'reset', from: relaySideForSeat(seat), seat });
 }
 
-const RELAY_EMPTY_TTL = 15 * 60 * 1000;
+const RELAY_EMPTY_TTL = 2 * 60 * 60 * 1000;
 function relayScheduleSweep(code) {
   setTimeout(() => {
     const room = relayRooms.get(code);
-    if (room && !relayOccupied(room).length) relayRooms.delete(code);
+    // 未开局的空房间保留 2 小时后清理；已开局未分胜负的房间存档一直保留
+    if (room && !room.started && !relayOccupied(room).length) {
+      relayRooms.delete(code);
+      flushRelaySaves();
+    }
   }, RELAY_EMPTY_TTL).unref?.();
 }
 
@@ -660,7 +863,16 @@ function relayLeave(ws) {
   ws.relay = null;
   relayBroadcastLog(room, `${relaySeatLabel(seat)}已断开，可用房码重连。`, 'l-warn');
   relayPeerChanged(room, seat, false);
-  if (!relayOccupied(room).length) relayScheduleSweep(room.code);
+  if (!relayOccupied(room).length) {
+    if (room.finished) {
+      // 已分出胜负，最后一人离开后房间与存档一起消失
+      relayRooms.delete(room.code);
+      flushRelaySaves();
+      return;
+    }
+    if (!room.started) relayScheduleSweep(room.code);
+  }
+  scheduleSave();
 }
 
 wss.on('connection', ws => {
@@ -708,6 +920,9 @@ wss.on('connection', ws => {
     } else if (msg.type === 'snapshot') {
       if (ws.relay) relaySnapshot(ws, ws.relay, msg);
       else sendError(ws, '无效消息。');
+    } else if (msg.type === 'hostState') {
+      if (ws.relay) relayHostState(ws, ws.relay, msg);
+      else sendError(ws, '无效消息。');
     } else if (msg.type === 'action') {
       if (ws.relay) relayAction(ws, ws.relay, msg);
       else handleAction(ws, msg);
@@ -738,6 +953,8 @@ const relayHeartbeat = setInterval(() => {
   });
 }, 20000);
 if (relayHeartbeat.unref) relayHeartbeat.unref();
+
+loadRelaySaves();
 
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`Twin Tin Bots server listening on ${PORT}`);

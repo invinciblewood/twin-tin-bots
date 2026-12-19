@@ -152,7 +152,7 @@ svg#board{width:100%;height:auto;max-height:min(54vh,560px);display:block;touch-
       <span class="chip" id="chipTurn">准备中</span>
       <span class="chip" id="chipPhase">—</span>
       <span class="chip" id="chipNet" style="display:none"></span>
-      <span class="chip" id="chipVer" style="color:#8a7c66">v12-18f</span>
+      <span class="chip" id="chipVer" style="color:#8a7c66">v12-19a</span>
     </div>
     <div class="tools">
       <button id="btnOnline">联机</button>
@@ -1841,15 +1841,19 @@ function ensureClient(){
     NET.started = !!msg.started;
     NET.isHost = msg.seat === 0;
     const snap = msg.snapshot || null;
+    const hostSnap = msg.hostState || null;
     if (NET.started){
       $('#onlineModal').classList.remove('on');
       if (NET.isHost){
         ONLINE = true; MY = 'A'; OPP = 'B';
-        if (snap && snap.view === 'A'){
-          S = JSON.parse(JSON.stringify(snap));
+        // 优先用服务器保存的完整权威存档恢复整局（刷新/掉线/重开浏览器后都能接着打）
+        const saved = (hostSnap && hostSnap.players && hostSnap.hexes) ? hostSnap
+          : (snap && snap.view === 'A' ? snap : null);
+        if (saved){
+          S = JSON.parse(JSON.stringify(saved));
           delete S.view;
           resetSel(); refresh(); netBroadcast();
-          if (S.winner) showWin();
+          if (S.winner) showWin(); else $('#modal').classList.remove('on');
         } else {
           startNew();
         }
@@ -1937,6 +1941,7 @@ function netBroadcast(){
   netClient.sendSnapshotTo(snapshotFor('A'), 0, null);
   netClient.sendSnapshotTo(snapshotFor('B'), 1, null);
   netClient.sendSnapshot(snapshotFor(null), null);
+  netClient.sendHostState(S, null);   // 完整权威存档（双方手牌），供房主掉线重连恢复
 }
 function snapshotFor(viewer){
   const snap = JSON.parse(JSON.stringify(S));

@@ -2744,7 +2744,13 @@ function onlineOnWelcome(w){
     relayCfg={total:Math.min(5,(w.activeCount||1)+(w.aiCount||0)), aiCount:Math.min(w.aiCount||0,Math.max(0,5-(w.activeCount||1)))};
     if(isHost()){
       if(!G || !G.players || G.players.length!==relayCfg.total){
-        startGame(relayCfg.total, relayCfg.aiCount);
+        if(w.snapshot && w.snapshot.players){
+          applySnapshot({state:w.snapshot});
+          if(G && G.players && G.players[G.cur] && G.players[G.cur].ai) scheduleAI();
+          relay.sendSnapshot(clone(G), relayTurnOf());
+        } else {
+          startGame(relayCfg.total, relayCfg.aiCount);
+        }
       } else {
         relay.sendSnapshot(clone(G), relayTurnOf());
       }

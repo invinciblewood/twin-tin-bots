@@ -1456,8 +1456,13 @@ function onlineOnWelcome(w){
  if(relayStarted){
   onlineCfg={total:(w.activeCount||1)+(w.aiCount||0), hc:(w.activeCount||1), win:onlineWin};
   if(isHost()){
-   if(!players.length) setup({online:true,total:onlineCfg.total,human:onlineCfg.hc,win:onlineWin});
-   else broadcast();
+   if(players.length){ broadcast(); }
+   else if(w.snapshot && w.snapshot.players){
+    applySnapshot(w.snapshot);
+    onlineCfg.win = WIN_SCORE;
+    broadcast();
+   }
+   else setup({online:true,total:onlineCfg.total,human:onlineCfg.hc,win:onlineWin});
   }else if(w.snapshot){
    applySnapshot(w.snapshot);
   }
@@ -1523,6 +1528,7 @@ function startOnlineUI(mode){
  $('startOverlay').classList.add('hidden');
  relayUI.show();
  if(mode==='create') relay.create();
+ else relay.tryRestore();
 }
 
 /* ===== 开始遮罩 / 设置弹窗接线 ===== */

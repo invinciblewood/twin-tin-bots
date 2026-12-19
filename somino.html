@@ -2197,12 +2197,33 @@ kbd { padding: 1px 5px; border-width: 1px 1px 2px; border-style: solid; border-c
   function netBroadcast() {
     if (!NET.active || !NET.isHost || !netClient || !state.board) return;
     netClient.sendSnapshot(serializeForSeat(null), null);
+    const full = serializeFullState();
+    if (full && netClient.sendHostState) netClient.sendHostState(full, null);
     const map = NET.gameSeats || {};
     Object.keys(map).forEach(seatKey => {
       const seat = Number(seatKey);
       const gameSeat = map[seatKey];
       if (netClient.sendSnapshotTo) netClient.sendSnapshotTo(serializeForSeat(gameSeat), seat, null);
     });
+  }
+  function serializeFullState() {
+    const board = state.board;
+    if (!board) return null;
+    return {
+      hostFull: true,
+      cardDifficulty: state.cardDifficulty,
+      aiDifficulty: state.aiDifficulty,
+      phase: state.phase,
+      cells: [...board.grid.entries()].map(([k, v]) => [k, v.cardId, v.value, v.layer]),
+      history: board.history.map(r => [r.cardId, r.value, r.r1, r.c1, r.r2, r.c2, r.orientation, r.layer, r.ownerId]),
+      players: state.players.map(p => ({
+        id: p.id, name: p.name, kind: p.kind, finished: p.finished, rank: p.rank,
+        handCount: p.hand ? p.hand.length : (p.handCount || 0),
+        hand: p.hand ? p.hand.map(c => [c.id, c.value]) : []
+      })),
+      finishOrder: state.finishOrder,
+      gameover: state.gameoverInfo
+    };
   }
   function serializeForSeat(gameSeat) {
     const board = state.board;
@@ -2233,7 +2254,7 @@ kbd { padding: 1px 5px; border-width: 1px 1px 2px; border-style: solid; border-c
     state.cardDifficulty = s.cardDifficulty || state.cardDifficulty;
     state.aiDifficulty = s.aiDifficulty || state.aiDifficulty;
     state.players = (s.players || []).map(p => ({
-      id: p.id, name: p.hand ? '你' : p.name, kind: p.kind, finished: p.finished, rank: p.rank,
+      id: p.id, name: (s.hostFull ? p.name : (p.hand ? '你' : p.name)), kind: p.kind, finished: p.finished, rank: p.rank,
       hand: (p.hand || []).map(c => ({ id:c[0], value:c[1] })),
       handCount: p.handCount
     }));
@@ -2287,7 +2308,19 @@ kbd { padding: 1px 5px; border-width: 1px 1px 2px; border-style: solid; border-c
       NET.gameSeats = msg.gameSeats || null;
       updateOnlineUI();
       toast(`已进入房间 ${msg.room}`);
-      if (msg.snapshot) applyNetSnapshot({ state: msg.snapshot });
+      // 房主优先用完整权威存档恢复；客人用发给自己的座位快照恢复
+      const snapState = (NET.isHost && msg.hostState) ? msg.hostState : msg.snapshot;
+      if (snapState && snapState.cells) {
+        applyNetSnapshot({ state: snapState });
+        if (NET.started) {
+          els.online.classList.add('hidden');
+          els.setup.classList.add('hidden');
+          if (NET.isHost) {
+            if (state.phase === 'countdown') startCountdown();
+            else if (state.phase === 'playing') { startAI(); checkDeadlock(); }
+          }
+        }
+      }
     };
     netClient.onPeer = msg => {
       NET.occupied = Array.isArray(msg.occupied) ? msg.occupied.slice() : NET.occupied;
@@ -2455,6 +2488,7 @@ kbd { padding: 1px 5px; border-width: 1px 1px 2px; border-style: solid; border-c
 
   updateOnlineUI();
   updateModeBadge();
+  try { ensureClient().tryRestore(); } catch (e) {}
 })();
 </script>
 
