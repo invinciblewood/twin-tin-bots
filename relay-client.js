@@ -49,6 +49,9 @@
       this._manualClose = false;
       this._openQueue = [];
       this._storageKey = STORAGE_PREFIX + (this.game || 'default');
+      this._myTabId = null;
+      this._leaseTimer = null;
+      this._onPageHide = null;
       // 事件钩子（由使用方赋值）
       this.onWelcome = null;
       this.onStarted = null;
@@ -72,35 +75,114 @@
       return !/^https?:$/.test(location.protocol);
     }
 
-    // 房间身份（房号 / 座位 / 凭证）存 localStorage：关闭标签页或浏览器后再打开也能凭房号恢复
-    _store() {
-      try { if (typeof localStorage !== 'undefined') return localStorage; } catch (_) {}
-      try { if (typeof sessionStorage !== 'undefined') return sessionStorage; } catch (_) {}
-      return null;
+    /* ---------- 房间身份（分标签页保存，避免同一浏览器多开标签页互相抢座位） ----------
+     * sessionStorage：当前标签页自己的身份（刷新后仍在）。
+     * localStorage：最近一次身份的备份，供关闭标签页后再打开时恢复；
+     *   若备份所属标签页仍开着（心跳存活），新标签页不会冒用，而是作为新玩家加入。
+     */
+    _ls() { try { return typeof localStorage !== 'undefined' ? localStorage : null; } catch (_) { return null; } }
+    _ss() { try { return typeof sessionStorage !== 'undefined' ? sessionStorage : null; } catch (_) { return null; } }
+    _tabId() {
+      if (this._myTabId) return this._myTabId;
+      const ss = this._ss();
+      let id = '';
+      try { id = ss ? (ss.getItem('relay:tabid') || '') : ''; } catch (_) {}
+      if (!id) {
+        id = 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+        try { if (ss) ss.setItem('relay:tabid', id); } catch (_) {}
+      }
+      this._myTabId = id;
+      return id;
+    }
+    _leaseKey(tabId) { return 'relay:alive:' + (this.game || 'default') + ':' + tabId; }
+    _writeLease() {
+      const ls = this._ls();
+      if (!ls) return;
+      try { ls.setItem(this._leaseKey(this._tabId()), JSON.stringify({ ts: Date.now() })); } catch (_) {}
+    }
+    _removeLease() {
+      const ls = this._ls();
+      if (!ls) return;
+      try { ls.removeItem(this._leaseKey(this._tabId())); } catch (_) {}
+    }
+    _startLease() {
+      if (this._leaseTimer) return;
+      this._writeLease();
+      this._leaseTimer = setInterval(() => { this._writeLease(); }, 2500);
+      this._onPageHide = () => { this._removeLease(); };
+      try { window.addEventListener('pagehide', this._onPageHide); } catch (_) {}
+    }
+    _stopLease() {
+      if (this._leaseTimer) { clearInterval(this._leaseTimer); this._leaseTimer = null; }
+      if (this._onPageHide) {
+        try { window.removeEventListener('pagehide', this._onPageHide); } catch (_) {}
+        this._onPageHide = null;
+      }
+      this._removeLease();
+    }
+    _backupAlive(backup) {
+      if (!backup || !backup.owner) return false;
+      const ls = this._ls();
+      if (!ls) return false;
+      try {
+        const lease = JSON.parse(ls.getItem(this._leaseKey(backup.owner)) || 'null');
+        return !!(lease && Date.now() - Number(lease.ts || 0) < 8000);
+      } catch (_) { return false; }
     }
     _readSaved() {
-      const store = this._store();
-      if (!store) return null;
-      try { return JSON.parse(store.getItem(this._storageKey) || 'null'); } catch (_) { return null; }
+      const ss = this._ss();
+      let own = null;
+      try { own = JSON.parse((ss && ss.getItem(this._storageKey)) || 'null'); } catch (_) {}
+      if (own && own.room) return own;
+      const ls = this._ls();
+      let backup = null;
+      try { backup = JSON.parse((ls && ls.getItem(this._storageKey)) || 'null'); } catch (_) {}
+      if (!backup || !backup.room) return null;
+      if (this._backupAlive(backup)) return null; // 备份属于同浏览器中另一个还开着的标签页
+      // 原标签页已关闭：接管备份身份（房主/客人都能凭原凭证回到原座位）
+      const adopted = {
+        room: backup.room, seat: backup.seat, side: backup.side, token: backup.token || null,
+        owner: this._tabId(), updatedAt: Date.now()
+      };
+      try { if (ss) ss.setItem(this._storageKey, JSON.stringify(adopted)); } catch (_) {}
+      try { if (ls) ls.setItem(this._storageKey, JSON.stringify(adopted)); } catch (_) {}
+      this._startLease();
+      return adopted;
     }
     _persist() {
-      const store = this._store();
-      if (!store) return;
-      try {
-        store.setItem(this._storageKey, JSON.stringify({
-          room: this.room, seat: this.seat, side: this.side, token: this.token || null
-        }));
-      } catch (_) {}
+      const identity = { room: this.room, seat: this.seat, side: this.side, token: this.token || null };
+      const ss = this._ss();
+      try { if (ss) ss.setItem(this._storageKey, JSON.stringify(identity)); } catch (_) {}
+      const ls = this._ls();
+      if (ls) {
+        let backup = null;
+        try { backup = JSON.parse(ls.getItem(this._storageKey) || 'null'); } catch (_) {}
+        const ownedByOther = !!(backup && backup.room && backup.owner &&
+          backup.owner !== this._tabId() && this._backupAlive(backup));
+        if (!ownedByOther) {
+          try {
+            ls.setItem(this._storageKey, JSON.stringify({ ...identity, owner: this._tabId(), updatedAt: Date.now() }));
+          } catch (_) {}
+        }
+      }
+      this._startLease();
     }
     _clearPersist() {
-      const store = this._store();
-      if (!store) return;
-      try { store.removeItem(this._storageKey); } catch (_) {}
+      const ss = this._ss();
+      try { if (ss) ss.removeItem(this._storageKey); } catch (_) {}
+      const ls = this._ls();
+      if (ls) {
+        try {
+          const backup = JSON.parse(ls.getItem(this._storageKey) || 'null');
+          if (backup && backup.owner === this._tabId()) ls.removeItem(this._storageKey);
+        } catch (_) {}
+      }
+      this._stopLease();
     }
     // 被房主移出过的房间：本端不再自动重连（刷新后也不会自己挤回去）
     _markKicked(code) {
       if (!code) return;
-      const store = this._store();
+      const store = this._ls() || this._ss();
       if (!store) return;
       try {
         const list = JSON.parse(store.getItem('relay:kicked') || '[]');
@@ -109,7 +191,7 @@
       } catch (_) {}
     }
     _isKicked(code) {
-      const store = this._store();
+      const store = this._ls() || this._ss();
       if (!store) return false;
       try {
         const list = JSON.parse(store.getItem('relay:kicked') || '[]');

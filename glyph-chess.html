@@ -4362,8 +4362,16 @@ function onlineOnWelcome(w){
   relayConnected = true;
   relayWaiting = !!w.waiting;
   if (isHost()){
-    if (!state || state.mode !== 'online'){ newGame('online'); }   // 首次建房
-    else { relay.sendSnapshot(netSnapshot(), relayTurnOf()); }     // 房主重连
+    if (state && state.mode === 'online'){
+      relay.sendSnapshot(netSnapshot(), relayTurnOf());            // 房主瞬断重连：局面还在，直接补推
+    } else if (w.snapshot && w.snapshot.mode === 'online'){
+      state = clone(w.snapshot);                                   // 房主刷新后：从服务器快照恢复局面
+      state.mode = 'online';
+      render();
+      relay.sendSnapshot(netSnapshot(), relayTurnOf());
+    } else {
+      newGame('online');                                           // 首次建房
+    }
   } else if (w.snapshot){
     state = clone(w.snapshot);
     state.mode = 'online';
@@ -4388,6 +4396,11 @@ function startOnlineUI(){
   relayUI.show();
   relayUI.onError = function(m){ toast(m); };
   relayUI.onClose = onlineOnClose;
+  relayUI.onKicked = function(){
+    toast('你已被房主移出房间。');
+    leaveOnline();
+    startSingle();
+  };
   relay.tryRestore();
 }
 
