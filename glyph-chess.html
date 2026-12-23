@@ -1730,7 +1730,7 @@ main { flex: 1 1 0%; display: grid; grid-template-columns: minmax(0px, 1fr) 338p
      <li><b>召唤师：</b>「召唤」付 1 召唤币，在相邻空位召唤最多 3 只召唤兽；「指挥」付 X 枚召唤符文（骰或币皆可），让 X 只己方召唤兽朝同一方向各移动 1 步。召唤师一旦移动／换位／离场，召唤兽全部消失。</li>
       <li><b>幻术师：</b>「瞬移」付 1 幻术骰，与己方任意棋子换位（可把权杖直接送进中央）；「镜像」付 1 幻术币，在相邻空位召唤 1 个镜像。幻术师无法被复活，离场即永久移除。</li>
       <li><b>元素师：</b>被动「湮灭」其击杀的棋子被焚毁、永久移除；「冲击」付 1 元素币 + X 元素骰，连续移动 X 次，每次 1 步且可转向，沿途可焚毁敌人。</li>
-      <li><b>死灵师：</b>被动「不死」被击杀／焚毁时，支付 1 死灵币瞬移到攻击者本次移动的起点；「复活」付 1 死灵币，在相邻空位复活 1 枚被击杀的己方法师（幻术师除外）。</li>
+      <li><b>死灵师：</b>被动「不死」被击杀／焚毁时，<b>可选择是否发动</b>：支付 1 死灵币瞬移到攻击者本次移动的起点（不发动或无法支付则阵亡）；「复活」付 1 死灵币，在相邻空位复活 1 枚被击杀的己方法师（幻术师除外）。</li>
       <li><b>预言师：</b>被动「禁锢」见上；「预知」付 1 预言币，查看一名玩家的全部符文币并取走 1 枚。</li>
       <li><b>召唤兽：</b>不能自行移动，只受召唤师指挥；被击杀后回到待召唤区。</li>
     </ul>
@@ -1772,6 +1772,17 @@ main { flex: 1 1 0%; display: grid; grid-template-columns: minmax(0px, 1fr) 338p
   </div>
 </div>
 
+<div class="overlay" id="necroOverlay">
+  <div class="card" style="width:min(460px,92vw)">
+    <h2 style="font-size:20px">死灵师 · 不死</h2>
+    <p id="necroMsg" style="color:#c9c1dc">你的死灵师即将被击杀。是否支付 1 枚死灵币发动「不死」，瞬移到攻击者的起点？</p>
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:14px">
+      <button class="btn" id="necroNo" type="button">不发动（阵亡）</button>
+      <button class="btn on" id="necroYes" type="button">发动「不死」</button>
+    </div>
+  </div>
+</div>
+
 <script src="relay-client.js"></script>
 <script>
 (function(){
@@ -1799,7 +1810,7 @@ var PIECE_DESC = {
   summon:'<i>召唤：</i>付 1 召唤币，在相邻空位召唤最多 3 只召唤兽。<br><i>指挥：</i>付 X 枚召唤符文（骰或币皆可），让 X 只己方召唤兽朝同一方向各移动 1 步。<br>一旦<b>移动/换位/离场</b>，所有召唤兽立刻消散。',
   illusion:'<i>瞬移：</i>付 1 幻术骰，与己方任意棋子<b>换位</b>（可把权杖直接送进中央）。<br><i>镜像：</i>付 1 幻术币，在相邻空位召唤 1 个镜像（每方限 1 次）。<br><b>离场即焚毁</b>，无法被复活。',
   elemental:'<i>被动「湮灭」：</i>其击杀的棋子被<b>焚毁、永久移除</b>。<br><i>主动「冲击」：</i>付 1 元素币 + X 元素骰，连续移动 X 次、每次 1 步可转向，<b>沿途焚毁</b>敌人。',
-  necro:'<i>被动「不死」：</i>被击杀时，付 1 死灵币<b>瞬移到攻击者起点</b>（死灵币不足才阵亡）。<br><i>主动「复活」：</i>付 1 死灵币，在相邻空位复活 1 枚阵亡己方法师（幻术师除外）。',
+  necro:'<i>被动「不死」：</i>被击杀时，<b>可选择是否发动</b>：付 1 死灵币瞬移到攻击者起点（不发动或死灵币不足则阵亡）。<br><i>主动「复活」：</i>付 1 死灵币，在相邻空位复活 1 枚阵亡己方法师（幻术师除外）。',
   diviner:'<i>被动「禁锢」：</i>敌方棋子若处于其<b>三条直线视线</b>内，<b>不能使用符文币</b>（仍可用公共骰移动）。<br><i>主动「预知」：</i>付 1 预言币，查看对手全部符文币并取走 1 枚。',
   beast:'无自主行动。只能被召唤师「指挥」；被击杀后回到待召唤区；召唤师离场时全部消散。'
 };
@@ -1914,7 +1925,8 @@ function newGame(mode){
     log: [],
     history: [], // 悔棋快照，每次执行行动前 push
     scepterMoveRef: null, // 权杖移动选中的符文 id（d* 或 c*）
-    discardPend: null // 正在等待"弃币选择"的玩家（0/1），非 null 时弹窗且暂停换手
+    discardPend: null, // 正在等待"弃币选择"的玩家（0/1），非 null 时弹窗且暂停换手
+    necroPend: null // 正在等待"是否发动不死"选择的死灵师主人（含回放信息）
   };
   for (var d=0; d<5; d++) state.dice.push({id:'d'+d, sym:rndSym(), used:false});
   // 后手暗抽 1 枚符文币
@@ -2145,6 +2157,18 @@ function moveOptions(p){
 }
 
 /* ==================== 击杀 ==================== */
+/* 不死选择相关：necroOverride 仅在一次“已选择后重放”的行动期间有效；
+   simulating 用于 AI 搜索推演（推演中自动按发动处理，不弹窗） */
+var necroOverride = null;
+var simulating = false;
+/* 深拷贝当前局面（不含悔棋历史），用于不死选择前的回滚 */
+function deepSnapState(){
+  var h = state.history;
+  state.history = [];
+  var snap = clone(state);
+  state.history = h;
+  return snap;
+}
 function endGame(winner, reason){
   if (state.over) return;
   state.over = true;
@@ -2152,6 +2176,7 @@ function endGame(winner, reason){
   state.endReason = reason || '';
   state.sel = null;
   state.pend = null;
+  state.necroPend = null;
   log(sideName(winner) + '获胜：' + (reason||''), true);
   recordReplay();
 }
@@ -2181,11 +2206,32 @@ function killPiece(victim, killer, atkFrom){
     var coin = state.hands[victim.owner].find(function(c){ return c.sym==='necro'; });
     var spot = (atkFrom && !pieceAt(atkFrom)) ? atkFrom : null;
     if (coin && spot){
-      removeCoinFromHand(victim.owner, coin.id);
-      state.discard.push(coin);
-      victim.node = spot;
-      log('死灵师以「不死」逃脱，瞬移至攻击者的起点。', true);
-      return;
+      var useUndying = null;
+      if (necroOverride && necroOverride.victimId === victim.id){
+        useUndying = !!necroOverride.use;
+        necroOverride = null;
+      } else if (simulating){
+        useUndying = true; // AI 推演：假定会发动
+      } else if (!isHumanSide(victim.owner)){
+        useUndying = true; // AI 作为死灵师主人：自行决定发动
+      } else {
+        // 人类玩家：暂停行动，交给死灵师主人选择是否发动
+        var necroErr = new Error('necro-decision');
+        necroErr.__necroDecision = true;
+        necroErr.victimId = victim.id;
+        necroErr.owner = victim.owner;
+        necroErr.killerId = killer ? killer.id : null;
+        necroErr.atkFrom = atkFrom;
+        throw necroErr;
+      }
+      if (useUndying){
+        removeCoinFromHand(victim.owner, coin.id);
+        state.discard.push(coin);
+        victim.node = spot;
+        log('死灵师以「不死」逃脱，瞬移至攻击者的起点。', true);
+        return;
+      }
+      // 选择不发动：按正常阵亡处理
     }
   }
   var burn = (killer.type === 'elemental') || (victim.type === 'illusion');
@@ -2499,7 +2545,7 @@ function chooseDiscard(coinId){
 
 /* ==================== 目标生成 ==================== */
 function isHumanTurn(){
-  return !!state && !state.over && !aiThinking && !reviewMode && (state.mode==='pvp' || state.turn===0);
+  return !!state && !state.over && !aiThinking && !reviewMode && !state.necroPend && (state.mode==='pvp' || state.turn===0);
 }
 
 function forceTargets(p){
@@ -2627,7 +2673,27 @@ function execAndFinish(a){
     // 避免 history 无限膨胀
     if (state.history.length > 60) state.history.shift();
   }
-  execCore(a);
+  try {
+    execCore(a);
+  } catch(e){
+    if (e && e.__necroDecision){
+      // 回滚到行动前，等待死灵师主人选择是否发动「不死」
+      if (state.history && state.history.length){
+        var snapBack = state.history.pop();
+        var hRef = state.history;
+        state = snapBack;
+        state.history = hRef;
+      }
+      state.necroPend = {
+        victimId: e.victimId, owner: e.owner, killerId: e.killerId, atkFrom: e.atkFrom,
+        replay: { kind: 'action', act: clone(a) }
+      };
+      state.sel = null; state.pend = null; state.discardPend = null;
+      render();
+      return;
+    }
+    throw e;
+  }
   if (state.over){ state.sel=null; state.pend=null; render(); return; }
   finishAction();
 }
@@ -2675,17 +2741,7 @@ function handleTarget(t){
     if (!dpay){ toast('缺少幻术骰'); return; }
     execAndFinish({type:'swap', pieceId:p.id, targetId:t.target, pay:{dice:dpay.dice, coins:[]}});
   } else if (t.kind==='chargeStep'){
-    var from = p.node;
-    var victim = pieceAt(t.node);
-    p.node = t.node;
-    state.pend.steps++;
-    if (victim) killPiece(victim, p, from);
-    if (state.over){ state.sel=null; state.pend=null; render(); return; }
-    if (state.pend.steps >= state.pend.max){
-      finishCharge();
-    } else {
-      render();
-    }
+    executeChargeStep(p.id, t.node);
   } else if (t.kind==='mirror'){
     var pay = coinPay(p,'illusion');
     if (!pay){ toast('符文币不足'); return; }
@@ -2712,44 +2768,102 @@ function handleTarget(t){
     state.pend.phase = 'moving';
     render();
   } else if (t.kind==='commandMoveBeast'){
-    if (!state.pend || state.pend.kind!=='command' || state.pend.phase!=='moving') return;
-    var st = state.pend;
-    var sb = pieceById(st.selectedBeastId);
-    var o = t.opt;
-    if (!sb || !sb.node || !o) return;
-    // 官方规则：每移动 1 只召唤兽消耗 1 枚召唤符文
-    var cpay = makePayment(p, 'summon', 1, divinerLocked(p));
-    if (!cpay){ toast('召唤符文不足：每移动 1 只召唤兽需 1 枚'); return; }
-    // 第一只兽移动时锁定方向，并压一次悔棋快照（整次指挥算一步）
-    if (st.lockedDir === null){
-      if (state && !state.over){
-        try { state.history.push(clone(state)); } catch(e){}
-        if (state.history.length > 60) state.history.shift();
-      }
-      st.lockedDir = o.dir;
+    executeCommandBeastMove(p.id, t.opt);
+  }
+}
+
+/* 元素师「冲击」单步执行：若击杀死灵师需先询问其主人，则回滚本步并记录回放信息 */
+function executeChargeStep(pieceId, node){
+  if (!state || state.over || !state.pend || state.pend.kind !== 'charge') return;
+  var p = pieceById(pieceId || state.pend.pieceId);
+  if (!p || !p.node) return;
+  var pid = p.id;
+  var before = deepSnapState();
+  try {
+    var from = p.node;
+    var victim = pieceAt(node);
+    p.node = node;
+    state.pend.steps++;
+    if (victim) killPiece(victim, p, from);
+  } catch(e){
+    if (e && e.__necroDecision){
+      var savedHist = state.history;
+      state = before;
+      state.history = savedHist;
+      state.necroPend = {
+        victimId: e.victimId, owner: e.owner, killerId: e.killerId, atkFrom: e.atkFrom,
+        replay: { kind: 'chargeStep', pieceId: pid, node: node }
+      };
+      render();
+      return;
     }
+    throw e;
+  }
+  if (state.over){ state.sel = null; state.pend = null; render(); return; }
+  if (state.pend.steps >= state.pend.max){
+    finishCharge();
+  } else {
+    render();
+  }
+}
+
+/* 召唤兽「指挥」单步移动：若击杀死灵师需先询问其主人，则回滚本步并记录回放信息 */
+function executeCommandBeastMove(pieceId, o){
+  if (!state || state.over || !state.pend || state.pend.kind !== 'command' || state.pend.phase !== 'moving') return;
+  var p = pieceById(pieceId || state.pend.pieceId);
+  var st = state.pend;
+  var sb = pieceById(st.selectedBeastId);
+  if (!p || !sb || !sb.node || !o) return;
+  var pid = p.id;
+  // 官方规则：每移动 1 只召唤兽消耗 1 枚召唤符文
+  var cpay = makePayment(p, 'summon', 1, divinerLocked(p));
+  if (!cpay){ toast('召唤符文不足：每移动 1 只召唤兽需 1 枚'); return; }
+  // 第一只兽移动时锁定方向，并压一次悔棋快照（整次指挥算一步）
+  if (st.lockedDir === null){
+    if (state && !state.over){
+      try { state.history.push(clone(state)); } catch(e){}
+      if (state.history.length > 60) state.history.shift();
+    }
+    st.lockedDir = o.dir;
+  }
+  var before = deepSnapState();
+  var victim = null;
+  try {
     applyPay(cpay);
     var fromNode = sb.node;
-    var victim = pieceAt(o.node);
+    victim = pieceAt(o.node);
     sb.node = o.node;
     if (victim) killPiece(victim, sb, fromNode);
-    if (state.over){ state.sel = null; state.pend = null; render(); return; }
-    log(sideName(p.owner) + '·召唤兽 向' + dirNameOf(o.dir) + '移动 1 步' + (victim ? ('，击杀' + pieceName(victim)) : '') + '。');
-    st.movedCount++;
-    st.selectedBeastId = null;
-    st.remaining = st.remaining.filter(function(id){ return id !== sb.id; });
-    // 还能继续：还有兽能沿锁定方向走 1 步 且 还有召唤符文
-    var moreBeasts = st.remaining.filter(function(id){
-      var b = pieceById(id);
-      return b && b.node && beastCanMoveDir(b, st.lockedDir, 1);
-    });
-    if (!moreBeasts.length || summonRunesAvail(p) <= 0){
-      log(sideName(p.owner) + '·指挥完成：共移动 ' + st.movedCount + ' 只召唤兽。', true);
-      finishAction();
-    } else {
-      st.phase = 'select';
+  } catch(e){
+    if (e && e.__necroDecision){
+      var savedHist = state.history;
+      state = before;
+      state.history = savedHist;
+      state.necroPend = {
+        victimId: e.victimId, owner: e.owner, killerId: e.killerId, atkFrom: e.atkFrom,
+        replay: { kind: 'commandMoveBeast', pieceId: pid, opt: clone(o) }
+      };
       render();
+      return;
     }
+    throw e;
+  }
+  if (state.over){ state.sel = null; state.pend = null; render(); return; }
+  log(sideName(p.owner) + '·召唤兽 向' + dirNameOf(o.dir) + '移动 1 步' + (victim ? ('，击杀' + pieceName(victim)) : '') + '。');
+  st.movedCount++;
+  st.selectedBeastId = null;
+  st.remaining = st.remaining.filter(function(id){ return id !== sb.id; });
+  // 还能继续：还有兽能沿锁定方向走 1 步 且 还有召唤符文
+  var moreBeasts = st.remaining.filter(function(id){
+    var b = pieceById(id);
+    return b && b.node && beastCanMoveDir(b, st.lockedDir, 1);
+  });
+  if (!moreBeasts.length || summonRunesAvail(p) <= 0){
+    log(sideName(p.owner) + '·指挥完成：共移动 ' + st.movedCount + ' 只召唤兽。', true);
+    finishAction();
+  } else {
+    st.phase = 'select';
+    render();
   }
 }
 
@@ -3214,17 +3328,20 @@ function searchBest(me, depth){
 }
 
 function aiTurn(){
-  if (!state || state.over || state.turn!==1) return;
+  if (!state || state.over || state.turn!==1 || state.necroPend) return;
   aiThinking = true;
   render();
   aiTimer = setTimeout(function(){
     aiNodes = 0;
     var best = null;
+    var prevSim = simulating;
+    simulating = true;
     try {
       best = searchBest(1, 2);
     } catch(e){
       best = null;
     }
+    simulating = prevSim;
     aiThinking = false;
     if (!best){
       log('青方没有可执行的行动，跳过。');
@@ -3232,11 +3349,37 @@ function aiTurn(){
       aiTimer = setTimeout(function(){ endTurn(); }, 320);
       return;
     }
-    execCore(best);
-    if (state.over){ render(); return; }
-    render();
-    aiTimer = setTimeout(function(){ endTurn(); }, 420);
+    runAiChosenAction(best);
   }, 480);
+}
+
+/* AI 实际执行选中的行动；若击杀了人类玩家的死灵师，则回滚并等待其选择「不死」 */
+function runAiChosenAction(best){
+  var before = deepSnapState();
+  var prevSim = simulating;
+  simulating = false;
+  try {
+    execCore(best);
+  } catch(e){
+    simulating = prevSim;
+    if (e && e.__necroDecision){
+      var savedHist = state.history;
+      state = before;
+      state.history = savedHist;
+      state.necroPend = {
+        victimId: e.victimId, owner: e.owner, killerId: e.killerId, atkFrom: e.atkFrom,
+        replay: { kind: 'aiTurn', act: clone(best) }
+      };
+      state.sel = null; state.pend = null;
+      render();
+      return;
+    }
+    throw e;
+  }
+  simulating = prevSim;
+  if (state.over){ render(); return; }
+  render();
+  aiTimer = setTimeout(function(){ endTurn(); }, 420);
 }
 
 /* ==================== 渲染 ==================== */
@@ -3782,7 +3925,7 @@ function recordReplay(){
   state.history = [];           // 暂清，避免 clone 时嵌套历史快照
   var snap = clone(state);
   state.history = h;
-  snap.sel = null; snap.pend = null; snap.discardPend = null;
+  snap.sel = null; snap.pend = null; snap.discardPend = null; snap.necroPend = null;
   replayLog.push(snap);
 }
 function enterReview(){
@@ -3796,7 +3939,7 @@ function enterReview(){
 function goReview(i){
   reviewIdx = Math.max(0, Math.min(replayLog.length - 1, i));
   state = clone(replayLog[reviewIdx]); // 切到历史局面渲染
-  state.sel = null; state.pend = null; state.discardPend = null;
+  state.sel = null; state.pend = null; state.discardPend = null; state.necroPend = null;
   render();
 }
 function exitReview(){
@@ -3943,7 +4086,7 @@ function hideTip(){
 /* ==================== 悔棋 ==================== */
 function canUndo(){
   // 结束后也允许悔棋（比如回退到胜负前）
-  return !!(state && state.history && state.history.length && !state.pend && !aiThinking);
+  return !!(state && state.history && state.history.length && !state.pend && !aiThinking && !state.necroPend);
 }
 // 真正执行悔棋：恢复最近的一个快照
 function popUndo(){
@@ -3960,6 +4103,7 @@ function popUndo(){
   state.pend = null;
   state.over = false;
   state.winner = null;
+  state.necroPend = null;
   // 重新渲染；不自动触发 AI（让玩家看一眼再决定）
   render();
   return true;
@@ -4131,6 +4275,8 @@ function bindUI(){
 
   // 悔棋按钮 + PVP 批准
   $('btn-undo').onclick = function(){ requestUndo(); };
+  if ($('necroYes')) $('necroYes').onclick = function(){ necroChoose(true); };
+  if ($('necroNo')) $('necroNo').onclick = function(){ necroChoose(false); };
   var uo = $('undoOverlay');
   uo.addEventListener('click', function(ev){
     if (ev.target === uo){ uo.classList.remove('show'); return; }
@@ -4171,6 +4317,7 @@ isHumanTurn = function(){
     if (relaying) return true;                        // 房主回放客人操作
     if (state.turn !== localTurnNum()) return false;
     if (state.discardPend !== null && state.discardPend !== undefined) return false; // 等弃币选择
+    if (state.necroPend) return false; // 等「不死」选择
     if (!isHost() && !relayReady()) return false;
     return true;
   }
@@ -4187,6 +4334,7 @@ function isLocalAct(){
   if (relaying) return false;
   if (state.turn !== localTurnNum()) return false;
   if (state.discardPend !== null && state.discardPend !== undefined) return false;
+  if (state.necroPend) return false;
   if (!isHost() && !relayReady()) return false;
   return true;
 }
@@ -4259,6 +4407,10 @@ function handleBarAction(kind, val){
 
 // 房主执行客人转发来的操作
 function relayDispatch(a){
+  if (state && state.necroPend){
+    if (a && a.g === 'necroChoice') resolveNecroChoice(!!a.use);
+    return;
+  }
   relaying = true;
   try {
     switch(a.g){
@@ -4291,10 +4443,11 @@ function netSnapshot(){
   return s;
 }
 
-// 房主每次渲染后广播；双方按快照维护弃币/预知弹层
+// 房主每次渲染后广播；双方按快照维护弃币/预知/不死弹层
 var _origRender = render;
 render = function(){
   _origRender();
+  checkNecroOverlay();
   if (!onlineMode()) return;
   if (reviewMode) return; // 复盘是本地行为，不上传
   if (isHost() && relay && relay.socket && relay.socket.readyState === 1 && state){
@@ -4302,6 +4455,67 @@ render = function(){
   }
   checkOnlineOverlays();
 };
+
+/* ---- 死灵师「不死」选择：由死灵师主人决定是否发动 ---- */
+function checkNecroOverlay(){
+  var el = $('necroOverlay');
+  if (!el) return;
+  var np = state && state.necroPend;
+  var show = false;
+  if (np){
+    if (onlineMode()) show = (np.owner === localTurnNum());
+    else show = isHumanSide(np.owner);
+  }
+  if (show){
+    if (!el.classList.contains('show')) openNecroPrompt(np);
+  } else if (el.classList.contains('show')){
+    el.classList.remove('show');
+  }
+}
+
+function openNecroPrompt(np){
+  var killer = np.killerId ? pieceById(np.killerId) : null;
+  var prefix = (state.mode === 'pvp' || onlineMode()) ? (sideName(np.owner) + '：') : '';
+  $('necroMsg').textContent = prefix + '你的死灵师即将被' + (killer ? pieceName(killer) : '敌方棋子')
+    + '击杀。是否支付 1 枚死灵币发动「不死」，瞬移到攻击者的起点？';
+  $('necroOverlay').classList.add('show');
+}
+
+function necroChoose(use){
+  if (!state || !state.necroPend) return;
+  if (onlineMode() && !isHost()){
+    $('necroOverlay').classList.remove('show');
+    state.necroPend = null; // 等待房主执行后回推真实状态
+    relay.sendAction({ g: 'necroChoice', use: !!use });
+    return;
+  }
+  resolveNecroChoice(use);
+}
+
+/* 主人做出选择后，用保存的回放信息重新执行被暂停的那一步 */
+function resolveNecroChoice(use){
+  if (!state || !state.necroPend) return;
+  var np = state.necroPend;
+  var victimId = np.victimId;
+  var replay = np.replay || null;
+  state.necroPend = null;
+  $('necroOverlay').classList.remove('show');
+  var prevOverride = necroOverride;
+  necroOverride = { victimId: victimId, use: !!use };
+  try {
+    if (replay && replay.kind === 'action'){
+      execAndFinish(clone(replay.act));
+    } else if (replay && replay.kind === 'chargeStep'){
+      executeChargeStep(replay.pieceId, replay.node);
+    } else if (replay && replay.kind === 'commandMoveBeast'){
+      executeCommandBeastMove(replay.pieceId, replay.opt);
+    } else if (replay && replay.kind === 'aiTurn'){
+      runAiChosenAction(clone(replay.act));
+    }
+  } finally {
+    necroOverride = prevOverride;
+  }
+}
 
 function checkOnlineOverlays(){
   if (!onlineMode() || !state) return;
