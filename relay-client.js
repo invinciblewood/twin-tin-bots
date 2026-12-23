@@ -52,6 +52,8 @@
       this._myTabId = null;
       this._leaseTimer = null;
       this._onPageHide = null;
+      this.chatLog = [];
+      this._listeners = {};
       // 事件钩子（由使用方赋值）
       this.onWelcome = null;
       this.onStarted = null;
@@ -263,6 +265,8 @@
       this._closeSocket(true);
       this.room = null; this.seat = null; this.side = null; this.token = null; this.hostState = null; this.started = false;
       this._clearPersist();
+      this.chatLog = [];
+      this._fire('chatReset', []);
       const cap = Number(capacity);
       const hasCap = Number.isFinite(cap);
       this.capacity = hasCap ? Math.max(2, Math.min(6, Math.floor(cap))) : 2;
@@ -278,6 +282,8 @@
       if (!/^\d{6}$/.test(code)) { this._fire('error', '请输入完整的 6 位数字房间码。'); return; }
       if (this._isKicked(code)) { this._fire('error', '你已被房主移出该房间，无法再次加入。'); return; }
       this._closeSocket(true);
+      this.chatLog = [];
+      this._fire('chatReset', []);
       const saved = this._readSaved();
       const sameRoom = !!(saved && String(saved.room) === code);
       this.room = code;
@@ -338,6 +344,17 @@
       this._send({ type: 'hostState', state, turn });
     }
 
+    // 房间文字聊天
+    sendChat(text) {
+      const t = String(text == null ? '' : text)
+        .replace(/[\u0000-\u001f\u007f]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 240);
+      if (!t) return false;
+      return this._send({ type: 'chat', text: t });
+    }
+
     requestReset() {
       this._send({ type: 'reset' });
     }
@@ -347,6 +364,9 @@
       this._closeSocket(false);
       this.room = null; this.seat = null; this.side = null; this.token = null; this.hostState = null; this.started = false;
       this._clearPersist();
+      this.chatLog = [];
+      this._fire('chatReset', []);
+      this._fire('leave', null);
     }
 
     _closeSocket(manual) {
@@ -372,6 +392,9 @@
           this.activeCount = msg.activeCount || 0;
           this.aiCount = msg.aiCount || 0;
           this.gameSeat = (typeof msg.gameSeat === 'number') ? msg.gameSeat : this._seatFallback();
+          const chatHistory = Array.isArray(msg.chat) ? msg.chat.slice(-60) : [];
+          this.chatLog = chatHistory;
+          this._fire('chatReset', chatHistory);
           this._persist();
           this._fire('welcome', msg);
           if (Array.isArray(msg.logs)) msg.logs.forEach(l => this._fire('log', l));
@@ -401,6 +424,20 @@
         case 'log':
           this._fire('log', msg);
           break;
+        case 'chat': {
+          const entry = {
+            from: msg.from !== undefined ? msg.from : (msg.side || null),
+            label: msg.label || '',
+            text: msg.text || '',
+            ts: msg.ts || Date.now()
+          };
+          if (entry.text) {
+            this.chatLog.push(entry);
+            if (this.chatLog.length > 60) this.chatLog.shift();
+            this._fire('chat', entry);
+          }
+          break;
+        }
         case 'reset':
           this._fire('reset', msg);
           break;
@@ -416,6 +453,8 @@
           this.hostState = null;
           this.started = false;
           this.occupied = [];
+          this.chatLog = [];
+          this._fire('chatReset', []);
           this._fire('kicked', msg);
           break;
         case 'error':
@@ -431,11 +470,237 @@
       return index >= 0 ? index : 0;
     }
 
+    addListener(name, fn) {
+      if (typeof fn !== 'function') return () => {};
+      (this._listeners[name] = this._listeners[name] || []).push(fn);
+      return () => this.removeListener(name, fn);
+    }
+    removeListener(name, fn) {
+      const list = this._listeners && this._listeners[name];
+      if (!list) return;
+      const i = list.indexOf(fn);
+      if (i >= 0) list.splice(i, 1);
+    }
+
     _fire(name, payload) {
       const handler = this['on' + name.charAt(0).toUpperCase() + name.slice(1)];
       if (typeof handler === 'function') {
         try { handler(payload); } catch (e) { console.error('[relay] handler error:', e); }
       }
+      const list = this._listeners && this._listeners[name];
+      if (list && list.length) {
+        list.slice().forEach(fn => {
+          try { fn(payload); } catch (e) { console.error('[relay] listener error:', e); }
+        });
+      }
+    }
+  }
+
+  /* ============================================================
+   * 复制房间号工具 & 房间聊天浮窗（可独立于 RelayUI 使用）
+   * ============================================================ */
+  function relayCopyText(text) {
+    const t = String(text == null ? '' : text);
+    return new Promise(resolve => {
+      const fallback = () => {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = t;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.left = '-9999px';
+          ta.style.top = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          ta.setSelectionRange(0, ta.value.length);
+          const ok = document.execCommand('copy');
+          document.body.removeChild(ta);
+          resolve(!!ok);
+        } catch (_) { resolve(false); }
+      };
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(t).then(() => resolve(true)).catch(fallback);
+        } else fallback();
+      } catch (_) { fallback(); }
+    });
+  }
+
+  const CHAT_STYLE = `
+    .relay-chat-btn{position:fixed;right:12px;bottom:12px;z-index:100000;border:0;border-radius:999px;background:#2f6fed;color:#fff;font:600 13px/1 system-ui,"Microsoft YaHei",sans-serif;padding:9px 14px;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer;display:none;}
+    .relay-chat-btn.show{display:block;}
+    .relay-chat-btn .dot{display:inline-block;min-width:16px;height:16px;line-height:16px;padding:0 4px;margin-left:5px;border-radius:999px;background:#ff4d4f;color:#fff;font-size:11px;text-align:center;vertical-align:1px;box-sizing:border-box;}
+    .relay-chat-btn .dot[hidden]{display:none;}
+    .relay-chat-panel{position:fixed;right:12px;bottom:54px;z-index:100000;width:280px;max-width:calc(100vw - 24px);height:340px;max-height:calc(100vh - 84px);background:#fff;border-radius:14px;box-shadow:0 16px 44px rgba(0,0,0,.32);display:none;flex-direction:column;overflow:hidden;font-family:system-ui,"Segoe UI","Microsoft YaHei",sans-serif;color:#222;}
+    .relay-chat-panel.show{display:flex;}
+    .relay-chat-head{display:flex;align-items:center;justify-content:space-between;padding:9px 12px;background:#2f6fed;color:#fff;font-size:13px;font-weight:700;}
+    .relay-chat-close{border:0;background:transparent;color:#fff;font-size:18px;line-height:1;cursor:pointer;padding:0 2px;}
+    .relay-chat-list{flex:1;overflow:auto;padding:8px 10px;background:#f6f8fb;font-size:13px;line-height:1.5;}
+    .relay-chat-empty{color:#8a94a6;font-size:12px;text-align:center;padding:18px 6px;}
+    .relay-chat-msg{margin:5px 0;word-break:break-word;white-space:pre-wrap;}
+    .relay-chat-msg .who{font-weight:700;color:#2f6fed;margin-right:4px;}
+    .relay-chat-msg.me .who{color:#1e7e34;}
+    .relay-chat-form{display:flex;gap:6px;padding:7px;border-top:1px solid #e5e7eb;background:#fff;}
+    .relay-chat-input{flex:1;min-width:0;border:1px solid #cbd5e1;border-radius:8px;padding:7px 9px;font-size:13px;outline:none;}
+    .relay-chat-input:focus{border-color:#2f6fed;}
+    .relay-chat-send{border:0;border-radius:8px;background:#2f6fed;color:#fff;font-size:13px;padding:7px 12px;cursor:pointer;}
+    .relay-chat-send:disabled{opacity:.5;cursor:not-allowed;}
+  `;
+
+  class RelayChat {
+    constructor(client, opts) {
+      opts = opts || {};
+      this.client = client;
+      this.title = opts.title || '房间聊天';
+      this.container = opts.container || document.body;
+      this._built = false;
+      this._open = false;
+      this._unread = 0;
+      this._onChat = msg => this._append(msg, true);
+      this._onReset = list => this._reset(list);
+      this._onWelcome = () => this.show();
+      this._onKicked = () => this.hide();
+      this._onLeave = () => this.hide();
+      if (client && client.addListener) {
+        client.addListener('chat', this._onChat);
+        client.addListener('chatReset', this._onReset);
+        client.addListener('welcome', this._onWelcome);
+        client.addListener('kicked', this._onKicked);
+        client.addListener('leave', this._onLeave);
+      }
+      if (client && client.room) this.show();
+    }
+    _ensureStyle() {
+      if (document.getElementById('relay-chat-style')) return;
+      const s = document.createElement('style');
+      s.id = 'relay-chat-style';
+      s.textContent = CHAT_STYLE;
+      document.head.appendChild(s);
+    }
+    _build() {
+      if (this._built) return;
+      this._ensureStyle();
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'relay-chat-btn';
+      btn.innerHTML = '💬 聊天<span class="dot" hidden>0</span>';
+      this.container.appendChild(btn);
+      const panel = document.createElement('div');
+      panel.className = 'relay-chat-panel';
+      panel.innerHTML = `
+        <div class="relay-chat-head"><span class="relay-chat-title"></span><button type="button" class="relay-chat-close" title="收起">×</button></div>
+        <div class="relay-chat-list"></div>
+        <form class="relay-chat-form">
+          <input class="relay-chat-input" maxlength="200" placeholder="输入消息，按回车发送" autocomplete="off">
+          <button type="submit" class="relay-chat-send">发送</button>
+        </form>`;
+      this.container.appendChild(panel);
+      this.btn = btn;
+      this.panel = panel;
+      this.dot = btn.querySelector('.dot');
+      this.listEl = panel.querySelector('.relay-chat-list');
+      this.form = panel.querySelector('.relay-chat-form');
+      this.input = panel.querySelector('.relay-chat-input');
+      panel.querySelector('.relay-chat-title').textContent = this.title;
+      btn.addEventListener('click', () => { if (!this.client || !this.client.room) { this.hide(); return; } this._toggle(); });
+      panel.querySelector('.relay-chat-close').addEventListener('click', () => this._toggle(false));
+      this.form.addEventListener('submit', e => {
+        e.preventDefault();
+        this._sendInput();
+      });
+      this._built = true;
+      this._renderAll();
+    }
+    _renderAll() {
+      if (!this._built) return;
+      const log = (this.client && Array.isArray(this.client.chatLog)) ? this.client.chatLog : [];
+      this.listEl.innerHTML = '';
+      if (!log.length) {
+        const empty = document.createElement('div');
+        empty.className = 'relay-chat-empty';
+        empty.textContent = '还没有消息，发一句打个招呼吧';
+        this.listEl.appendChild(empty);
+      } else {
+        log.forEach(m => this._appendDom(m, false));
+      }
+      this.listEl.scrollTop = this.listEl.scrollHeight;
+    }
+    _appendDom(msg, scroll) {
+      if (!this._built) return;
+      const empty = this.listEl.querySelector('.relay-chat-empty');
+      if (empty) empty.remove();
+      const div = document.createElement('div');
+      const mine = this.client && msg.from === this.client.seat;
+      div.className = 'relay-chat-msg' + (mine ? ' me' : '');
+      const who = document.createElement('span');
+      who.className = 'who';
+      who.textContent = (msg.label || '玩家') + '：';
+      const txt = document.createElement('span');
+      txt.textContent = msg.text || '';
+      div.appendChild(who);
+      div.appendChild(txt);
+      this.listEl.appendChild(div);
+      if (scroll) this.listEl.scrollTop = this.listEl.scrollHeight;
+    }
+    _append(msg, incoming) {
+      if (!this._built) this._build();
+      this._appendDom(msg, true);
+      if (incoming && !this._open) {
+        this._unread++;
+        if (this.dot) {
+          this.dot.hidden = false;
+          this.dot.textContent = String(this._unread);
+        }
+      }
+    }
+    _reset(list) {
+      if (!this._built) return;
+      this.listEl.innerHTML = '';
+      (list || []).forEach(m => this._appendDom(m, false));
+      this.listEl.scrollTop = this.listEl.scrollHeight;
+      this._unread = 0;
+      if (this.dot) this.dot.hidden = true;
+    }
+    _toggle(force) {
+      this._build();
+      this._open = (force === undefined) ? !this._open : !!force;
+      this.panel.classList.toggle('show', this._open);
+      if (this._open) {
+        this._unread = 0;
+        if (this.dot) this.dot.hidden = true;
+        this.listEl.scrollTop = this.listEl.scrollHeight;
+        setTimeout(() => { try { this.input.focus(); } catch (_) {} }, 30);
+      }
+    }
+    _sendInput() {
+      const text = String(this.input.value || '').trim();
+      if (!text) return;
+      if (!this.client || !this.client.room) { this.hide(); return; }
+      const ok = this.client.sendChat(text);
+      if (ok) { this.input.value = ''; try { this.input.focus(); } catch (_) {} }
+    }
+    show() {
+      this._build();
+      if (!this.client || !this.client.room) return;
+      this.btn.classList.add('show');
+    }
+    hide() {
+      if (this._built) {
+        this.btn.classList.remove('show');
+        if (this._open) this._toggle(false);
+      }
+    }
+    destroy() {
+      if (this.client && this.client.removeListener) {
+        this.client.removeListener('chat', this._onChat);
+        this.client.removeListener('chatReset', this._onReset);
+        this.client.removeListener('welcome', this._onWelcome);
+        this.client.removeListener('kicked', this._onKicked);
+        this.client.removeListener('leave', this._onLeave);
+      }
+      if (this.btn && this.btn.parentNode) this.btn.parentNode.removeChild(this.btn);
+      if (this.panel && this.panel.parentNode) this.panel.parentNode.removeChild(this.panel);
+      this._built = false;
     }
   }
 
@@ -474,6 +739,9 @@
     .relay-bar .relay-seat .relay-kick{margin:0;cursor:pointer;border:none;background:rgba(255,255,255,.16);color:#ffb4a8;border-radius:999px;width:16px;height:16px;line-height:1;font-size:11px;padding:0;}
     .relay-bar .relay-seat .relay-kick:hover{background:#c0392b;color:#fff;}
     .relay-bar button{margin-top:6px;}
+    .relay-bar .relay-copy-bar{margin:0 0 0 5px;padding:1px 7px;font-size:11px;line-height:1.5;border:0;border-radius:999px;background:rgba(255,255,255,.18);color:#fff;cursor:pointer;vertical-align:1px;}
+    .relay-bar .relay-copy-bar:hover{background:rgba(255,255,255,.32);}
+    .relay-roomcode .relay-copy{margin-left:8px;font-size:12px;padding:4px 10px;vertical-align:3px;}
   `;
 
   class RelayUI {
@@ -532,7 +800,7 @@
             </div>
           </div>
           <div class="relay-view relay-room" hidden>
-            <div class="relay-roomcode">房间码 <b class="rr-code">------</b></div>
+            <div class="relay-roomcode">房间码 <b class="rr-code">------</b><button type="button" class="relay-btn secondary relay-copy">复制房间号</button></div>
             <div class="relay-roominfo">—</div>
             <div class="relay-row relay-airow">
               <label>AI 玩家</label>
@@ -561,22 +829,24 @@
       this.btnStart = ov.querySelector('.relay-start');
       this.btnLeave = ov.querySelector('.relay-leave');
       this.capSelect = ov.querySelector('.relay-cap');
+      this.btnCopy = ov.querySelector('.relay-copy');
 
       // 状态栏
       const bar = document.createElement('div');
       bar.className = 'relay-bar';
       bar.innerHTML = `
-        <div>房码 <span class="rc">------</span> · <span class="side">—</span></div>
+        <div>房码 <span class="rc">------</span><button type="button" class="relay-copy-bar" title="复制房间号">复制</button> · <span class="side">—</span></div>
         <div class="rs">未连接</div>
         <div class="relay-seats"></div>
         <button class="relay-btn" style="font-size:12px;padding:5px 10px;">重连</button>`;
       this.container.appendChild(bar);
       this.bar = bar;
       this.barCode = bar.querySelector('.rc');
+      this.barCopy = bar.querySelector('.relay-copy-bar');
       this.barSide = bar.querySelector('.side');
       this.barState = bar.querySelector('.rs');
       this.seatList = bar.querySelector('.relay-seats');
-      this.barReconnect = bar.querySelector('button');
+      this.barReconnect = bar.querySelector('button:last-child');
 
       // 事件
       this.input.addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); });
@@ -593,6 +863,9 @@
       });
       this.btnLeave.addEventListener('click', () => this._leaveRoom());
       this.barReconnect.addEventListener('click', () => this.client.reconnect());
+      this.btnCopy.addEventListener('click', () => this._copyRoomCode(this.btnCopy));
+      this.barCopy.addEventListener('click', () => this._copyRoomCode(this.barCopy));
+      this.chat = new RelayChat(this.client, { container: this.container });
 
       // 绑定客户端钩子（内部处理后再转发给外部）
       const c = this.client;
@@ -659,6 +932,17 @@
       this._build();
       this.statusEl.textContent = text;
       this.statusEl.className = 'relay-status' + (kind ? ' ' + kind : '');
+    }
+
+    _copyRoomCode(btn) {
+      const code = String(this.client.room || '').trim();
+      if (!/^\d{6}$/.test(code)) return;
+      const origin = btn.textContent;
+      relayCopyText(code).then(ok => {
+        btn.textContent = ok ? '已复制 ✓' : '复制失败';
+        setTimeout(() => { btn.textContent = origin; }, 1400);
+        if (!ok) this._setStatus('复制失败，请手动记下房间码 ' + code, 'bad');
+      });
     }
     _setBarState(text, kind) {
       this.barState.textContent = text;
@@ -813,6 +1097,7 @@
     set onReset(fn) { this.client.onReset = fn; }
 
     destroy() {
+      if (this.chat) { try { this.chat.destroy(); } catch (_) {} this.chat = null; }
       if (this.overlay) this.overlay.remove();
       if (this.bar) this.bar.remove();
       this._built = false;
@@ -821,4 +1106,6 @@
 
   global.RelayClient = RelayClient;
   global.RelayUI = RelayUI;
+  global.RelayChat = RelayChat;
+  global.RelayCopyText = relayCopyText;
 })(typeof window !== 'undefined' ? window : this);

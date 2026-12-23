@@ -122,8 +122,33 @@ function welcomePayload(room, side) {
     side,
     ...gamePayload(room),
     logs: room.logs,
+    chat: Array.isArray(room.chat) ? room.chat.slice(-60) : [],
     frames: game.replay.frames.map(serializeFrame)
   };
+}
+
+function cleanChatText(raw) {
+  return String(raw == null ? '' : raw)
+    .replace(/[\u0000-\u001f\u007f]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 240);
+}
+
+// 经典房间（Twin Tin Bots）文字聊天：在房间内广播，并随 welcome 补发最近记录
+function handleLegacyChat(ws, msg) {
+  const room = ws.room;
+  if (!room || !ws.side || room.clients[ws.side] !== ws) return sendError(ws, '请先创建或加入房间。');
+  const text = cleanChatText(msg.text);
+  if (!text) return;
+  if (!Array.isArray(room.chat)) room.chat = [];
+  const label = ws.side === 'blue' ? '蓝方' : '红方';
+  const entry = { side: ws.side, label, text, ts: Date.now() };
+  room.chat.push(entry);
+  if (room.chat.length > 60) room.chat.splice(0, room.chat.length - 60);
+  for (const client of Object.values(room.clients)) {
+    if (client) send(client, { type: 'chat', ...entry });
+  }
 }
 
 function sendChoice(room, pending) {
@@ -186,6 +211,7 @@ function makeRoom() {
     code,
     clients: { blue: null, red: null },
     logs: [],
+    chat: [],
     game: null,
     pendingChoice: null,
     busy: false,
@@ -438,6 +464,7 @@ function loadRelaySaves() {
       hostState: rec.hostState === undefined ? null : rec.hostState,
       turn: rec.turn === undefined ? null : rec.turn,
       logs: Array.isArray(rec.logs) ? rec.logs.slice(-200) : [],
+      chat: [],
       finished: false,
       updatedAt: rec.updatedAt || Date.now()
     });
@@ -544,6 +571,20 @@ function relayBroadcastLog(room, text, cls) {
   for (const ws of room.seats) send(ws, { type: 'log', ...entry });
 }
 
+// 中继房间文字聊天：仅房间内可见，随 welcome 补发最近记录（刷新/重连不丢）
+function relayChat(ws, room, msg) {
+  const seat = room.seats.indexOf(ws);
+  if (seat < 0) return;
+  const text = cleanChatText(msg.text);
+  if (!text) return;
+  if (!Array.isArray(room.chat)) room.chat = [];
+  const entry = { from: seat, label: relaySeatLabel(seat), text, ts: Date.now() };
+  room.chat.push(entry);
+  if (room.chat.length > 60) room.chat.splice(0, room.chat.length - 60);
+  const payload = { type: 'chat', ...entry };
+  for (const client of room.seats) if (client) send(client, payload);
+}
+
 function relayWelcome(room, ws, seat) {
   return {
     type: 'welcome',
@@ -564,7 +605,8 @@ function relayWelcome(room, ws, seat) {
     finished: !!room.finished,
     turn: room.turn,
     waiting: relayIsWaiting(room),
-    logs: room.logs
+    logs: room.logs,
+    chat: Array.isArray(room.chat) ? room.chat.slice(-60) : []
   };
 }
 
@@ -611,6 +653,7 @@ function relayCreate(ws, msg) {
     hostState: null,
     turn: null,
     logs: [],
+    chat: [],
     finished: false,
     updatedAt: Date.now()
   };
@@ -932,6 +975,9 @@ wss.on('connection', ws => {
     } else if (msg.type === 'reset') {
       if (ws.relay) relayReset(ws, ws.relay);
       else sendError(ws, '无效消息。');
+    } else if (msg.type === 'chat') {
+      if (ws.relay) relayChat(ws, ws.relay, msg);
+      else handleLegacyChat(ws, msg);
     } else if (msg.type === 'choice') {
       handleChoice(ws, msg);
     } else {

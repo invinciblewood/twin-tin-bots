@@ -7,6 +7,9 @@ class OnlineApp {
     this.room=null;
     this.side=null;
     this.choiceId=null;
+    this.chatLog=[];
+    this.chatOpen=false;
+    this.unread=0;
   }
 
   start(){
@@ -14,6 +17,9 @@ class OnlineApp {
     document.getElementById('btn-hotseat').onclick=()=>this.startSingle(true);
     document.getElementById('btn-create').onclick=()=>this.connect('create');
     document.getElementById('btn-join').onclick=()=>this.connect('join');
+    this.bindChat();
+    const copyBtn=document.getElementById('btn-copy-room');
+    if(copyBtn) copyBtn.onclick=()=>this.copyRoomCode();
     document.getElementById('room-input').addEventListener('input',e=>{
       e.target.value=e.target.value.replace(/\D/g,'').slice(0,6);
     });
@@ -48,6 +54,10 @@ class OnlineApp {
     document.getElementById('spawn-hint').classList.remove('show');
     document.querySelectorAll('.spawn-marker').forEach(el=>el.remove());
     document.getElementById('room-info').style.display='none';
+    document.getElementById('btn-copy-room').style.display='none';
+    this.chatLog=[]; this.chatOpen=false; this.unread=0;
+    this.setChatVisible(false);
+    this.renderChat();
     document.getElementById('mode-info').textContent=hotseat?'同屏双人 · 蓝红轮流操作':'单人对 AI · 你控制蓝方';
     document.getElementById('log').innerHTML='';
     document.getElementById('board').innerHTML='';
@@ -86,6 +96,7 @@ class OnlineApp {
       this.socket=null; this.setFormDisabled(false);
       this.setStatus('连接已断开。可用原房间码重新加入；若服务器已重启，请创建新房间。',true);
       document.getElementById('modal-online').classList.add('show');
+      this.setChatVisible(false);
       if(this.game&&this.game.online){
         this.game.waiting=true; this.game.ui.refresh();
       }
@@ -138,6 +149,12 @@ class OnlineApp {
     const roomEl=document.getElementById('room-info');
     roomEl.textContent=`房间码 ${this.room}`;
     roomEl.style.display='';
+    document.getElementById('btn-copy-room').style.display='';
+    this.chatLog=Array.isArray(msg.chat)?msg.chat.slice(-60):[];
+    this.unread=0;
+    this.setChatVisible(true);
+    this.updateChatDot();
+    this.renderChat();
 
     const game=new Game();
     game.online=true; game.localOwner=this.side;
@@ -162,6 +179,145 @@ class OnlineApp {
     if(!this.game) return;
     const data=typeof entry==='string'?{text:entry}:entry;
     this.game.ui.log(data.text||data.msg||'',data.cls||'l-sys',{frame:data.frame});
+  }
+
+  /* ---------------- 房间聊天 & 复制房间码 ---------------- */
+  bindChat(){
+    const btn=document.getElementById('online-chat-btn');
+    const closeBtn=document.getElementById('online-chat-close');
+    const form=document.getElementById('online-chat-form');
+    if(!btn||!form) return;
+    btn.onclick=()=>this.toggleChat();
+    closeBtn.onclick=()=>this.toggleChat(false);
+    form.addEventListener('submit',e=>{
+      e.preventDefault();
+      this.sendChat();
+    });
+  }
+
+  setChatVisible(visible){
+    const btn=document.getElementById('online-chat-btn');
+    const panel=document.getElementById('online-chat-panel');
+    if(!btn||!panel) return;
+    btn.style.display=visible?'':'none';
+    if(!visible){
+      panel.classList.remove('show');
+      this.chatOpen=false;
+      this.unread=0;
+      this.updateChatDot();
+    }
+  }
+
+  toggleChat(force){
+    const panel=document.getElementById('online-chat-panel');
+    if(!panel) return;
+    this.chatOpen=(force===undefined)?!this.chatOpen:!!force;
+    panel.classList.toggle('show',this.chatOpen);
+    if(this.chatOpen){
+      this.unread=0;
+      this.updateChatDot();
+      const list=document.getElementById('online-chat-list');
+      if(list) list.scrollTop=list.scrollHeight;
+      const input=document.getElementById('online-chat-input');
+      if(input) setTimeout(()=>{try{input.focus();}catch(_){}} ,30);
+    }
+  }
+
+  updateChatDot(){
+    const dot=document.getElementById('online-chat-dot');
+    if(!dot) return;
+    dot.hidden=this.unread<=0;
+    dot.textContent=String(this.unread);
+  }
+
+  renderChat(){
+    const list=document.getElementById('online-chat-list');
+    if(!list) return;
+    list.innerHTML='';
+    if(!this.chatLog.length){
+      const empty=document.createElement('div');
+      empty.className='chat-empty';
+      empty.textContent='还没有消息，发一句打个招呼吧';
+      list.appendChild(empty);
+      return;
+    }
+    for(const entry of this.chatLog) this.appendChatDom(entry,false);
+    list.scrollTop=list.scrollHeight;
+  }
+
+  appendChatDom(entry,scroll){
+    const list=document.getElementById('online-chat-list');
+    if(!list) return;
+    const empty=list.querySelector('.chat-empty');
+    if(empty) empty.remove();
+    const mine=entry.side&&entry.side===this.side;
+    const div=document.createElement('div');
+    div.className='chat-msg '+(mine?'me':'other');
+    const who=document.createElement('span');
+    who.className='who';
+    who.textContent=(entry.label||'玩家')+'：';
+    const txt=document.createElement('span');
+    txt.textContent=entry.text||'';
+    div.appendChild(who);
+    div.appendChild(txt);
+    list.appendChild(div);
+    if(scroll) list.scrollTop=list.scrollHeight;
+  }
+
+  appendChat(msg){
+    const entry={side:msg.side||null,label:msg.label||'',text:msg.text||'',ts:msg.ts||Date.now()};
+    this.chatLog.push(entry);
+    if(this.chatLog.length>60) this.chatLog.splice(0,this.chatLog.length-60);
+    this.appendChatDom(entry,true);
+    if(!this.chatOpen){
+      this.unread++;
+      this.updateChatDot();
+    }
+  }
+
+  sendChat(){
+    const input=document.getElementById('online-chat-input');
+    if(!input) return;
+    const text=String(input.value||'').trim();
+    if(!text) return;
+    if(this.send({type:'chat',text})) input.value='';
+  }
+
+  copyText(text){
+    const t=String(text==null?'':text);
+    return new Promise(resolve=>{
+      const fallback=()=>{
+        try{
+          const ta=document.createElement('textarea');
+          ta.value=t; ta.setAttribute('readonly','');
+          ta.style.position='fixed'; ta.style.left='-9999px'; ta.style.top='0';
+          document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0,ta.value.length);
+          const ok=document.execCommand('copy');
+          document.body.removeChild(ta);
+          resolve(!!ok);
+        }catch(_){ resolve(false); }
+      };
+      try{
+        if(navigator.clipboard&&navigator.clipboard.writeText){
+          navigator.clipboard.writeText(t).then(()=>resolve(true)).catch(fallback);
+        }else fallback();
+      }catch(_){ fallback(); }
+    });
+  }
+
+  copyRoomCode(){
+    const code=String(this.room||'').trim();
+    if(!/^\d{6}$/.test(code)) return;
+    const btn=document.getElementById('btn-copy-room');
+    const origin=btn.textContent;
+    let done=false;
+    this.copyText(code).then(ok=>{
+      if(done) return;
+      done=true;
+      btn.textContent=ok?'已复制 ✓':'复制失败';
+      setTimeout(()=>{ btn.textContent=origin; },1400);
+      if(!ok) this.setStatus('复制失败，请手动记下房间码 '+code,true);
+    });
   }
 
   applyState(msg){
@@ -234,6 +390,8 @@ class OnlineApp {
         this.applyState(msg); break;
       case 'log':
         this.appendLog(msg); break;
+      case 'chat':
+        this.appendChat(msg); break;
       case 'peer':
         if(this.game){
           this.game.waiting='waiting' in msg?!!msg.waiting:!msg.connected;

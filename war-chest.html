@@ -220,6 +220,9 @@ svg#board{width:100%;height:auto;max-height:min(54vh,560px);display:block;touch-
   </div>
   <div id="onlineRoom" style="display:none">
     <div class="online-code" id="onlineCode">------</div>
+    <div class="online-row" style="justify-content:center;margin-top:-4px">
+      <button id="btnCopyRoom">复制房间号</button>
+    </div>
     <div class="online-seats" id="onlineSeats"></div>
     <div class="online-row">
       <button class="primary" id="btnNetStart">开始对局</button>
@@ -1801,6 +1804,7 @@ $('#btnRules').onclick = openRules;
 /* ---------- 联机（房主权威，固定双人，手牌保密） ---------- */
 const NET = { active:false, started:false, room:null, seat:null, capacity:2, occupied:[], isHost:false };
 let netClient = null;
+let netChat = null;
 
 function setOnlineStatus(text, bad){
   const el = $('#onlineStatus'); if (!el) return;
@@ -1903,7 +1907,21 @@ function ensureClient(){
     toast('你已被房主移出房间。');
     leaveNetRoom(true);
   };
+  netChat = new RelayChat(netClient);
   return netClient;
+}
+function copyRoomCode(){
+  const code = String(NET.room || '');
+  if (!/^\d{6}$/.test(code)) return;
+  const btn = $('#btnCopyRoom');
+  const prev = btn.textContent;
+  const finish = ok => {
+    btn.textContent = ok ? '已复制 ✓' : '复制失败';
+    setTimeout(() => { btn.textContent = prev; }, 1400);
+    if (!ok) setOnlineStatus('复制失败，请手动记下房间号 ' + code, true);
+  };
+  if (window.RelayCopyText) RelayCopyText(code).then(finish);
+  else finish(false);
 }
 function createNetRoom(){
   const client = ensureClient();
@@ -1920,6 +1938,7 @@ function joinNetRoom(){
 }
 function leaveNetRoom(silent){
   if (netClient){ try { netClient.close(); } catch (e){} }
+  if (netChat){ try { netChat.destroy(); } catch (e){} netChat = null; }
   netClient = null;
   NET.active = false; NET.started = false; NET.room = null; NET.seat = null;
   NET.occupied = []; NET.isHost = false;
@@ -2016,6 +2035,7 @@ $('#btnCloseOnline').onclick = () => $('#onlineModal').classList.remove('on');
 $('#onlineModal').addEventListener('click', e => { if (e.target.id === 'onlineModal') $('#onlineModal').classList.remove('on'); });
 $('#btnCreateRoom').onclick = createNetRoom;
 $('#btnJoinRoom').onclick = joinNetRoom;
+$('#btnCopyRoom').onclick = copyRoomCode;
 $('#btnNetStart').onclick = requestNetStart;
 $('#btnNetLeave').onclick = () => leaveNetRoom(false);
 $('#roomCodeInput').addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); });

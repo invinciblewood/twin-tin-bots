@@ -1545,6 +1545,7 @@ kbd { padding: 1px 5px; border-width: 1px 1px 2px; border-style: solid; border-c
     </div>
     <div id="online-room" class="hidden">
       <div class="online-code" id="online-code">------</div>
+      <div style="text-align:center;margin:-2px 0 10px"><button type="button" id="btn-copy-room" class="btn btn-outline" style="padding:5px 14px;font-size:13px">复制房间号</button></div>
       <div class="online-meta" id="online-meta"></div>
       <div class="online-seats" id="online-seats"></div>
       <div class="modal-footer" style="justify-content:flex-start">
@@ -1638,6 +1639,7 @@ kbd { padding: 1px 5px; border-width: 1px 1px 2px; border-style: solid; border-c
     gameSeats: null
   };
   let netClient = null;
+  let netChat = null;
 
   let audioContext = null;
   function tone(freq, duration = .12, type = 'sine', volume = .06, delay = 0) {
@@ -2350,7 +2352,19 @@ kbd { padding: 1px 5px; border-width: 1px 1px 2px; border-style: solid; border-c
       NET.active = false; NET.started = false; NET.connecting = false;
       updateOnlineUI(); toast('联机已断开，可用房间码重连', true);
     };
+    netChat = new RelayChat(netClient);
     return netClient;
+  }
+
+  function copyRoomCode(btn) {
+    const code = String(NET.room || (netClient && netClient.room) || '').trim();
+    if (!/^\d{6}$/.test(code)) return;
+    const origin = btn.textContent;
+    RelayCopyText(code).then(ok => {
+      btn.textContent = ok ? '已复制 ✓' : '复制失败';
+      setTimeout(() => { btn.textContent = origin; }, 1400);
+      if (!ok) toast('复制失败，请手动记下房间号 ' + code, true);
+    });
   }
 
   function createNetRoom() {
@@ -2372,6 +2386,7 @@ kbd { padding: 1px 5px; border-width: 1px 1px 2px; border-style: solid; border-c
   }
   function leaveNetRoom() {
     if (netClient) netClient.close();
+    if (netChat) { try { netChat.destroy(); } catch (e) {} netChat = null; }
     netClient = null;
     NET.active = false; NET.started = false; NET.room = null; NET.seat = null;
     NET.occupied = []; NET.gameSeats = null; NET.isHost = false; NET.connecting = false;
@@ -2480,6 +2495,7 @@ kbd { padding: 1px 5px; border-width: 1px 1px 2px; border-style: solid; border-c
   $('btn-join-room').addEventListener('click', joinNetRoom);
   $('btn-net-start').addEventListener('click', requestNetStart);
   $('btn-net-leave').addEventListener('click', leaveNetRoom);
+  $('btn-copy-room').addEventListener('click', () => copyRoomCode($('btn-copy-room')));
   $('room-code-input').addEventListener('keydown', event => { if (event.key === 'Enter') joinNetRoom(); });
 
   window.addEventListener('keydown',event=>{if(event.key.toLowerCase()==='r')toggleOrientation();if(event.key==='Escape'){els.rules.classList.add('hidden');if(state.phase!=='setup')els.setup.classList.add('hidden');}});
