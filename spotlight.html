@@ -1524,7 +1524,7 @@ function startOnlineUI(mode){
  relayUI.onStarted=onlineOnStarted;
  relayUI.onPeer=onlineOnPeer;
  relayUI.onError=function(m){ toast('联机错误：'+m); };
- relayUI.onClose=function(){ relayConnected=false; leaveOnline(); };
+ relayUI.onClose=function(){ relayConnected=false; relayWaiting=true; render(performance.now()); toast('连接已断开，正在自动重连…（也可点右上角「重连」）'); };
  $('startOverlay').classList.add('hidden');
  relayUI.show();
  if(mode==='create') relay.create();

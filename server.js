@@ -68,8 +68,10 @@ function send(ws, message) {
   if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(message));
 }
 
-function sendError(ws, message) {
-  send(ws, { type: 'error', message });
+function sendError(ws, message, code) {
+  const payload = { type: 'error', message };
+  if (code) payload.code = code;
+  send(ws, payload);
 }
 
 function serializeState(state) {
@@ -438,6 +440,8 @@ function loadRelaySaves() {
   for (const rec of list) {
     if (!rec || !/^\d{6}$/.test(String(rec.code))) continue;
     if (relayRooms.has(rec.code)) continue;
+    // 未开局的空房间最多保留 24 小时；已开局未分胜负的房间一直保留到分出胜负
+    if (!rec.started && rec.updatedAt && Date.now() - Number(rec.updatedAt) > 24 * 60 * 60 * 1000) continue;
     let capacity = Number(rec.capacity);
     if (!Number.isInteger(capacity)) capacity = 2;
     capacity = Math.max(2, Math.min(RELAY_MAX_SEATS, capacity));
@@ -470,6 +474,9 @@ function loadRelaySaves() {
     });
   }
   relaySaveLoading = false;
+  for (const room of relayRooms.values()) {
+    if (!room.started) relayScheduleSweep(room.code);
+  }
   if (relayRooms.size) console.log(`已从存档恢复 ${relayRooms.size} 个联机房间。`);
 }
 
@@ -594,6 +601,7 @@ function relayWelcome(room, ws, seat) {
     side: relaySideForSeat(seat),
     token: (room.seatTokens && room.seatTokens[seat]) || null,
     capacity: room.capacity,
+    requiresStart: !!room.requiresStart,
     started: room.started,
     activeCount: room.activeCount,
     aiCount: room.aiCount,
@@ -886,16 +894,75 @@ function relayReset(ws, room) {
   send(host, { type: 'reset', from: relaySideForSeat(seat), seat });
 }
 
-const RELAY_EMPTY_TTL = 2 * 60 * 60 * 1000;
+const RELAY_EMPTY_TTL = 24 * 60 * 60 * 1000;
 function relayScheduleSweep(code) {
   setTimeout(() => {
     const room = relayRooms.get(code);
-    // 未开局的空房间保留 2 小时后清理；已开局未分胜负的房间存档一直保留
-    if (room && !room.started && !relayOccupied(room).length) {
+    // 未开局的空房间保留 24 小时后清理；已开局未分胜负的房间存档一直保留
+    if (room && !room.started && !relayOccupied(room).length && (!room.updatedAt || Date.now() - room.updatedAt >= RELAY_EMPTY_TTL)) {
       relayRooms.delete(code);
       flushRelaySaves();
     }
   }, RELAY_EMPTY_TTL).unref?.();
+}
+
+// 服务器重启/重新部署后，允许原房主用浏览器里的本地存档按原房间号重建房间
+function relayRestore(ws, msg) {
+  if (ws.room || ws.relay) return sendError(ws, '你已在一个房间中。');
+  const code = String(msg.room || '');
+  if (!/^\d{6}$/.test(code)) return sendError(ws, '房间号格式无效。', 'bad_room');
+  if (relayRooms.has(code)) return sendError(ws, '房间已经存在，请直接输入房间号加入。', 'room_exists');
+  const b = (msg.backup && typeof msg.backup === 'object') ? msg.backup : null;
+  if (!b) return sendError(ws, '缺少本地存档，无法恢复房间。', 'restore_failed');
+  if (b.finished) return sendError(ws, '该房间对局已结束，存档已清除。', 'restore_failed');
+  if (relayStateFinished(b.hostState) || relayStateFinished(b.snapshot)) {
+    return sendError(ws, '该房间对局已结束，存档已清除。', 'restore_failed');
+  }
+  const game = String(b.game || msg.game || '').slice(0, 80);
+  if (!game) return sendError(ws, '缺少游戏标识，无法恢复房间。', 'restore_failed');
+  if ((b.snapshot === null || b.snapshot === undefined) && (b.hostState === null || b.hostState === undefined)) {
+    return sendError(ws, '本地存档里还没有可恢复的对局数据。', 'restore_failed');
+  }
+  let capacity = Number(b.capacity);
+  if (!Number.isInteger(capacity)) capacity = 2;
+  capacity = Math.max(2, Math.min(RELAY_MAX_SEATS, capacity));
+  let gameSeats = (b.gameSeats && typeof b.gameSeats === 'object') ? b.gameSeats : null;
+  const started = !!b.started;
+  if (started && !gameSeats) {
+    gameSeats = {};
+    for (let i = 0; i < capacity; i++) gameSeats[i] = i;
+  }
+  const room = {
+    code,
+    game,
+    capacity,
+    requiresStart: !!b.requiresStart,
+    seats: new Array(capacity).fill(null),
+    seatTokens: {},
+    everSeated: new Set(),
+    started,
+    activeCount: Number(b.activeCount) || 0,
+    aiCount: Number(b.aiCount) || 0,
+    gameSeats,
+    snapshot: b.snapshot === undefined ? null : b.snapshot,
+    seatSnapshots: {},
+    hostState: b.hostState === undefined ? null : b.hostState,
+    turn: b.turn === undefined ? null : b.turn,
+    logs: [],
+    chat: [],
+    finished: false,
+    updatedAt: Date.now()
+  };
+  relayRooms.set(code, room);
+  room.seats[0] = ws;
+  room.seatTokens[0] = relayNewToken();
+  room.everSeated.add(0);
+  ws.relay = room;
+  ws.seatIndex = 0;
+  send(ws, relayWelcome(room, ws, 0));
+  relayBroadcastLog(room, `房间 ${code} 已由房主的本地存档恢复，等待其他玩家重新加入。`, 'l-good');
+  scheduleSave();
+  flushRelaySaves();
 }
 
 function relayLeave(ws) {
@@ -942,6 +1009,8 @@ wss.on('connection', ws => {
         const room = makeRoom();
         joinRoom(ws, room, 'blue');
       }
+    } else if (msg.type === 'restore') {
+      relayRestore(ws, msg);
     } else if (msg.type === 'join') {
       if (ws.room || ws.relay) return sendError(ws, '你已在一个房间中。');
       const code = String(msg.room || '');
@@ -950,7 +1019,7 @@ wss.on('connection', ws => {
         relayJoin(ws, relayRoom, msg);
       } else {
         const room = rooms.get(code);
-        if (!room) return sendError(ws, '房间不存在；服务器重启后旧房间会被清空。');
+        if (!room) return sendError(ws, '房间不存在或已过期（无人在线时房间保留 24 小时；房主重连可用本地存档恢复）。', 'room_not_found');
         let side = msg.side;
         if (side !== undefined && !['blue', 'red'].includes(side)) return sendError(ws, '玩家方无效。');
         if (!side) side = !room.clients.red ? 'red' : (!room.clients.blue ? 'blue' : null);

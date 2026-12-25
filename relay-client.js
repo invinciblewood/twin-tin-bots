@@ -54,6 +54,14 @@
       this._onPageHide = null;
       this.chatLog = [];
       this._listeners = {};
+      this._reconnectTimer = null;
+      this._reconnectAttempts = 0;
+      this._wantReconnect = false;
+      this._autoReconnecting = false;
+      this._restoreTried = false;
+      this._backupQueue = {};
+      this._backupTimer = null;
+      this._wakeInstalled = false;
       // 事件钩子（由使用方赋值）
       this.onWelcome = null;
       this.onStarted = null;
@@ -65,6 +73,7 @@
       this.onLog = null;
       this.onReset = null;
       this.onKicked = null;
+      this.onStatus = null;
     }
 
     /* ---------- 连接与房码 ---------- */
@@ -111,7 +120,7 @@
       if (this._leaseTimer) return;
       this._writeLease();
       this._leaseTimer = setInterval(() => { this._writeLease(); }, 2500);
-      this._onPageHide = () => { this._removeLease(); };
+      this._onPageHide = () => { this._flushHostBackup(); this._removeLease(); };
       try { window.addEventListener('pagehide', this._onPageHide); } catch (_) {}
     }
     _stopLease() {
@@ -215,11 +224,155 @@
       return false;
     }
 
+    /* ---------- 房主本地存档备份（服务器重启/部署后用于按原房间号恢复） ---------- */
+    _backupKey(code) {
+      return 'relay:backup:' + (this.game || 'default') + ':' + String(code || '');
+    }
+    _readHostBackup(code) {
+      const ls = this._ls();
+      if (!ls || !code) return null;
+      const key = this._backupKey(code);
+      if (this._backupQueue && this._backupQueue[key]) return this._backupQueue[key];
+      try {
+        const b = JSON.parse(ls.getItem(key) || 'null');
+        return b && typeof b === 'object' ? b : null;
+      } catch (_) { return null; }
+    }
+    _flushHostBackup() {
+      if (this._backupTimer) { clearTimeout(this._backupTimer); this._backupTimer = null; }
+      const ls = this._ls();
+      if (!ls || !this._backupQueue) return;
+      const keys = Object.keys(this._backupQueue);
+      for (const key of keys) {
+        try {
+          ls.setItem(key, JSON.stringify(this._backupQueue[key]));
+          this._pruneHostBackups(key);
+        } catch (_) {}
+      }
+      this._backupQueue = {};
+    }
+    _pruneHostBackups(keepKey) {
+      const ls = this._ls();
+      if (!ls) return;
+      try {
+        const keys = [];
+        for (let i = 0; i < ls.length; i++) {
+          const k = ls.key(i);
+          if (k && k.indexOf('relay:backup:') === 0 && k !== keepKey) keys.push(k);
+        }
+        // 只保留当前房间以及最近两个房间的备份，避免占满 localStorage
+        const withTs = keys.map(k => {
+          let ts = 0;
+          try { ts = Number(JSON.parse(ls.getItem(k) || '{}').updatedAt) || 0; } catch (_) {}
+          return { k, ts };
+        }).sort((a, b) => b.ts - a.ts);
+        withTs.slice(2).forEach(item => { try { ls.removeItem(item.k); } catch (_) {} });
+      } catch (_) {}
+    }
+    _writeHostBackup(patch, code) {
+      const ls = this._ls();
+      const room = code || this.room;
+      if (!ls || !room) return;
+      const key = this._backupKey(room);
+      const cur = this._readHostBackup(room) || {};
+      const next = Object.assign({}, cur, patch || {}, { updatedAt: Date.now() });
+      next.room = String(room);
+      if (!next.game) next.game = this.game || null;
+      if (!this._backupQueue) this._backupQueue = {};
+      this._backupQueue[key] = next;
+      // 节流写入 localStorage，避免每次渲染大对象都同步写导致卡顿
+      if (!this._backupTimer) {
+        this._backupTimer = setTimeout(() => { this._flushHostBackup(); }, 350);
+      }
+    }
+    _clearHostBackup(code) {
+      const ls = this._ls();
+      const room = code || this.room;
+      if (!ls || !room) return;
+      const key = this._backupKey(room);
+      if (this._backupQueue) delete this._backupQueue[key];
+      try { ls.removeItem(key); } catch (_) {}
+    }
+    // 与服务器 relayStateFinished 保持一致：已分出胜负的对局不再允许用本地存档恢复
+    _looksFinishedState(state) {
+      if (!state || typeof state !== 'object') return false;
+      if (state.winner !== undefined && state.winner !== null && state.winner !== false &&
+          state.winner !== '' && state.winner !== -1) return true;
+      if (state.over === true || state.gameover === true) return true;
+      if (state.gameover && typeof state.gameover === 'object') return true;
+      if (state.finished === true) return true;
+      if (state.phase === 'gameover' || state.phase === 'over') return true;
+      return false;
+    }
+    _restoreRoomFromBackup() {
+      const saved = this._readSaved();
+      if (!saved || !this.room || String(saved.room) !== String(this.room)) return false;
+      if (Number(saved.seat) !== 0) return false; // 只有原房主能按原房间号重建房间
+      const b = this._readHostBackup(this.room);
+      if (!b || !b.game || ((b.snapshot === null || b.snapshot === undefined) && (b.hostState === null || b.hostState === undefined))) return false;
+      if (b.finished) return false;
+      this._restoreTried = true;
+      this._fire('status', '检测到房间已从服务器丢失，正在用本机存档恢复房间…');
+      return this._send({
+        type: 'restore',
+        room: this.room,
+        game: b.game,
+        token: this.token || saved.token || null,
+        backup: {
+          game: b.game,
+          capacity: b.capacity || this.capacity,
+          requiresStart: !!b.requiresStart,
+          started: !!b.started,
+          activeCount: b.activeCount || 0,
+          aiCount: b.aiCount || 0,
+          gameSeats: b.gameSeats || null,
+          turn: b.turn === undefined ? null : b.turn,
+          snapshot: b.snapshot === undefined ? null : b.snapshot,
+          hostState: b.hostState === undefined ? null : b.hostState
+        }
+      });
+    }
+
+    _clearReconnectTimer() {
+      if (this._reconnectTimer) {
+        clearTimeout(this._reconnectTimer);
+        this._reconnectTimer = null;
+      }
+    }
+    _scheduleReconnect() {
+      if (!this._wantReconnect || this._manualClose || !this.room || this._isFileMode()) return;
+      if (this._reconnectTimer) return;
+      const delay = Math.min(8000, Math.round(1000 * Math.pow(1.6, Math.min(this._reconnectAttempts, 6))));
+      this._reconnectAttempts++;
+      this._reconnectTimer = setTimeout(() => {
+        this._reconnectTimer = null;
+        if (!this._wantReconnect || this._manualClose || !this.room) return;
+        this.reconnect(true);
+      }, delay);
+    }
+
+    // 网络恢复 / 切回标签页时立刻补一次重连（后台标签页定时器会被浏览器节流）
+    _installWake() {
+      if (this._wakeInstalled || typeof window === 'undefined') return;
+      this._wakeInstalled = true;
+      const wake = () => {
+        if (this._manualClose || !this._wantReconnect || !this.room || this.socket) return;
+        this._clearReconnectTimer();
+        this.reconnect(true);
+      };
+      try {
+        window.addEventListener('online', wake);
+        window.addEventListener('focus', wake);
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
+      } catch (_) {}
+    }
+
     _open(onOpen) {
       if (this._isFileMode()) {
         this._fire('error', '当前为本地文件模式：联机请使用部署网址（http/https）。');
         return false;
       }
+      this._installWake();
       if (this.socket && (this.socket.readyState === WebSocket.OPEN || this.socket.readyState === WebSocket.CONNECTING)) {
         if (onOpen) onOpen();
         return true;
@@ -228,6 +381,10 @@
       const ws = new WebSocket(this._wsUrl());
       this.socket = ws;
       ws.onopen = () => {
+        if (this.socket === ws) {
+          this._reconnectAttempts = 0;
+          this._autoReconnecting = false;
+        }
         const queue = this._openQueue;
         this._openQueue = [];
         queue.forEach(fn => { try { fn(); } catch (_) {} });
@@ -239,13 +396,14 @@
         this._handle(msg);
       };
       ws.onerror = () => {
-        if (this.socket === ws) this._fire('error', '连接服务器失败，请稍后重试。');
+        if (this.socket === ws && !this._autoReconnecting) this._fire('error', '连接服务器失败，请稍后重试。');
       };
       ws.onclose = () => {
         if (this.socket !== ws) return;
         this.socket = null;
         if (this._manualClose) { this._clearPersist(); return; }
         this._fire('close');
+        this._scheduleReconnect();
       };
       return true;
     }
@@ -262,6 +420,10 @@
     /* ---------- 公开方法 ---------- */
     create(capacity) {
       if (!this.game) { this._fire('error', '缺少游戏标识。'); return; }
+      this._clearReconnectTimer();
+      this._wantReconnect = true;
+      this._autoReconnecting = false;
+      this._restoreTried = false;
       this._closeSocket(true);
       this.room = null; this.seat = null; this.side = null; this.token = null; this.hostState = null; this.started = false;
       this._clearPersist();
@@ -277,10 +439,15 @@
       });
     }
 
-    join(room, seat) {
+    join(room, seat, opts) {
       const code = String(room || '').trim();
       if (!/^\d{6}$/.test(code)) { this._fire('error', '请输入完整的 6 位数字房间码。'); return; }
       if (this._isKicked(code)) { this._fire('error', '你已被房主移出该房间，无法再次加入。'); return; }
+      opts = opts || {};
+      this._clearReconnectTimer();
+      this._wantReconnect = true;
+      this._autoReconnecting = !!opts.auto;
+      this._restoreTried = false;
       this._closeSocket(true);
       this.chatLog = [];
       this._fire('chatReset', []);
@@ -307,14 +474,15 @@
       });
     }
 
-    reconnect() {
-      if (!this.room) { this._fire('error', '没有可重连的房间。'); return; }
+    reconnect(auto) {
+      if (!this.room) { this._fire('error', '没有可重连的房间。'); return false; }
       const saved = this._readSaved();
       if (saved && String(saved.room) === String(this.room)) {
         if (this.token === null || this.token === undefined) this.token = saved.token || null;
         if ((this.seat === null || this.seat === undefined) && saved.seat !== undefined && saved.seat !== null) this.seat = saved.seat;
       }
-      this.join(this.room, this.seat === null ? undefined : this.seat);
+      this.join(this.room, this.seat === null ? undefined : this.seat, { auto: !!auto });
+      return true;
     }
 
     sendStart(aiCount) {
@@ -331,6 +499,10 @@
     }
 
     sendSnapshot(state, turn) {
+      if (this.seat === 0 && this.room) {
+        if (this._looksFinishedState(state)) this._clearHostBackup(this.room);
+        else this._writeHostBackup({ snapshot: state, turn: turn === undefined ? null : turn });
+      }
       this._send({ type: 'snapshot', state, turn });
     }
 
@@ -341,6 +513,10 @@
 
     // 房主上传完整权威存档：保存在服务器，房主重连时发回房主恢复整局
     sendHostState(state, turn) {
+      if (this.seat === 0 && this.room) {
+        if (this._looksFinishedState(state)) this._clearHostBackup(this.room);
+        else this._writeHostBackup({ hostState: state, turn: turn === undefined ? null : turn });
+      }
       this._send({ type: 'hostState', state, turn });
     }
 
@@ -361,6 +537,10 @@
 
     close() {
       this._manualClose = true;
+      this._wantReconnect = false;
+      this._autoReconnecting = false;
+      this._clearReconnectTimer();
+      if (this.room) this._clearHostBackup(this.room);
       this._closeSocket(false);
       this.room = null; this.seat = null; this.side = null; this.token = null; this.hostState = null; this.started = false;
       this._clearPersist();
@@ -381,6 +561,11 @@
     _handle(msg) {
       switch (msg.type) {
         case 'welcome':
+          this._autoReconnecting = false;
+          this._reconnectAttempts = 0;
+          this._restoreTried = false;
+          this._clearReconnectTimer();
+          this._wantReconnect = true;
           if (msg.room) this.room = msg.room;
           if (msg.seat !== undefined) this.seat = msg.seat;
           if (msg.side) this.side = msg.side;
@@ -392,6 +577,27 @@
           this.activeCount = msg.activeCount || 0;
           this.aiCount = msg.aiCount || 0;
           this.gameSeat = (typeof msg.gameSeat === 'number') ? msg.gameSeat : this._seatFallback();
+          if (this.seat === 0 && this.room) {
+            if (msg.finished || this._looksFinishedState(msg.snapshot) || this._looksFinishedState(msg.hostState)) {
+              // 对局已结束：服务器存档已清除，本地备份也一并清掉，避免误恢复旧局
+              this._clearHostBackup(this.room);
+            } else {
+              const patch = {
+                game: this.game,
+                capacity: this.capacity,
+                requiresStart: !!msg.requiresStart,
+                started: !!msg.started,
+                activeCount: this.activeCount,
+                aiCount: this.aiCount,
+                gameSeats: msg.gameSeats || null,
+                turn: msg.turn === undefined ? null : msg.turn
+              };
+              const cur = this._readHostBackup(this.room);
+              if (!cur || cur.snapshot === undefined) { if (msg.snapshot !== undefined) patch.snapshot = msg.snapshot; }
+              if (!cur || cur.hostState === undefined) { if (msg.hostState !== undefined) patch.hostState = msg.hostState; }
+              this._writeHostBackup(patch);
+            }
+          }
           const chatHistory = Array.isArray(msg.chat) ? msg.chat.slice(-60) : [];
           this.chatLog = chatHistory;
           this._fire('chatReset', chatHistory);
@@ -407,6 +613,14 @@
           if (msg.gameSeats && this.seat !== null && msg.gameSeats[this.seat] !== undefined) {
             this.gameSeat = msg.gameSeats[this.seat];
           }
+          if (this.seat === 0 && this.room) {
+            this._writeHostBackup({
+              started: true,
+              activeCount: this.activeCount,
+              aiCount: this.aiCount,
+              gameSeats: msg.gameSeats || (this._readHostBackup(this.room) || {}).gameSeats || null
+            });
+          }
           this._fire('started', msg);
           break;
         case 'snapshot':
@@ -419,6 +633,9 @@
           if (msg.started) this.started = true;
           if (Array.isArray(msg.occupied)) this.occupied = msg.occupied.slice();
           if (typeof msg.capacity === 'number') this.capacity = msg.capacity;
+          if (this.seat === 0 && this.room) {
+            this._writeHostBackup({ started: !!this.started, capacity: this.capacity });
+          }
           this._fire('peer', msg);
           break;
         case 'log':
@@ -443,6 +660,10 @@
           break;
         case 'kicked':
           this._manualClose = true;
+          this._wantReconnect = false;
+          this._autoReconnecting = false;
+          this._clearReconnectTimer();
+          this._clearHostBackup(msg.room || this.room);
           this._markKicked(msg.room || this.room);
           this._clearPersist();
           this._closeSocket(true);
@@ -458,6 +679,19 @@
           this._fire('kicked', msg);
           break;
         case 'error':
+          if (msg.code === 'room_not_found' && this.room && !this._restoreTried) {
+            if (this._restoreRoomFromBackup()) break;
+          }
+          if (msg.code === 'room_exists' && this.room && !this._manualClose) {
+            // 恢复请求与已有房间撞车（例如重复触发）：直接按原身份重新加入，不再报错
+            this._restoreTried = false;
+            this.reconnect(true);
+            break;
+          }
+          if (msg.code === 'room_not_found' || msg.code === 'restore_failed') {
+            this._wantReconnect = false;
+            this._clearReconnectTimer();
+          }
           this._fire('error', msg.message || '操作无效。');
           break;
         default:
@@ -862,13 +1096,17 @@
         this.client.sendStart(Number(this.aiSelect.value) || 0);
       });
       this.btnLeave.addEventListener('click', () => this._leaveRoom());
-      this.barReconnect.addEventListener('click', () => this.client.reconnect());
+      this.barReconnect.addEventListener('click', () => {
+        this._setBarState('正在重连…', '');
+        if (!this.client.reconnect()) this._setBarState('没有可重连的房间', 'bad');
+      });
       this.btnCopy.addEventListener('click', () => this._copyRoomCode(this.btnCopy));
       this.barCopy.addEventListener('click', () => this._copyRoomCode(this.barCopy));
       this.chat = new RelayChat(this.client, { container: this.container });
 
       // 绑定客户端钩子（内部处理后再转发给外部）
       const c = this.client;
+      c.onStatus = m => { this._setBarState(m, ''); if (this._extStatus) this._extStatus(m); };
       c.onWelcome = w => { this._onWelcome(w); if (this._extWelcome) this._extWelcome(w); };
       c.onPeer = p => { this._onPeer(p); if (this._extPeer) this._extPeer(p); };
       c.onStarted = m => { this._onStarted(m); if (this._extStarted) this._extStarted(m); };
@@ -880,7 +1118,7 @@
         if (this._extError) this._extError(m);
       };
       c.onClose = () => {
-        this._setBarState('连接已断开，点击重连', 'bad');
+        this._setBarState('连接已断开，正在自动重连…（也可点「重连」）', 'bad');
         if (this._extClose) this._extClose();
       };
       // 被房主移出房间：清空座位列表并收起状态栏
@@ -1092,6 +1330,7 @@
     set onError(fn) { this._extError = fn; }
     set onClose(fn) { this._extClose = fn; }
     set onKicked(fn) { this._extKicked = fn; }
+    set onStatus(fn) { this._extStatus = fn; }
     set onSnapshot(fn) { this.client.onSnapshot = fn; }
     set onAction(fn) { this.client.onAction = fn; }
     set onReset(fn) { this.client.onReset = fn; }
