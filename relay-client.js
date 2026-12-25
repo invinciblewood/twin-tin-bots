@@ -62,6 +62,8 @@
       this._backupQueue = {};
       this._backupTimer = null;
       this._wakeInstalled = false;
+      this.hostSeat = 0;
+      this.hostMigrate = !!opts.hostMigrate;
       // 事件钩子（由使用方赋值）
       this.onWelcome = null;
       this.onStarted = null;
@@ -224,6 +226,11 @@
       return false;
     }
 
+    // 这一端是不是房主：房主掉线后可能已移交给别人，不能再写死“座位 0”
+    _isHostNow() {
+      return this.seat !== null && this.seat !== undefined && Number(this.seat) === Number(this.hostSeat);
+    }
+
     /* ---------- 房主本地存档备份（服务器重启/部署后用于按原房间号恢复） ---------- */
     _backupKey(code) {
       return 'relay:backup:' + (this.game || 'default') + ':' + String(code || '');
@@ -307,7 +314,7 @@
     _restoreRoomFromBackup() {
       const saved = this._readSaved();
       if (!saved || !this.room || String(saved.room) !== String(this.room)) return false;
-      if (Number(saved.seat) !== 0) return false; // 只有原房主能按原房间号重建房间
+      if (Number(saved.seat) !== Number(this.hostSeat)) return false; // 只有房主端能按原房间号重建房间
       const b = this._readHostBackup(this.room);
       if (!b || !b.game || ((b.snapshot === null || b.snapshot === undefined) && (b.hostState === null || b.hostState === undefined))) return false;
       if (b.finished) return false;
@@ -322,6 +329,8 @@
           game: b.game,
           capacity: b.capacity || this.capacity,
           requiresStart: !!b.requiresStart,
+          hostMigrate: !!b.hostMigrate,
+          selfSeat: Number(saved.seat) || 0,
           started: !!b.started,
           activeCount: b.activeCount || 0,
           aiCount: b.aiCount || 0,
@@ -426,6 +435,7 @@
       this._restoreTried = false;
       this._closeSocket(true);
       this.room = null; this.seat = null; this.side = null; this.token = null; this.hostState = null; this.started = false;
+      this.hostSeat = 0;
       this._clearPersist();
       this.chatLog = [];
       this._fire('chatReset', []);
@@ -435,6 +445,7 @@
       this._open(() => {
         const msg = { type: 'create', game: this.game };
         if (hasCap) msg.capacity = this.capacity;
+        if (this.hostMigrate) msg.hostMigrate = true;
         this._send(msg);
       });
     }
@@ -499,7 +510,7 @@
     }
 
     sendSnapshot(state, turn) {
-      if (this.seat === 0 && this.room) {
+      if (this._isHostNow() && this.room) {
         if (this._looksFinishedState(state)) this._clearHostBackup(this.room);
         else this._writeHostBackup({ snapshot: state, turn: turn === undefined ? null : turn });
       }
@@ -513,7 +524,7 @@
 
     // 房主上传完整权威存档：保存在服务器，房主重连时发回房主恢复整局
     sendHostState(state, turn) {
-      if (this.seat === 0 && this.room) {
+      if (this._isHostNow() && this.room) {
         if (this._looksFinishedState(state)) this._clearHostBackup(this.room);
         else this._writeHostBackup({ hostState: state, turn: turn === undefined ? null : turn });
       }
@@ -543,6 +554,7 @@
       if (this.room) this._clearHostBackup(this.room);
       this._closeSocket(false);
       this.room = null; this.seat = null; this.side = null; this.token = null; this.hostState = null; this.started = false;
+      this.hostSeat = 0;
       this._clearPersist();
       this.chatLog = [];
       this._fire('chatReset', []);
@@ -572,12 +584,14 @@
           if (msg.token !== undefined) this.token = msg.token || null;
           if (msg.hostState !== undefined) this.hostState = msg.hostState;
           if (msg.capacity !== undefined) this.capacity = msg.capacity;
+          if (msg.hostSeat !== undefined && msg.hostSeat !== null) this.hostSeat = Number(msg.hostSeat);
+          else if (msg.seat === 0) this.hostSeat = 0;
           this.started = !!msg.started;
           this.occupied = Array.isArray(msg.occupied) ? msg.occupied.slice() : this.occupied;
           this.activeCount = msg.activeCount || 0;
           this.aiCount = msg.aiCount || 0;
           this.gameSeat = (typeof msg.gameSeat === 'number') ? msg.gameSeat : this._seatFallback();
-          if (this.seat === 0 && this.room) {
+          if (this._isHostNow() && this.room) {
             if (msg.finished || this._looksFinishedState(msg.snapshot) || this._looksFinishedState(msg.hostState)) {
               // 对局已结束：服务器存档已清除，本地备份也一并清掉，避免误恢复旧局
               this._clearHostBackup(this.room);
@@ -590,6 +604,9 @@
                 activeCount: this.activeCount,
                 aiCount: this.aiCount,
                 gameSeats: msg.gameSeats || null,
+                hostMigrate: !!this.hostMigrate,
+                hostSeat: Number(this.hostSeat) || 0,
+                selfSeat: Number(this.seat) || 0,
                 turn: msg.turn === undefined ? null : msg.turn
               };
               const cur = this._readHostBackup(this.room);
@@ -613,7 +630,7 @@
           if (msg.gameSeats && this.seat !== null && msg.gameSeats[this.seat] !== undefined) {
             this.gameSeat = msg.gameSeats[this.seat];
           }
-          if (this.seat === 0 && this.room) {
+          if (this._isHostNow() && this.room) {
             this._writeHostBackup({
               started: true,
               activeCount: this.activeCount,
@@ -633,8 +650,14 @@
           if (msg.started) this.started = true;
           if (Array.isArray(msg.occupied)) this.occupied = msg.occupied.slice();
           if (typeof msg.capacity === 'number') this.capacity = msg.capacity;
-          if (this.seat === 0 && this.room) {
-            this._writeHostBackup({ started: !!this.started, capacity: this.capacity });
+          if (msg.hostSeat !== undefined && msg.hostSeat !== null) this.hostSeat = Number(msg.hostSeat);
+          if (this._isHostNow() && this.room) {
+            this._writeHostBackup({
+              started: !!this.started,
+              capacity: this.capacity,
+              hostSeat: Number(this.hostSeat) || 0,
+              selfSeat: Number(this.seat) || 0
+            });
           }
           this._fire('peer', msg);
           break;
@@ -668,6 +691,7 @@
           this._clearPersist();
           this._closeSocket(true);
           this.room = msg.room || this.room;
+          this.hostSeat = 0;
           this.seat = null;
           this.side = null;
           this.token = null;
@@ -1187,8 +1211,12 @@
       this.barState.className = 'rs' + (kind ? ' ' + kind : '');
     }
 
+    _hostSeat() {
+      const hs = Number(this.client && this.client.hostSeat);
+      return Number.isInteger(hs) && hs >= 0 ? hs : 0;
+    }
     _seatLabel(seat) {
-      if (seat === 0) return '房主';
+      if (typeof seat === 'number' && seat >= 0 && seat === this._hostSeat()) return '房主';
       if (typeof seat === 'number' && seat >= 0) return '玩家 ' + (seat + 1);
       return '—';
     }
@@ -1197,13 +1225,13 @@
     _refreshSeats(occupied) {
       if (!this.seatList) return;
       const list = Array.isArray(occupied) ? occupied : [];
-      const isHost = this.client.seat === 0;
+      const isHost = this.client.seat !== null && this.client.seat !== undefined && this.client.seat === this._hostSeat();
       this.seatList.innerHTML = '';
       list.forEach(seat => {
         const chip = document.createElement('span');
         chip.className = 'relay-seat' + (seat === this.client.seat ? ' me' : '');
         chip.textContent = this._seatLabel(seat);
-        if (isHost && seat !== 0) {
+        if (isHost && seat !== this._hostSeat()) {
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'relay-kick';
@@ -1254,7 +1282,7 @@
     }
 
     _refreshRoom(w) {
-      const isHost = this.client.seat === 0;
+      const isHost = this.client.seat !== null && this.client.seat !== undefined && this.client.seat === this._hostSeat();
       const occupied = (w && Array.isArray(w.occupied)) ? w.occupied : this.client.occupied;
       const capacity = (w && w.capacity) ? w.capacity : this.client.capacity;
       const count = occupied.length;
@@ -1306,9 +1334,14 @@
     }
 
     _onPeer(p) {
+      const hs = (typeof p.hostSeat === 'number') ? p.hostSeat : this._hostSeat();
+      const meHost = this.client.seat !== null && this.client.seat !== undefined && this.client.seat === hs;
       let text, kind = '';
-      if (p.connected === false) {
-        text = (p.seat === 0 ? '房主' : '有玩家') + '已断开，可凭房码重连';
+      if (p.connected === false && meHost) {
+        text = '房主已移交给你，对局继续';
+        kind = 'good';
+      } else if (p.connected === false) {
+        text = (p.seat === hs ? '房主' : '有玩家') + '已断开，可凭房码重连';
         kind = 'bad';
       } else if (p.started || this.client.started) {
         text = '对局进行中';
@@ -1317,6 +1350,7 @@
         text = '已入座 ' + ((p.occupied || []).length) + ' 人';
       }
       this._setBarState(text, kind);
+      if (this.barSide) this.barSide.textContent = this._seatLabel(this.client.seat);
       this._refreshSeats(p.occupied);
       if (this.allowStart && !p.started && this.roomView && !this.roomView.hidden) {
         this._refreshRoom(p);

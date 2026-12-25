@@ -385,6 +385,8 @@ function relaySaveRecord(room) {
     game: room.game,
     capacity: room.capacity,
     requiresStart: !!room.requiresStart,
+    hostMigrate: !!room.hostMigrate,
+    hostSeat: relayHostSeat(room),
     started: !!room.started,
     activeCount: room.activeCount || 0,
     aiCount: room.aiCount || 0,
@@ -456,6 +458,9 @@ function loadRelaySaves() {
       game: rec.game || '',
       capacity,
       requiresStart: !!rec.requiresStart,
+      hostMigrate: !!rec.hostMigrate,
+      hostSeat: (Number.isInteger(Number(rec.hostSeat)) && Number(rec.hostSeat) >= 0 && Number(rec.hostSeat) < capacity)
+        ? Number(rec.hostSeat) : 0,
       seats: new Array(capacity).fill(null),
       seatTokens,
       everSeated: new Set(Array.isArray(rec.everSeated) ? rec.everSeated : []),
@@ -543,18 +548,29 @@ function relayOccupied(room) {
   return list;
 }
 
+/* 当前房主座位：默认 0；房主掉线时可在开启 hostMigrate 的房间里移交给其他人 */
+function relayHostSeat(room) {
+  const seat = Number(room.hostSeat);
+  if (Number.isInteger(seat) && seat >= 0 && seat < room.capacity) return seat;
+  return 0;
+}
+
+function relayIsHost(room, ws) {
+  return !!ws && room.seats[relayHostSeat(room)] === ws;
+}
+
 function relayGameSeat(room, ws) {
   const index = room.seats.indexOf(ws);
   if (index < 0) return -1;
-  if (room.started && room.gameSeats && room.gameSeats[index] !== undefined) {
+  if (room.gameSeats && room.gameSeats[index] !== undefined) {
     return room.gameSeats[index];
   }
   const order = relayOccupied(room).indexOf(index);
   return order >= 0 ? order : index;
 }
 
-function relaySeatLabel(seat) {
-  return seat === 0 ? '房主' : ('玩家 ' + (seat + 1));
+function relaySeatLabel(room, seat) {
+  return seat === relayHostSeat(room) ? '房主' : ('玩家 ' + (seat + 1));
 }
 
 function relayIsWaiting(room) {
@@ -585,7 +601,7 @@ function relayChat(ws, room, msg) {
   const text = cleanChatText(msg.text);
   if (!text) return;
   if (!Array.isArray(room.chat)) room.chat = [];
-  const entry = { from: seat, label: relaySeatLabel(seat), text, ts: Date.now() };
+  const entry = { from: seat, label: relaySeatLabel(room, seat), text, ts: Date.now() };
   room.chat.push(entry);
   if (room.chat.length > 60) room.chat.splice(0, room.chat.length - 60);
   const payload = { type: 'chat', ...entry };
@@ -602,6 +618,9 @@ function relayWelcome(room, ws, seat) {
     token: (room.seatTokens && room.seatTokens[seat]) || null,
     capacity: room.capacity,
     requiresStart: !!room.requiresStart,
+    hostMigrate: !!room.hostMigrate,
+    hostSeat: relayHostSeat(room),
+    isHost: seat === relayHostSeat(room),
     started: room.started,
     activeCount: room.activeCount,
     aiCount: room.aiCount,
@@ -609,7 +628,7 @@ function relayWelcome(room, ws, seat) {
     gameSeats: room.gameSeats || null,
     gameSeat: relayGameSeat(room, ws),
     snapshot: (room.seatSnapshots && room.seatSnapshots[seat] !== undefined) ? room.seatSnapshots[seat] : room.snapshot,
-    hostState: (seat === 0 && room.hostState !== undefined) ? room.hostState : null,
+    hostState: (seat === relayHostSeat(room) && room.hostState !== undefined) ? room.hostState : null,
     finished: !!room.finished,
     turn: room.turn,
     waiting: relayIsWaiting(room),
@@ -632,7 +651,9 @@ function relayPeerChanged(room, seat, connected) {
       started: room.started,
       activeCount: room.activeCount,
       aiCount: room.aiCount,
-      occupied
+      occupied,
+      hostSeat: relayHostSeat(room),
+      hostMigrate: !!room.hostMigrate
     });
   }
 }
@@ -649,6 +670,8 @@ function relayCreate(ws, msg) {
     game: msg.game,
     capacity,
     requiresStart,
+    hostMigrate: !!msg.hostMigrate,
+    hostSeat: 0,
     seats: new Array(capacity).fill(null),
     seatTokens: {},
     everSeated: new Set(),
@@ -732,7 +755,7 @@ function relayJoin(ws, room, msg) {
       if (stale.readyState === 1) stale.close(4000, 'seat-taken');
       else if (typeof stale.terminate === 'function') stale.terminate();
     } catch (_) {}
-    relayBroadcastLog(room, `${relaySeatLabel(seat)}重新连接，已接管座位。`, 'l-good');
+    relayBroadcastLog(room, `${relaySeatLabel(room, seat)}重新连接，已接管座位。`, 'l-good');
   }
   if (!(byToken && room.seatTokens[seat])) {
     room.seatTokens[seat] = relayNewToken();
@@ -742,13 +765,13 @@ function relayJoin(ws, room, msg) {
   ws.relay = room;
   ws.seatIndex = seat;
   send(ws, relayWelcome(room, ws, seat));
-  relayBroadcastLog(room, `${relaySeatLabel(seat)}已连接。`, 'l-good');
+  relayBroadcastLog(room, `${relaySeatLabel(room, seat)}已连接。`, 'l-good');
   relayPeerChanged(room, seat, true);
   scheduleSave();
 }
 
 function relayStart(ws, room, msg) {
-  if (room.seats[0] !== ws) return sendError(ws, '只有房主能开始对局。');
+  if (!relayIsHost(room, ws)) return sendError(ws, '只有房主能开始对局。');
   if (room.started) {
     // 已开局后再次点“开始”：只把开局信息重发一遍，不再报错（房主重连后需要）
     const occ = relayOccupied(room);
@@ -797,10 +820,10 @@ function relayStart(ws, room, msg) {
 }
 
 function relayKick(ws, room, msg) {
-  if (room.seats[0] !== ws) return sendError(ws, '只有房主可以移出玩家。');
+  if (!relayIsHost(room, ws)) return sendError(ws, '只有房主可以移出玩家。');
   const seat = Number(msg.seat);
   if (!Number.isInteger(seat) || seat < 0 || seat >= room.capacity) return sendError(ws, '座位无效。');
-  if (seat === 0) return sendError(ws, '不能移出房主。');
+  if (seat === relayHostSeat(room)) return sendError(ws, '不能移出房主。');
   const target = room.seats[seat];
   const wasPlayer = !!target || (room.started && room.gameSeats && room.gameSeats[seat] !== undefined);
   if (!wasPlayer) return sendError(ws, '该座位没有玩家。');
@@ -816,13 +839,13 @@ function relayKick(ws, room, msg) {
   }
   // 座位彻底释放：即使是开局后的座位，也允许其他人凭房码坐进来
   delete room.seatTokens[seat];
-  relayBroadcastLog(room, `${relaySeatLabel(seat)}被房主移出了房间，该座位已空出。`, 'l-warn');
+  relayBroadcastLog(room, `${relaySeatLabel(room, seat)}被房主移出了房间，该座位已空出。`, 'l-warn');
   relayPeerChanged(room, seat, false);
   scheduleSave();
 }
 
 function relaySnapshot(ws, room, msg) {
-  if (room.seats[0] !== ws) return sendError(ws, '只有房主能同步状态。');
+  if (!relayIsHost(room, ws)) return sendError(ws, '只有房主能同步状态。');
   // msg.to 存在时只发给该座位（手牌等私有信息）；否则按公开快照广播
   const targeted = msg.to !== undefined && msg.to !== null;
   if (!targeted) {
@@ -858,7 +881,7 @@ function relaySnapshot(ws, room, msg) {
 // 房主上传完整权威存档（含双方手牌等私有信息），只保存在服务器；
 // 房主重连时原样发回给房主，其他座位只能拿到各自受限快照。
 function relayHostState(ws, room, msg) {
-  if (room.seats[0] !== ws) return sendError(ws, '只有房主能同步存档。');
+  if (!relayIsHost(room, ws)) return sendError(ws, '只有房主能同步存档。');
   if (msg.state !== undefined) room.hostState = msg.state;
   if (msg.turn !== undefined) room.turn = msg.turn;
   relayNoteFinished(room, msg.state);
@@ -875,7 +898,7 @@ function relayAction(ws, room, msg) {
   const isUndo = msg.action && msg.action.g === 'undo';
   const isNecroChoice = msg.action && msg.action.g === 'necroChoice';
   if (!isUndo && !isNecroChoice && turnSeat !== null && turnSeat !== gameSeat) return sendError(ws, '现在不是你的回合。');
-  const host = room.seats[0];
+  const host = room.seats[relayHostSeat(room)];
   if (!host) return sendError(ws, '房主不在线，暂时无法操作。');
   send(host, {
     type: 'action',
@@ -889,7 +912,7 @@ function relayAction(ws, room, msg) {
 function relayReset(ws, room) {
   const seat = room.seats.indexOf(ws);
   if (seat < 0) return sendError(ws, '请先创建或加入房间。');
-  const host = room.seats[0];
+  const host = room.seats[relayHostSeat(room)];
   if (!host) return sendError(ws, '房主不在线，无法重新开始。');
   send(host, { type: 'reset', from: relaySideForSeat(seat), seat });
 }
@@ -932,11 +955,26 @@ function relayRestore(ws, msg) {
     gameSeats = {};
     for (let i = 0; i < capacity; i++) gameSeats[i] = i;
   }
+  const selfSeatNum = Number(b.selfSeat);
+  const fromSeat = (Number.isInteger(selfSeatNum) && selfSeatNum >= 0 && selfSeatNum < capacity) ? selfSeatNum : 0;
+  if (gameSeats && fromSeat !== 0) {
+    // 恢复者是半路接手的房主：把他换到 0 号位，其余座位对角交换，保证各自的游戏内身份不变
+    const remapped = {};
+    for (const key of Object.keys(gameSeats)) {
+      const oldSeat = Number(key);
+      if (!Number.isInteger(oldSeat)) continue;
+      const newSeat = oldSeat === fromSeat ? 0 : (oldSeat === 0 ? fromSeat : oldSeat);
+      remapped[newSeat] = gameSeats[key];
+    }
+    gameSeats = remapped;
+  }
   const room = {
     code,
     game,
     capacity,
     requiresStart: !!b.requiresStart,
+    hostMigrate: !!b.hostMigrate,
+    hostSeat: 0,
     seats: new Array(capacity).fill(null),
     seatTokens: {},
     everSeated: new Set(),
@@ -972,7 +1010,22 @@ function relayLeave(ws) {
   if (seat < 0) return;
   room.seats[seat] = null;
   ws.relay = null;
-  relayBroadcastLog(room, `${relaySeatLabel(seat)}已断开，可用房码重连。`, 'l-warn');
+  const wasHost = seat === relayHostSeat(room);
+  relayBroadcastLog(room, `${relaySeatLabel(room, seat)}已断开，可用房码重连。`, 'l-warn');
+  // 房主掉线：开启 hostMigrate 的房间把房主移交给仍在房间里的玩家，避免整局作废
+  if (wasHost && room.hostMigrate && !room.finished) {
+    const candidates = relayOccupied(room);
+    if (candidates.length) {
+      const nextHost = candidates[0];
+      room.hostSeat = nextHost;
+      if (!room.gameSeats) {
+        room.gameSeats = {};
+        for (let i = 0; i < room.capacity; i++) room.gameSeats[i] = i;
+      }
+      if (!room.started) room.activeCount = candidates.length;
+      relayBroadcastLog(room, `房主掉线，房主已移交给 玩家 ${nextHost + 1}，对局继续。`, 'l-good');
+    }
+  }
   relayPeerChanged(room, seat, false);
   if (!relayOccupied(room).length) {
     if (room.finished) {

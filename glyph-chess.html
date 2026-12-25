@@ -4299,8 +4299,8 @@ var relay = null, relayUI = null;
 var relaySide = null, relayConnected = false, relayWaiting = true, relaying = false;
 
 function onlineMode(){ return !!(relay && relaySide); }
-function isHost(){ return relaySide === 'blue'; }
-function localTurnNum(){ return isHost() ? 0 : 1; }
+function isHost(){ return !!(relay && relay.seat !== null && relay.seat !== undefined && Number(relay.seat) === Number(relay.hostSeat)); }
+function localTurnNum(){ return relaySide === 'blue' ? 0 : 1; }
 function isMyTurn(){ return !!(state && state.turn === localTurnNum()); }
 function relayReady(){ return !!(relayConnected && !relayWaiting); }
 function relayTurnOf(){ return (state && state.turn === 0) ? 'blue' : 'red'; }
@@ -4595,12 +4595,17 @@ function onlineOnWelcome(w){
 function onlineOnSnapshot(s){ applyRemoteSnapshot(s); }
 function onlineOnAction(msg){ if (isHost()) relayDispatch(msg.action); }
 function onlineOnReset(){ if (isHost()) newGame('online'); }
-function onlineOnPeer(p){ relayWaiting = !!p.waiting; render(); }
+function onlineOnPeer(p){
+  relayWaiting = !!p.waiting;
+  var wasHost = isHost();
+  render();
+  if (!wasHost && isHost() && state) toast('房主已掉线，你已接任房主，对局继续。');
+}
 function onlineOnClose(){ relayConnected = false; relayWaiting = true; render(); }
 function startOnlineUI(){
   if (typeof RelayClient === 'undefined'){ toast('联机需要通过部署网址打开（当前为本地文件模式）。'); return; }
   if (relayUI){ relayUI.show(); return; }
-  relay = new RelayClient({game:'glyph-chess'});
+  relay = new RelayClient({game:'glyph-chess', hostMigrate:true});
   relay.onSnapshot = onlineOnSnapshot;
   relay.onAction = onlineOnAction;
   relay.onReset = onlineOnReset;
