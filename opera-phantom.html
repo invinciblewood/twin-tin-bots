@@ -39,6 +39,7 @@ button{font-family:inherit}
 .btn.big{font-size:18px;padding:14px 26px;border-radius:18px}
 .btn:disabled{opacity:.4;cursor:not-allowed;transform:none;filter:none}
 .btn.hold{user-select:none;-webkit-user-select:none}
+a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
 
 .view{display:none;animation:fadeIn .4s ease}
 .view.on{display:block}
@@ -105,6 +106,7 @@ body:has(.relay-bar.show) #topbar{padding-right:260px}
 }
 .tb-btn{background:rgba(255,255,255,.05);border:1px solid rgba(201,162,92,.3);color:var(--ink2);border-radius:10px;padding:6px 12px;font-size:13px;cursor:pointer;transition:filter .12s}
 .tb-btn:hover{filter:brightness(1.3)}
+a.tb-btn{text-decoration:none;display:inline-flex;align-items:center;gap:4px}
 
 /* ========== 游戏主区 ========== */
 #view-game{padding:12px 14px 90px;max-width:1560px;margin:0 auto}
@@ -292,6 +294,7 @@ body:has(.relay-bar.show) #topbar{padding-right:260px}
     <div class="title-actions">
       <button class="btn ghosty" id="btnRules1">📖 完整规则</button>
       <button class="btn ghosty" id="btnHowto">🆕 新手 60 秒上手</button>
+      <a class="btn ghosty" href="./lobby.html" title="返回游戏大厅">🏠 返回大厅</a>
     </div>
     <div class="credit">
       原桌游《Le Fantôme de l'Opéra》(Hurrican, 2013)，设计师 Bruno Cathala &amp; Ludovic Maublanc，插画 Jean-Marie Minguez，基于 Mr. Jack 系统。本网页为粉丝自制教学版，规则忠实官方；地图为依据官方规则与示例照片的重构版；角色头像部分裁自官方角色卡、部分为同风格 AI 生成。<br>页面与实现：作者：大肚哥
@@ -307,6 +310,7 @@ body:has(.relay-bar.show) #topbar{padding-right:260px}
   <button class="tb-btn" id="btnPeek">👁 查看身份</button>
   <button class="tb-btn" id="btnRules2">📖 规则</button>
   <button class="tb-btn" id="btnRestart">↺ 重新开局</button>
+  <a class="tb-btn" href="./lobby.html" title="返回游戏大厅">🏠 返回大厅</a>
 </header>
 
 <!-- ============ 视图：游戏 ============ -->
