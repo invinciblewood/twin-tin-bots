@@ -63,7 +63,8 @@
       this._backupTimer = null;
       this._wakeInstalled = false;
       this.hostSeat = 0;
-      this.hostMigrate = !!opts.hostMigrate;
+      // 房主掉线自动交接：默认开启，个别游戏可用 hostMigrate:false 关掉
+      this.hostMigrate = opts.hostMigrate !== false;
       // 事件钩子（由使用方赋值）
       this.onWelcome = null;
       this.onStarted = null;
@@ -75,6 +76,7 @@
       this.onLog = null;
       this.onReset = null;
       this.onKicked = null;
+      this.onHostHandoff = null;   // 房主掉线后由服务器移交权威存档：{hostSeat,snapshot,hostState,seatSnapshots,...}
       this.onStatus = null;
     }
 
@@ -642,6 +644,27 @@
           break;
         case 'snapshot':
           this._fire('snapshot', msg);
+          break;
+        case 'hostHandoff':
+          // 房主掉线，服务器把房主移交给我：先更新房主座位，再交给游戏端恢复权威存档
+          if (msg.hostSeat !== undefined && msg.hostSeat !== null) this.hostSeat = Number(msg.hostSeat);
+          if (msg.seat !== undefined && msg.seat !== null) this.seat = Number(msg.seat);
+          if (msg.hostState !== undefined) this.hostState = msg.hostState;
+          if (msg.started) this.started = true;
+          if (Array.isArray(msg.occupied)) this.occupied = msg.occupied.slice();
+          // 接任房主后把收到的权威存档写进本地备份：接任者刷新页面也能按原房间号恢复
+          if (this._isHostNow() && this.room) {
+            this._writeHostBackup({
+              started: !!this.started,
+              capacity: this.capacity,
+              hostSeat: Number(this.hostSeat) || 0,
+              selfSeat: Number(this.seat) || 0,
+              gameSeats: msg.gameSeats || null,
+              snapshot: msg.snapshot === undefined ? null : msg.snapshot,
+              hostState: msg.hostState === undefined ? null : msg.hostState
+            });
+          }
+          this._fire('hostHandoff', msg);
           break;
         case 'action':
           this._fire('action', msg);

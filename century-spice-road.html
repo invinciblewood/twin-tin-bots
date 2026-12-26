@@ -2650,7 +2650,8 @@ syncAIOptions();
 var relay=null, relayUI=null, relaySide=null, relayConnected=false, relayWaiting=true;
 var relaySeat=null, relayGameSeat=0, relayStarted=false, relayCfg=null;
 function onlineMode(){ return !!(relay && relaySide); }
-function isHost(){ return relayGameSeat===0; }
+/* 房主 = 当前持有权威的一端；房主掉线后会移交，不能写死座位 0 */
+function isHost(){ return !!(relay && relay.seat!==null && relay.seat!==undefined && Number(relay.seat)===Number(relay.hostSeat)); }
 function localSeat(){ return relayGameSeat; }
 function relayReady(){ return !!(relayConnected && relayStarted); }
 function relayTurnOf(){ return G ? G.cur : null; }
@@ -2781,6 +2782,17 @@ function onlineOnStarted(m){
   }
 }
 function onlineOnSnapshot(s){ applySnapshot(s); }
+/* 房主掉线，服务器把权威移交给我：恢复局面后接着跑 AI 并广播 */
+function onlineOnHostHandoff(m){
+  if(relay && relay.seat!==null && relay.seat!==undefined) relaySeat=relay.seat;
+  if(relay && typeof relay.gameSeat==='number') relayGameSeat=relay.gameSeat;
+  relayConnected=true; relayStarted=relayStarted||!!m.started;
+  var st=(m.hostState&&m.hostState.players)?m.hostState:(m.snapshot&&m.snapshot.players?m.snapshot:null);
+  if(st) applySnapshot({state:st});
+  if(!relayCfg) relayCfg={total:Math.min(5,(m.activeCount||1)+(m.aiCount||0)), aiCount:Math.min(m.aiCount||0,Math.max(0,5-(m.activeCount||1)))};
+  toast('房主已掉线，由你接任房主，对局继续。');
+  if(G){ scheduleAI(); renderAll(); }
+}
 function onlineOnAction(msg){
   if(!isHost()) return;
   var a=msg.action;
@@ -2817,10 +2829,11 @@ function startSingle(){ leaveOnline(); }
 function startOnlineUI(){
   if(typeof RelayClient==='undefined'){ toast('联机需要通过部署网址打开（当前为本地文件模式）。'); return; }
   if(relayUI){ relayUI.show(); return; }
-  relay=new RelayClient({game:'century-spice-road'});
+  relay=new RelayClient({game:'century-spice-road', hostMigrate:true});
   relay.onSnapshot=onlineOnSnapshot;
   relay.onAction=onlineOnAction;
   relay.onReset=onlineOnReset;
+  relay.onHostHandoff=onlineOnHostHandoff;
   relayUI=new RelayUI(relay,{title:'香料之路 · 联机对战',onSingle:startSingle,allowStart:true,minPlayers:2,maxPlayers:5,maxTotal:5});
   relayUI.onWelcome=onlineOnWelcome;
   relayUI.onStarted=onlineOnStarted;

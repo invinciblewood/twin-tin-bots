@@ -1802,7 +1802,7 @@ $('#btnRestart').onclick = () => {
 };
 $('#btnRules').onclick = openRules;
 /* ---------- 联机（房主权威，固定双人，手牌保密） ---------- */
-const NET = { active:false, started:false, room:null, seat:null, capacity:2, occupied:[], isHost:false };
+const NET = { active:false, started:false, room:null, seat:null, hostSeat:0, capacity:2, occupied:[], isHost:false };
 let netClient = null;
 let netChat = null;
 
@@ -1820,7 +1820,7 @@ function updateOnlineUI(){
   const seats = [];
   for (let i = 0; i < 2; i++){
     const taken = NET.occupied.indexOf(i) >= 0;
-    const label = taken ? (i === NET.seat ? '你' : (i === 0 ? '房主' : '玩家 2')) : '空位';
+    const label = taken ? (i === NET.seat ? '你' : (i === (NET.hostSeat || 0) ? '房主' : '玩家 2')) : '空位';
     seats.push(`<div class="online-seat${taken ? ' on' : ''}">${i + 1} 号座位：${label}</div>`);
   }
   $('#onlineSeats').innerHTML = seats.join('');
@@ -1836,23 +1836,25 @@ function sendGuestAction(action){
 }
 function ensureClient(){
   if (netClient) return netClient;
-  netClient = new RelayClient({ game:'war-chest' });
+  netClient = new RelayClient({ game:'war-chest', hostMigrate:true });
   netClient.onWelcome = msg => {
     NET.active = true;
     NET.room = msg.room; NET.seat = msg.seat;
     NET.capacity = msg.capacity || 2;
     NET.occupied = Array.isArray(msg.occupied) ? msg.occupied.slice() : [];
     NET.started = !!msg.started;
-    NET.isHost = msg.seat === 0;
+    NET.hostSeat = (typeof msg.hostSeat === 'number') ? msg.hostSeat : 0;
+    NET.isHost = NET.seat === NET.hostSeat;
     const snap = msg.snapshot || null;
     const hostSnap = msg.hostState || null;
     if (NET.started){
       $('#onlineModal').classList.remove('on');
+      ONLINE = true;
+      MY = (NET.seat === 0) ? 'A' : 'B'; OPP = (MY === 'A') ? 'B' : 'A';
       if (NET.isHost){
-        ONLINE = true; MY = 'A'; OPP = 'B';
         // 优先用服务器保存的完整权威存档恢复整局（刷新/掉线/重开浏览器后都能接着打）
         const saved = (hostSnap && hostSnap.players && hostSnap.hexes) ? hostSnap
-          : (snap && snap.view === 'A' ? snap : null);
+          : (snap && snap.view === MY ? snap : null);
         if (saved){
           S = JSON.parse(JSON.stringify(saved));
           delete S.view;
@@ -1862,8 +1864,7 @@ function ensureClient(){
           startNew();
         }
       } else {
-        ONLINE = true; MY = 'B'; OPP = 'A';
-        if (snap && snap.view === 'B'){
+        if (snap && snap.view === MY){
           applyNetSnapshot(snap);
         } else {
           resetSel(); refresh(); toast('正在同步对局…');
@@ -1877,6 +1878,7 @@ function ensureClient(){
   netClient.onPeer = msg => {
     NET.occupied = Array.isArray(msg.occupied) ? msg.occupied.slice() : NET.occupied;
     NET.capacity = msg.capacity || NET.capacity;
+    if (typeof msg.hostSeat === 'number') { NET.hostSeat = msg.hostSeat; NET.isHost = NET.seat === NET.hostSeat; }
     if (msg.started) NET.started = true;
     updateOnlineUI();
     if (NET.active && NET.started && NET.isHost && S) netBroadcast();
@@ -1886,16 +1888,40 @@ function ensureClient(){
     if (Array.isArray(msg.occupied)) NET.occupied = msg.occupied.slice();
     updateOnlineUI();
     $('#onlineModal').classList.remove('on');
+    ONLINE = true;
+    MY = (NET.seat === 0) ? 'A' : 'B'; OPP = (MY === 'A') ? 'B' : 'A';
     if (NET.isHost){
-      ONLINE = true; MY = 'A'; OPP = 'B';
       startNew();
     } else {
-      ONLINE = true; MY = 'B'; OPP = 'A';
       toast('对局开始，等待房主同步…');
     }
   };
   netClient.onAction = msg => { if (NET.isHost) hostHandleAction(msg); };
   netClient.onSnapshot = msg => { if (!NET.isHost) applyNetSnapshot(msg && msg.state); };
+  netClient.onHostHandoff = msg => {
+    NET.active = true;
+    NET.started = NET.started || !!msg.started;
+    if (typeof msg.seat === 'number') NET.seat = msg.seat;
+    NET.hostSeat = (typeof msg.hostSeat === 'number') ? msg.hostSeat : NET.seat;
+    NET.isHost = true;
+    if (Array.isArray(msg.occupied)) NET.occupied = msg.occupied.slice();
+    ONLINE = true;
+    MY = (NET.seat === 0) ? 'A' : 'B'; OPP = (MY === 'A') ? 'B' : 'A';
+    const seatSnap = (msg.seatSnapshots && msg.seatSnapshots[NET.seat]) ? msg.seatSnapshots[NET.seat] : null;
+    const st = (msg.hostState && msg.hostState.players) ? msg.hostState
+      : ((seatSnap && seatSnap.players) ? seatSnap : null);
+    if (st){
+      S = JSON.parse(JSON.stringify(st));
+      delete S.view;
+      resetSel(); refresh();
+      if (S.winner) showWin(); else $('#modal').classList.remove('on');
+    } else {
+      resetSel(); refresh();
+    }
+    updateOnlineUI();
+    toast('房主已掉线，由你接任房主，对局继续。');
+    netBroadcast();
+  };
   netClient.onError = text => { setOnlineStatus(text, true); toast(text); };
   netClient.onClose = () => {
     if (!NET.active) return;
@@ -2007,25 +2033,26 @@ function hostHandleAction(msg){
   const a = (msg && msg.action) || {};
   if (a.g === 'again'){ startNew(); return; }
   if (!S || S.winner){ netBroadcast(); return; }
-  if (S.turn !== 'B'){ netBroadcast(); return; }
+  // 房主掉线移交后，新宿主可能执 B 方，动作仍来自“对手座位”
+  if (S.turn !== OPP){ netBroadcast(); return; }
   if (a.g === 'act'){
-    if (!applyAction('B', a.act || {})){ netBroadcast(); return; }   // 非法操作：回推当前局面
-    hostAfterSideAction('B');
+    if (!applyAction(OPP, a.act || {})){ netBroadcast(); return; }   // 非法操作：回推当前局面
+    hostAfterSideAction(OPP);
     return;
   }
   if (a.g === 'freeMove'){
-    if (!S.freeMove || S.freeMove.side !== 'B'){ netBroadcast(); return; }
+    if (!S.freeMove || S.freeMove.side !== OPP){ netBroadcast(); return; }
     const to = String(a.to || '');
     if (!moveTargets(S.freeMove.hex).includes(to)){ netBroadcast(); return; }
     const u = unitAt(S.freeMove.hex);
     S.hexes[to].unit = u; S.hexes[S.freeMove.hex].unit = null;
     S.freeMove = null;
-    log('B', '雇佣兵免费移动。');
-    hostAfterSideAction('B');
+    log(OPP, '雇佣兵免费移动。');
+    hostAfterSideAction(OPP);
     return;
   }
   if (a.g === 'skipFree'){
-    if (!S.freeMove || S.freeMove.side !== 'B') return;
+    if (!S.freeMove || S.freeMove.side !== OPP) return;
     S.freeMove = null;
     hostAfterSideAction('B');
   }

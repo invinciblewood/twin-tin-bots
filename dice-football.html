@@ -5529,8 +5529,9 @@ var ONLINE_ENTRY = new Set([
 ]);
 
 function onlineMode(){ return !!(relay && relaySide); }
-function isHost(){ return relaySide === 'blue'; }
-function localPlayer(){ return isHost() ? PLAYER_A : PLAYER_B; }
+/* 房主 = 当前持有权威的一端；房主掉线后会移交，不能写死“蓝方” */
+function isHost(){ return !!(relay && relay.seat !== null && relay.seat !== undefined && Number(relay.seat) === Number(relay.hostSeat)); }
+function localPlayer(){ return relaySide === 'blue' ? PLAYER_A : PLAYER_B; }
 function relayReady(){ return !!(relayConnected && !relayWaiting); }
 
 function localActor(){
@@ -5807,7 +5808,7 @@ function onlineOnWelcome(w){
     applySnapshot(w.snapshot);
   }
 }
-function onlineOnSnapshot(s){ applySnapshot(s); }
+function onlineOnSnapshot(s){ if (!isHost()) applySnapshot(s); }
 function onlineOnAction(msg){
   if (!isHost()) return;
   var a = msg && msg.action;
@@ -5821,6 +5822,17 @@ function onlineOnAction(msg){
   }
 }
 function onlineOnReset(){ if (isHost()) game.newGame(); }
+/* 房主掉线，服务器把权威移交给我：恢复局面并继续广播 */
+function onlineOnHostHandoff(m){
+  relayConnected = true;
+  if (m && m.started) relayWaiting = false;
+  game.gameMode = 'online';
+  var st = (m && m.hostState && m.hostState.players) ? m.hostState
+    : ((m && m.snapshot && m.snapshot.players) ? m.snapshot : null);
+  if (st) applySnapshot(st);
+  game.showToast('房主已掉线，由你接任房主，对局继续。');
+  game.renderAll();
+}
 function onlineOnPeer(p){ relayWaiting = !!p.waiting; if (game) game.renderAll(); }
 function onlineOnClose(){ relayConnected = false; relayWaiting = true; if (game) game.renderAll(); game.showToast('连接已断开，可凭房码重连'); }
 function onlineRestart(){
@@ -5839,10 +5851,11 @@ function startOnlineUI(){
   if (typeof RelayClient === 'undefined'){ game.showToast('联机需要通过部署网址打开（当前为本地文件模式）。'); return; }
   if (relayUI){ relayUI.show(); return; }
   game.hideModal();
-  relay = new RelayClient({ game: 'dice-football' });
+  relay = new RelayClient({ game: 'dice-football', hostMigrate: true });
   relay.onSnapshot = onlineOnSnapshot;
   relay.onAction = onlineOnAction;
   relay.onReset = onlineOnReset;
+  relay.onHostHandoff = onlineOnHostHandoff;
   relayUI = new RelayUI(relay, { title: '骰动绿茵 · 联机对战', onSingle: leaveOnline });
   relayUI.onWelcome = onlineOnWelcome;
   relayUI.onPeer = onlineOnPeer;

@@ -1641,6 +1641,13 @@ function netMode(){ return !!(ONLINE.active && G && G.mode==='online'); }
 function netPhantomTurn(){
   return !!(G && G.mode==='online' && !G.over && G.actIdx<4 && G.phase!=='ghost' && sideOf(G.actIdx)===1);
 }
+/* 当前该哪一方行动；null 表示不在角色行动阶段 */
+function netActSide(){
+  return (G && G.mode==='online' && !G.over && G.actIdx<4 && G.phase!=='ghost') ? sideOf(G.actIdx) : null;
+}
+/* 房主掉线移交后，房主可能执侦探也可能执魅影：一律按 mySide 判断 */
+function netMyTurn(){ const s=netActSide(); return s!==null && s===ONLINE.mySide; }
+function netRemoteTurn(){ const s=netActSide(); return s!==null && s!==ONLINE.mySide; }
 
 /* ---------- 快照 ---------- */
 function netPublicG(){
@@ -1667,8 +1674,8 @@ function netSnapshot(){
     announce:NET.announce,
     reveal:NET.reveal,
     over:G&&G.over?{winner:G.over.winner, reason:G.over.reason, phantom:G.phantom}:null,
-    turn:netPhantomTurn()?1:0,
-    yourTurn:netPhantomTurn()&&!BUSY,
+    turn:(netActSide()===null?0:netActSide()),
+    yourTurn:netRemoteTurn()&&!BUSY,
     busy:!!BUSY,
     carlottaStart:ONLINE.carlottaStart,
     finished:!!(G&&G.over)
@@ -1724,7 +1731,7 @@ setPrompt=function(head, body, btns, chips){
   LAST_BTNS=Array.isArray(btns)?btns.slice():[];
   NET.prompt={ id:PROMPT_ID, head:head||'', body:body||'', chips:(chips||[]).slice(),
                btns:LAST_BTNS.map(b=>({t:b.t, cls:b.cls||''})) };
-  if(netMode()&&ONLINE.isHost&&netPhantomTurn()){
+  if(netMode()&&ONLINE.isHost&&netRemoteTurn()){
     // 房主不能替对手操作：按钮可见但不可点
     const shown=LAST_BTNS.map(b=>({t:b.t, cls:b.cls, f:()=>{}}));
     _setPrompt(head, body, shown, (chips||[]).concat(['<span style="color:#e88bb0">⏳ 等待对手操作</span>']));
@@ -1750,7 +1757,7 @@ onRoomClick=function(room){
       netIntent({kind:'room', room:+room});
       return;
     }
-    if(netPhantomTurn()) return; // 房主不能动对手的角色
+    if(netRemoteTurn()) return; // 房主不能动对手的角色
   }
   _onRoomClick(room);
   if(netMode()&&ONLINE.isHost) syncSoon();
@@ -1763,7 +1770,7 @@ onCorridorClick=function(cid){
       netIntent({kind:'corridor', cid:String(cid)});
       return;
     }
-    if(netPhantomTurn()) return;
+    if(netRemoteTurn()) return;
   }
   _onCorridorClick(cid);
   if(netMode()&&ONLINE.isHost) syncSoon();
@@ -1787,7 +1794,7 @@ function onlineOnHostAction(msg){
     return;
   }
   if(G.over||BUSY) return;
-  if(!netPhantomTurn()) return;
+  if(!netRemoteTurn()) return;
   if(a.kind==='btn'){
     if(Number(a.pid)!==PROMPT_ID){ syncNow(); return; }
     const b=LAST_BTNS[Number(a.i)];
@@ -1918,11 +1925,11 @@ function netResumeActivation(){
   }catch(e){ console.error('[opera] 恢复局面失败', e); }
 }
 function netResumeHost(){
-  ONLINE.active=true; ONLINE.isHost=true; ONLINE.mySide=0;
+  ONLINE.active=true; ONLINE.isHost=true; ONLINE.mySide=(ONLINE.seat===0)?0:1;
   if(!document.getElementById('bsvg').childElementCount) buildBoard();
   ONLINE.built=true;
   document.getElementById('topbar').classList.add('on');
-  document.getElementById('btnPeek').style.display='none';
+  document.getElementById('btnPeek').style.display=(ONLINE.mySide===1&&!G.over)?'':'none';
   if(!document.getElementById('view-game').classList.contains('on')) showView('game');
   updateTbSub(); renderAll(); renderStrip(); netRenderLogs();
   if(NET.turnCard) showTurnCard(NET.turnCard.id, NET.turnCard.side);
@@ -1974,8 +1981,9 @@ function openOnline(){
   ONLINE.active=false; ONLINE.isHost=false; ONLINE.built=false; ONLINE.yourTurn=false;
   ONLINE.lastAnnounce=0; ONLINE.lastReveal=0; ONLINE.lastOver=''; ONLINE.pendingAck=false;
   NET.logs=[]; NET.prompt=null; NET.turnCard=null; NET.announce=null; NET.reveal=null;
-  relay=new RelayClient({game:'opera-phantom'});
-  relay.onSnapshot=function(s){ if(s&&s.state) applyNetSnapshot(s.state); };
+  relay=new RelayClient({game:'opera-phantom', hostMigrate:true});
+  relay.onSnapshot=function(s){ if(ONLINE.isHost) return; if(s&&s.state) applyNetSnapshot(s.state); };
+  relay.onHostHandoff=onlineOnHostHandoff;
   relay.onAction=onlineOnHostAction;
   relay.onReset=function(){ if(ONLINE.isHost){ startGame('online', ONLINE.carlottaStart); } };
   relayUI=new RelayUI(relay,{ title:'歌剧魅影 · 联机对战', allowStart:true, onSingle:()=>{ leaveOnline(); showView('title'); } });
@@ -2005,9 +2013,9 @@ function onlineOnWelcome(w){
   ONLINE.room=w.room||null;
   ONLINE.seat=(typeof w.seat==='number')?w.seat:null;
   ONLINE.isHost=(w.seat!==null&&w.seat!==undefined&&Number(w.seat)===hs);
-  ONLINE.mySide=ONLINE.isHost?0:1;
+  ONLINE.mySide=(ONLINE.seat===0)?0:1;
   if(ONLINE.isHost){
-    if(G&&G.mode==='online'&&!G.over){
+    if(G&&G.mode==='online'&&!G.over&&G.alibiDeck&&G.deck){
       ONLINE.active=true; syncNow(true);
     }else if(w.hostState&&w.hostState.g&&w.hostState.g.mode==='online'){
       restoreHostFrom(w.hostState); syncNow();
@@ -2031,7 +2039,7 @@ function onlineOnStarted(m){
   if(!relay) return;
   const hs=Number(relay.hostSeat||0);
   ONLINE.isHost=(relay.seat!==null&&relay.seat!==undefined&&Number(relay.seat)===hs);
-  ONLINE.mySide=ONLINE.isHost?0:1;
+  ONLINE.mySide=(ONLINE.seat===0)?0:1;
   if(!ONLINE.isHost){
     toastNet('对局开始 · 等待房主发来局面…');
     return;
@@ -2042,6 +2050,31 @@ function onlineOnStarted(m){
     return;
   }
   startGame('online', ONLINE.carlottaStart);
+}
+/* 房主掉线，服务器把权威移交给我：用随移交带来的完整存档恢复并继续对局 */
+function onlineOnHostHandoff(m){
+  if(!relay) return;
+  if(m&&m.seat!==undefined&&m.seat!==null) ONLINE.seat=Number(m.seat);
+  ONLINE.room=ONLINE.room||(m&&m.room)||null;
+  ONLINE.isHost=true;
+  ONLINE.mySide=(ONLINE.seat===0)?0:1;
+  const hs=(m&&m.hostState&&m.hostState.g&&m.hostState.g.p)?m.hostState:null;
+  const snap=(m&&m.snapshot&&m.snapshot.g&&m.snapshot.g.p)?m.snapshot:null;
+  if(hs){
+    if(!restoreHostFrom(hs)){ toastNet('接任房主失败：收到的存档无效'); return; }
+  }else if(snap&&!(G&&G.mode==='online'&&!G.over)){
+    ONLINE.active=true;
+    applyNetSnapshot(snap);
+    toastNet('房主已掉线，你已接任房主（缺少完整存档，牌堆重新准备）。');
+    return;
+  }else if(G&&G.mode==='online'&&!G.over){
+    netResumeHost();
+  }else{
+    toastNet('房主已掉线，等待房主重连…');
+    return;
+  }
+  toastNet('房主已掉线，由你接任房主，对局继续。');
+  syncNow();
 }
 setInterval(function(){
   if(ONLINE.active&&ONLINE.isHost&&G&&G.mode==='online'){ try{ syncNow(); }catch(e){} }

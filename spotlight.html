@@ -1295,7 +1295,7 @@ var placingFor=null;
 var onlineWin=6;
 
 function onlineMode(){ return !!(relay && relaySide); }
-function isHost(){ return relayGameSeat===0; }
+function isHost(){ return !!(relay && relay.seat!==null && relay.seat!==undefined && Number(relay.seat)===Number(relay.hostSeat)); }
 function localSeat(){ return relayGameSeat; }
 function relayReady(){ return relayConnected && relayStarted; }
 function sideIdOf(s){ return s==='blue'?0:1; }
@@ -1502,6 +1502,31 @@ function onlineOnPeer(p){
  relayWaiting=!!p.waiting;
  if(p.started) relayStarted=true;
 }
+/* 房主掉线，服务器把权威移交给我：接手广播，并用随移交带来的最后一份快照恢复局面 */
+function onlineOnHostHandoff(m){
+ if(relay&&relay.seat!==null&&relay.seat!==undefined) relaySeat=relay.seat;
+ if(relay&&typeof relay.gameSeat==='number') relayGameSeat=relay.gameSeat;
+ relayConnected=true; relayStarted=relayStarted||!!m.started;
+ var st=(m.hostState&&m.hostState.players)?m.hostState:(m.snapshot&&m.snapshot.players?m.snapshot:null);
+ if(st){
+  if(!onlineCfg) onlineCfg={total:(m.activeCount||1)+(m.aiCount||0),hc:(m.activeCount||1),win:onlineWin};
+  applySnapshot({state:st});
+  onlineCfg.win=WIN_SCORE;
+  if(busy){
+   /* 停在结算中途：放弃这次结算，清掉真人已锁的命令让双方重新提交 */
+   busy=false;
+   $('status').classList.remove('busy');
+   for(var i=0;i<players.length;i++){ if(players[i].isHuman) players[i].command=null; }
+   addLog('房主掉线，结算已中断，请双方重新锁定移动命令。');
+  }
+ }else if(busy){
+  busy=false;
+  $('status').classList.remove('busy');
+ }
+ toast('房主已掉线，由你接任房主，对局继续。');
+ render(performance.now());
+ broadcast();
+}
 function toast(msg){
  var el=document.getElementById('toast');
  if(!el){
@@ -1515,10 +1540,11 @@ function toast(msg){
 function startOnlineUI(mode){
  if(location.protocol==='file:'){ toast('联机模式需要通过服务器访问（http://localhost:3000）。'); return; }
  if(relayUI){ relayUI.show(); return; }
- relay=new RelayClient({game:'spotlight'});
+ relay=new RelayClient({game:'spotlight', hostMigrate:true});
  relay.onSnapshot=onlineOnSnapshot;
  relay.onAction=onlineOnAction;
  relay.onReset=onlineOnReset;
+ relay.onHostHandoff=onlineOnHostHandoff;
  relayUI=new RelayUI(relay,{title:'聚光灯下 · 联机对战',onSingle:()=>leaveOnline(),allowStart:true,minPlayers:2,maxPlayers:6,maxTotal:6});
  relayUI.onWelcome=onlineOnWelcome;
  relayUI.onStarted=onlineOnStarted;

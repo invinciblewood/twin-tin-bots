@@ -1634,7 +1634,7 @@ kbd { padding: 1px 5px; border-width: 1px 1px 2px; border-style: solid; border-c
 
   /* ---------------- 联机状态 ---------------- */
   const NET = {
-    active: false, connecting: false, room: null, seat: null, gameSeat: 0,
+    active: false, connecting: false, room: null, seat: null, gameSeat: 0, hostSeat: 0,
     capacity: 2, isHost: false, started: false, occupied: [], activeCount: 0, aiCount: 0,
     gameSeats: null
   };
@@ -2282,7 +2282,7 @@ kbd { padding: 1px 5px; border-width: 1px 1px 2px; border-style: solid; border-c
     const seats = [];
     for (let i = 0; i < NET.capacity; i++) {
       const taken = NET.occupied.includes(i);
-      const label = taken ? (i === NET.seat ? '你' : (i === 0 ? '房主' : '玩家 ' + (i + 1))) : '空位（AI 补位）';
+      const label = taken ? (i === NET.seat ? '你' : (i === (NET.hostSeat || 0) ? '房主' : '玩家 ' + (i + 1))) : '空位（AI 补位）';
       seats.push(`<div class="online-seat${taken ? ' is-on' : ''}">${i + 1}. ${label}</div>`);
     }
     els.onlineSeats.innerHTML = seats.join('');
@@ -2296,7 +2296,7 @@ kbd { padding: 1px 5px; border-width: 1px 1px 2px; border-style: solid; border-c
 
   function ensureClient() {
     if (netClient) return netClient;
-    netClient = new RelayClient({ game: 'somino' });
+    netClient = new RelayClient({ game: 'somino', hostMigrate: true });
     netClient.onWelcome = msg => {
       NET.active = true; NET.connecting = false;
       NET.room = msg.room; NET.seat = msg.seat;
@@ -2304,7 +2304,8 @@ kbd { padding: 1px 5px; border-width: 1px 1px 2px; border-style: solid; border-c
       NET.capacity = msg.capacity || 2;
       NET.occupied = Array.isArray(msg.occupied) ? msg.occupied.slice() : [];
       NET.started = !!msg.started;
-      NET.isHost = msg.seat === 0;
+      NET.hostSeat = (typeof msg.hostSeat === 'number') ? msg.hostSeat : 0;
+      NET.isHost = msg.seat === NET.hostSeat;
       NET.activeCount = msg.activeCount || 0;
       NET.aiCount = msg.aiCount || 0;
       NET.gameSeats = msg.gameSeats || null;
@@ -2327,6 +2328,7 @@ kbd { padding: 1px 5px; border-width: 1px 1px 2px; border-style: solid; border-c
     netClient.onPeer = msg => {
       NET.occupied = Array.isArray(msg.occupied) ? msg.occupied.slice() : NET.occupied;
       NET.capacity = msg.capacity || NET.capacity;
+      if (typeof msg.hostSeat === 'number') { NET.hostSeat = msg.hostSeat; NET.isHost = NET.seat === NET.hostSeat; }
       if (msg.started) NET.started = true;
       if (msg.activeCount) NET.activeCount = msg.activeCount;
       if (typeof msg.aiCount === 'number') NET.aiCount = msg.aiCount;
@@ -2346,6 +2348,28 @@ kbd { padding: 1px 5px; border-width: 1px 1px 2px; border-style: solid; border-c
     };
     netClient.onAction = msg => { if (NET.isHost) hostHandleAction(msg); };
     netClient.onSnapshot = msg => { if (!NET.isHost) applyNetSnapshot(msg); };
+    netClient.onHostHandoff = msg => {
+      NET.active = true; NET.connecting = false;
+      if (typeof msg.seat === 'number') NET.seat = msg.seat;
+      if (typeof msg.hostSeat === 'number') NET.hostSeat = msg.hostSeat;
+      NET.isHost = true;
+      if (typeof msg.capacity === 'number') NET.capacity = msg.capacity;
+      if (msg.gameSeats) NET.gameSeats = msg.gameSeats;
+      if (Array.isArray(msg.occupied)) NET.occupied = msg.occupied.slice();
+      NET.started = NET.started || !!msg.started;
+      updateOnlineUI();
+      const st = (msg.hostState && msg.hostState.cells) ? msg.hostState
+        : ((msg.snapshot && msg.snapshot.cells) ? msg.snapshot : null);
+      if (st) {
+        applyNetSnapshot({ state: st });
+        els.online.classList.add('hidden');
+        els.setup.classList.add('hidden');
+        if (state.phase === 'countdown') startCountdown();
+        else if (state.phase === 'playing') { startAI(); checkDeadlock(); }
+      }
+      toast('房主已掉线，由你接任房主，对局继续。');
+      netBroadcast();
+    };
     netClient.onError = text => { NET.connecting = false; toast(text, true); };
     netClient.onClose = () => {
       if (!NET.active) return;

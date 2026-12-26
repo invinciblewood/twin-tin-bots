@@ -1025,6 +1025,26 @@ function relayLeave(ws) {
       }
       if (!room.started) room.activeCount = candidates.length;
       relayBroadcastLog(room, `房主掉线，房主已移交给 玩家 ${nextHost + 1}，对局继续。`, 'l-good');
+      // 把权威存档交给新上任的房主（旧房主重连后仍可凭房码回到原座位）
+      const promoted = room.seats[nextHost];
+      if (promoted) {
+        send(promoted, {
+          type: 'hostHandoff',
+          room: room.code,
+          hostSeat: nextHost,
+          seat: nextHost,
+          turn: room.turn === undefined ? null : room.turn,
+          started: !!room.started,
+          snapshot: room.snapshot === undefined ? null : room.snapshot,
+          hostState: room.hostState === undefined ? null : room.hostState,
+          seatSnapshots: room.seatSnapshots || {},
+          gameSeats: room.gameSeats || null,
+          activeCount: room.activeCount || 0,
+          aiCount: room.aiCount || 0,
+          capacity: room.capacity,
+          occupied: candidates
+        });
+      }
     }
   }
   relayPeerChanged(room, seat, false);
