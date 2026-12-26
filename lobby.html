@@ -49,6 +49,7 @@
   .game-card.sumino { --accent: #7fb2e6; }
   .game-card.penguin { --accent: #6fb3d9; }
   .game-card.warchest { --accent: #e0b04a; }
+  .game-card.opera { --accent: #d4576e; }
   .game-art {
     height: 150px;
     display: grid;
@@ -64,6 +65,7 @@
   .sumino .game-art { background: linear-gradient(135deg, rgba(96, 163, 226, .25), rgba(24, 44, 68, .5)); }
   .penguin .game-art { background: linear-gradient(135deg, rgba(122, 196, 236, .28), rgba(18, 48, 74, .52)); }
   .warchest .game-art { background: linear-gradient(135deg, rgba(224, 176, 74, .26), rgba(60, 38, 20, .55)); }
+  .opera .game-art { background: linear-gradient(135deg, rgba(212, 87, 110, .26), rgba(38, 14, 24, .58)); }
   .game-art::before, .game-art::after {
     content: "";
     position: absolute;
@@ -113,7 +115,7 @@
       <h1>游戏大厅</h1>
       <p class="subtitle">选择一款游戏，马上开始游玩。</p>
     </div>
-    <div class="count">8 款游戏</div>
+    <div class="count">9 款游戏</div>
   </header>
 
   <section class="games" aria-label="游戏列表">
@@ -193,9 +195,19 @@
         <a class="play" href="./war-chest.html">进入游戏 <span aria-hidden="true">→</span></a>
       </div>
     </article>
+
+    <article class="game-card opera">
+      <div class="game-art" aria-hidden="true"><span class="monogram">歌剧魅影</span></div>
+      <div class="content">
+        <h2>歌剧魅影</h2>
+        <p class="description">在歌剧院里追查隐藏的魅影：轮流调动角色、抽线索、逐一排除嫌疑人。</p>
+        <div class="tags"><span class="tag">同屏双人</span><span class="tag">人机对战</span><span class="tag">双人联机</span><span class="tag">推理</span></div>
+        <a class="play" href="./opera-phantom.html">进入游戏 <span aria-hidden="true">→</span></a>
+      </div>
+    </article>
   </section>
 
-  <footer>全部 8 款游戏均支持房间码网页联机：与好友各开一个浏览器，建房 / 加房即可远距对战；数米诺 1-4 人（空位由 AI 补齐），其余为固定 2 人。人机、同屏模式也可在当前设备上进行。</footer>
+  <footer>全部 9 款游戏均支持房间码网页联机：与好友各开一个浏览器，建房 / 加房即可远距对战；数米诺 1-4 人（空位由 AI 补齐），其余为固定 2 人。人机、同屏模式也可在当前设备上进行。</footer>
 </main>
 </body>
 </html>

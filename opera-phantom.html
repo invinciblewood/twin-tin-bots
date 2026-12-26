@@ -1,0 +1,2054 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>歌剧院魅影 · Le Fantôme de l'Opéra</title>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
+<style>
+:root{
+  --bg:#150e17; --bg2:#1d1220; --panel:#251628; --panel2:#2d1a30;
+  --velvet:#4a1a2c; --velvet2:#5d2338;
+  --gold:#c9a25c; --gold2:#e8cf9a; --goldDim:#8a7043;
+  --ink:#f2e7d5; --ink2:#cbb99e; --dim:#93806f;
+  --red:#c23b4e; --green:#5cb87a; --pink:#e88bb0; --blue:#6a9fd8;
+  --shadow:0 10px 30px rgba(0,0,0,.5);
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  background:radial-gradient(1200px 800px at 50% -10%, #3a1c33 0%, var(--bg) 55%) fixed, var(--bg);
+  color:var(--ink); font-family:'Noto Sans SC',system-ui,-apple-system,sans-serif;
+  touch-action:manipulation; overflow-x:hidden; min-height:100vh;
+}
+h1,h2,h3,.serif{font-family:'Noto Serif SC',serif}
+button{font-family:inherit}
+
+/* ========== 通用 ========== */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  background:linear-gradient(180deg,var(--velvet2),var(--velvet));
+  color:var(--gold2); border:1px solid var(--goldDim); border-radius:14px;
+  padding:10px 18px; font-size:15px; cursor:pointer; box-shadow:0 4px 14px rgba(0,0,0,.35);
+  transition:transform .12s, box-shadow .12s, filter .12s; line-height:1.3;
+}
+.btn:hover{filter:brightness(1.15); transform:translateY(-1px)}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:linear-gradient(180deg,#a83046,#7d2236); border-color:#d8b276; color:#ffe9c4}
+.btn.ghosty{background:rgba(255,255,255,.04)}
+.btn.big{font-size:18px;padding:14px 26px;border-radius:18px}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none;filter:none}
+.btn.hold{user-select:none;-webkit-user-select:none}
+
+.view{display:none;animation:fadeIn .4s ease}
+.view.on{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes flicker{0%,100%{opacity:1}48%{opacity:.55}52%{opacity:.9}}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(5px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+@keyframes popIn{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+
+/* ========== 标题屏 ========== */
+#view-title{min-height:100vh;flex-direction:column;align-items:center;justify-content:center;padding:30px 16px 60px}
+#view-title.on{display:flex}
+.title-frame{
+  max-width:900px;width:100%;text-align:center;
+  background:linear-gradient(180deg, rgba(74,26,44,.55), rgba(36,20,38,.72));
+  border:1px solid rgba(201,162,92,.45); border-radius:26px; padding:34px 26px 26px;
+  box-shadow:var(--shadow); position:relative; overflow:hidden;
+}
+.title-frame::before{content:'';position:absolute;inset:8px;border:1px solid rgba(201,162,92,.25);border-radius:20px;pointer-events:none}
+.game-title{font-size:clamp(34px,7vw,58px);font-weight:900;color:var(--gold2);letter-spacing:.08em;text-shadow:0 0 24px rgba(201,162,92,.35)}
+.game-sub{color:var(--ink2);margin-top:6px;font-size:15px;letter-spacing:.2em}
+.game-sub b{color:var(--gold);font-weight:500}
+.title-photo{width:min(560px,92%);border-radius:14px;border:1px solid rgba(201,162,92,.4);margin:20px auto 4px;display:block;box-shadow:var(--shadow)}
+.title-photo-cap{font-size:12px;color:var(--dim);margin-bottom:14px}
+.mode-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;max-width:720px;margin:16px auto 0}
+.mode-card{
+  background:linear-gradient(180deg,rgba(93,35,56,.5),rgba(37,22,40,.8));
+  border:1px solid rgba(201,162,92,.35);border-radius:18px;padding:16px 14px;cursor:pointer;
+  transition:transform .15s, border-color .15s; text-align:center;
+}
+.mode-card:hover{transform:translateY(-3px);border-color:var(--gold)}
+.mode-card.sel{border-color:var(--gold);transform:translateY(-3px);box-shadow:0 0 22px rgba(201,162,92,.28)}
+#boardWrap.shaking{animation:shake .45s}
+.shaking{animation:shake .45s}
+.mode-card h3{color:var(--gold2);font-size:17px;margin-bottom:6px}
+.mode-card p{font-size:13px;color:var(--ink2);line-height:1.6}
+.mode-card .ico{font-size:30px;margin-bottom:4px;display:block;filter:drop-shadow(0 4px 8px rgba(0,0,0,.4))}
+.title-actions{margin-top:18px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.start-opt{display:flex;align-items:center;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap}
+.start-opt label{font-size:14px;color:var(--ink2)}
+select.sel{
+  background:var(--panel2);color:var(--ink);border:1px solid var(--goldDim);border-radius:10px;
+  padding:8px 12px;font-size:14px;font-family:inherit;
+}
+.credit{margin-top:18px;font-size:12px;color:var(--dim);line-height:1.8;max-width:640px;margin-left:auto;margin-right:auto}
+.credit a{color:var(--goldDim);text-decoration:none}
+
+/* ========== 顶栏 ========== */
+#topbar{
+  display:none;position:sticky;top:0;z-index:50;
+  background:linear-gradient(180deg,rgba(30,17,32,.97),rgba(30,17,32,.88));
+  border-bottom:1px solid rgba(201,162,92,.25);backdrop-filter:blur(8px);
+  padding:8px 14px;align-items:center;gap:10px;
+}
+#topbar.on{display:flex}
+#topbar .tb-title{font-family:'Noto Serif SC',serif;color:var(--gold);font-size:17px;font-weight:700;white-space:nowrap}
+#topbar .tb-sub{font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#topbar .tb-sp{flex:1}
+/* 联机状态条固定在右上角时，为顶栏按钮留出空间，避免遮挡 */
+body:has(.relay-bar.show) #topbar{padding-right:260px}
+@media (max-width:860px){
+  body:has(.relay-bar.show) #topbar{padding-right:14px}
+  .relay-bar{top:58px !important}
+}
+.tb-btn{background:rgba(255,255,255,.05);border:1px solid rgba(201,162,92,.3);color:var(--ink2);border-radius:10px;padding:6px 12px;font-size:13px;cursor:pointer;transition:filter .12s}
+.tb-btn:hover{filter:brightness(1.3)}
+
+/* ========== 游戏主区 ========== */
+#view-game{padding:12px 14px 90px;max-width:1560px;margin:0 auto}
+.game-grid{display:grid;grid-template-columns:318px minmax(430px,1fr) 318px;gap:14px;align-items:start}
+.panel{background:linear-gradient(180deg,rgba(45,26,48,.85),rgba(34,19,38,.9));border:1px solid rgba(201,162,92,.28);border-radius:18px;padding:14px;box-shadow:var(--shadow)}
+.panel h4{font-size:13px;color:var(--gold);letter-spacing:.14em;margin-bottom:10px;font-weight:700;display:flex;align-items:center;gap:8px}
+.panel h4::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,rgba(201,162,92,.4),transparent)}
+
+/* 左栏 */
+#roundBadge{display:flex;align-items:baseline;gap:8px;margin-bottom:2px}
+#roundBadge b{font-family:'Noto Serif SC',serif;font-size:24px;color:var(--gold2)}
+#roundBadge span{font-size:12px;color:var(--ink2)}
+#turnCard{display:flex;align-items:center;gap:12px;background:rgba(0,0,0,.25);border:1px solid rgba(201,162,92,.25);border-radius:16px;padding:10px;margin-top:10px}
+#turnCard .tc-face{width:64px;height:64px;border-radius:12px;background-size:cover;background-position:center;flex-shrink:0;box-shadow:0 4px 10px rgba(0,0,0,.5)}
+#turnCard .tc-txt{flex:1;min-width:0}
+#turnCard .tc-name{font-family:'Noto Serif SC',serif;font-size:17px;color:var(--gold2);font-weight:700}
+#turnCard .tc-side{font-size:12px;font-weight:700;padding:2px 8px;border-radius:8px;display:inline-block;margin-top:3px}
+.tc-side.inv{background:rgba(106,159,216,.2);color:var(--blue);border:1px solid rgba(106,159,216,.4)}
+.tc-side.pha{background:rgba(226,110,130,.18);color:var(--pink);border:1px solid rgba(232,139,176,.4)}
+#turnCard .tc-ab{font-size:12px;color:var(--ink2);margin-top:5px;line-height:1.55}
+#cardStrip{display:flex;gap:6px;margin-top:10px}
+.cs-item{flex:1;position:relative;border-radius:10px;overflow:hidden;aspect-ratio:1;opacity:.35;transition:.25s;border:2px solid transparent;cursor:default}
+.cs-item img{width:100%;height:100%;object-fit:cover;display:block}
+.cs-item .cs-side{position:absolute;top:2px;left:2px;font-size:10px;font-weight:700;padding:1px 5px;border-radius:6px;background:rgba(0,0,0,.6)}
+.cs-side.inv{color:var(--blue)} .cs-side.pha{color:var(--pink)}
+.cs-item.now{opacity:1;border-color:var(--gold);box-shadow:0 0 14px rgba(201,162,92,.5)}
+.cs-item.done{opacity:.75}
+.cs-item.done::after{content:'✓';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--green);background:rgba(10,20,12,.45);text-shadow:0 2px 6px #000}
+#promptBox{margin-top:12px;background:rgba(0,0,0,.3);border:1px solid rgba(201,162,92,.22);border-radius:14px;padding:12px}
+#promptBox .pb-head{font-size:14px;color:var(--gold2);font-weight:700;margin-bottom:4px;line-height:1.5}
+#promptBox .pb-body{font-size:13px;color:var(--ink2);line-height:1.65;margin-bottom:8px}
+#promptBox .pb-btns{display:flex;gap:8px;flex-wrap:wrap}
+#promptBox .pb-btns .btn{padding:8px 14px;font-size:14px}
+.moveInfo{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.moveChip{background:rgba(201,162,92,.12);border:1px solid rgba(201,162,92,.3);border-radius:8px;padding:3px 9px;font-size:12px;color:var(--gold2)}
+
+/* 棋盘 */
+#boardCol{min-width:0}
+#boardWrap{position:relative;border-radius:22px;overflow:hidden;border:1px solid rgba(201,162,92,.35);box-shadow:var(--shadow);background:#100a13}
+#bsvg{display:block;width:100%;height:auto}
+#overlay{position:absolute;inset:0;pointer-events:none}
+#overlay .ov-el{position:absolute;pointer-events:auto}
+.room-hl{cursor:pointer}
+.token{
+  position:absolute;width:11.2%;aspect-ratio:1;border-radius:50%;
+  background-size:cover;background-position:center top;
+  border:3px solid #fff;box-shadow:0 4px 12px rgba(0,0,0,.55);
+  transition:left .55s cubic-bezier(.5,0,.3,1),top .55s cubic-bezier(.5,0,.3,1),filter .4s;
+  z-index:5;
+}
+.token.sel{border-color:#ffe08a;box-shadow:0 0 0 3px rgba(232,207,154,.35),0 4px 12px rgba(0,0,0,.55);z-index:6}
+.token.cleared{filter:grayscale(.92) brightness(.7);border-color:#7f8a7f}
+.token .tk-who{position:absolute;top:-7px;right:-7px;width:38%;aspect-ratio:1;border-radius:50%;background:var(--red);color:#fff;font-size:9px;display:flex;align-items:center;justify-content:center;font-weight:700;border:2px solid #1c1016;box-shadow:0 2px 5px rgba(0,0,0,.5)}
+.token.cleared .tk-who{display:none}
+.token.ghosty .tk-who{background:var(--green);content:'✓'}
+.token.cleared .tk-who::after, .token.ghosty .tk-who::before{content:''}
+.padlock{width:5.4%;aspect-ratio:1;border-radius:22%;background:linear-gradient(180deg,#e8cf9a,#a8823f);border:2px solid #6b5424;display:flex;align-items:center;justify-content:center;font-size:min(2.2vw,13px);box-shadow:0 3px 8px rgba(0,0,0,.6);z-index:4;animation:popIn .3s}
+.darkmark{width:8%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 35%, #4a4658, #16121c 70%);border:2px solid #6a6480;display:flex;align-items:center;justify-content:center;z-index:3;animation:popIn .3s;box-shadow:0 0 22px rgba(120,100,200,.45), 0 4px 10px rgba(0,0,0,.5)}
+.darkmark span{font-size:min(3vw,17px);filter:drop-shadow(0 0 6px #9d8fe8)}
+.compan{position:absolute;width:4.2%;aspect-ratio:1;border-radius:50%;background:rgba(232,207,154,.2);border:2px dashed var(--gold);z-index:7;animation:floaty 2s ease-in-out infinite;pointer-events:none}
+.cleared-flash{animation:popIn .5s}
+#manifestFx{position:absolute;inset:0;display:none;z-index:20;pointer-events:none}
+#manifestFx.on{display:block}
+#manifestFx .mfx-in{position:absolute;inset:0;background:radial-gradient(circle at 50% 42%, rgba(255,60,80,.32), transparent 65%);animation:flicker .9s 3}
+#manifestFx .mfx-txt{position:absolute;top:40%;width:100%;text-align:center;font-family:'Noto Serif SC',serif;font-size:clamp(22px,4vw,40px);font-weight:900;color:#ffd7de;text-shadow:0 0 26px rgba(255,40,70,.8),0 2px 4px #000;letter-spacing:.1em}
+
+/* 右栏 */
+#suspectGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.sus-card{display:flex;gap:8px;align-items:center;background:rgba(0,0,0,.25);border:1px solid rgba(201,162,92,.2);border-radius:12px;padding:6px;transition:.3s}
+.sus-card .sc-face{width:42px;height:42px;border-radius:50%;background-size:cover;background-position:center top;flex-shrink:0;border:2px solid var(--sc,#888)}
+.sus-card .sc-info{flex:1;min-width:0}
+.sus-card .sc-name{font-size:13px;color:var(--ink);font-weight:500;white-space:nowrap}
+.sus-card .sc-tag{font-size:10.5px;margin-top:2px;display:inline-block;padding:1px 7px;border-radius:7px;font-weight:700}
+.sc-tag.suspect{background:rgba(194,59,78,.18);color:#ff9aa8;border:1px solid rgba(194,59,78,.45)}
+.sc-tag.clear{background:rgba(92,184,122,.14);color:var(--green);border:1px solid rgba(92,184,122,.4)}
+.sc-tag .vtag{background:rgba(201,162,92,.15);color:var(--gold);border:1px solid rgba(201,162,92,.35)}
+.sus-card.off{opacity:.45}
+.sus-card.off .sc-face{filter:grayscale(1) brightness(.65)}
+.sus-card.ph{border-color:rgba(232,139,176,.5);background:rgba(232,139,176,.06)}
+#logBox{max-height:340px;overflow-y:auto;font-size:12.5px;line-height:1.7;padding-right:4px}
+#logBox .lg{margin-bottom:7px;padding-left:10px;position:relative;color:var(--ink2)}
+#logBox .lg::before{content:'';position:absolute;left:0;top:8px;width:4px;height:4px;border-radius:50%;background:var(--goldDim)}
+#logBox .lg.imp{color:var(--gold2)} 
+#logBox .lg.red{color:#ff9aa8} 
+#logBox .lg.blu{color:var(--blue)} 
+#logBox .lg.grn{color:var(--green)}
+#logBox::-webkit-scrollbar{width:6px} #logBox::-webkit-scrollbar-thumb{background:var(--goldDim);border-radius:3px}
+
+/* 提示遮罩（大事件/保密查看） */
+#bigOverlay{position:fixed;inset:0;background:rgba(8,4,10,.82);backdrop-filter:blur(6px);z-index:200;display:none;align-items:center;justify-content:center;padding:20px}
+#bigOverlay.on{display:flex}
+.big-card{
+  max-width:520px;width:100%;background:linear-gradient(180deg,#3a1a30,#241328);
+  border:1px solid rgba(201,162,92,.5);border-radius:24px;padding:28px 24px;text-align:center;
+  box-shadow:0 20px 60px rgba(0,0,0,.6);animation:popIn .35s;position:relative;
+}
+.big-card::before{content:'';position:absolute;inset:7px;border:1px solid rgba(201,162,92,.22);border-radius:18px;pointer-events:none}
+.big-card h2{font-size:26px;color:var(--gold2);margin-bottom:10px}
+.big-card p{font-size:15px;color:var(--ink2);line-height:1.8}
+.big-card .bc-ico{font-size:52px;margin-bottom:8px;display:block;filter:drop-shadow(0 6px 14px rgba(0,0,0,.5))}
+.secret-holder{width:130px;height:130px;border-radius:16px;background-size:cover;background-position:center center;margin:14px auto;border:3px solid var(--gold);filter:blur(22px) brightness(.55);transition:filter .25s;box-shadow:0 8px 30px rgba(0,0,0,.6)}
+.secret-holder.show{filter:none}
+.hold-tip{font-size:13px;color:var(--gold);margin-top:8px;animation:flicker 2.2s infinite}
+
+/* 规则页 */
+#view-rules{max-width:920px;margin:0 auto;padding:26px 18px 100px}
+.rule-back{margin-bottom:18px}
+.rules-doc{background:linear-gradient(180deg,rgba(45,26,48,.6),rgba(30,17,34,.75));border:1px solid rgba(201,162,92,.3);border-radius:20px;padding:26px 24px;box-shadow:var(--shadow)}
+.rules-doc h2{color:var(--gold2);font-size:24px;margin-bottom:4px}
+.rules-doc h3{color:var(--gold);font-size:17px;margin:22px 0 8px;border-left:3px solid var(--gold);padding-left:10px}
+.rules-doc p,.rules-doc li{font-size:14.5px;line-height:1.9;color:var(--ink2)}
+.rules-doc ul{padding-left:22px}
+.rules-doc b{color:var(--ink)}
+.rules-doc .lead{color:var(--ink);font-size:15px}
+.chgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin-top:10px}
+.chitem{display:flex;gap:10px;background:rgba(0,0,0,.28);border:1px solid rgba(201,162,92,.22);border-radius:14px;padding:10px}
+.chitem .ch-face{width:56px;height:56px;border-radius:50%;background-size:cover;background-position:center top;border:2.5px solid var(--sc);flex-shrink:0}
+.chitem .ch-t{font-size:13.5px;line-height:1.65;color:var(--ink2)}
+.chitem .ch-t b{display:block;font-size:14.5px;color:var(--ink)}
+.rule-photo{max-width:100%;border-radius:12px;border:1px solid rgba(201,162,92,.3);display:block;margin:10px auto;box-shadow:var(--shadow)}
+.rule-photo-cap{font-size:12px;color:var(--dim);text-align:center;margin-bottom:8px}
+.card-compare{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:8px 0}
+.card-compare img{height:180px;border-radius:10px;border:1px solid rgba(201,162,92,.35);box-shadow:var(--shadow)}
+
+/* 页脚署名（所有视图可见） */
+#footSig{
+  position:fixed;right:10px;bottom:8px;z-index:90;pointer-events:none;
+  font-size:12px;color:rgba(201,162,92,.75);text-shadow:0 1px 3px rgba(0,0,0,.8);
+  background:rgba(21,14,23,.55);padding:3px 10px;border-radius:10px;border:1px solid rgba(201,162,92,.2);
+}
+
+/* 响应式 */
+@media (max-width:1180px){
+  .game-grid{grid-template-columns:1fr}
+  #boardCol{order:1} #left{order:2} #right{order:3}
+  #logBox{max-height:220px}
+  #suspectGrid{grid-template-columns:repeat(4,1fr)}
+}
+@media (max-width:640px){
+  #view-game{padding:10px 8px 80px}
+  .game-grid{gap:10px}
+  #suspectGrid{grid-template-columns:repeat(2,1fr)}
+  #topbar .tb-sub{display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- ============ 视图：标题 ============ -->
+<section id="view-title" class="view on">
+  <div class="title-frame">
+    <div class="game-title">歌剧院魅影</div>
+    <div class="game-sub">LE FANTÔME DE L'OPÉRA · <b>兵捉贼不对称推理</b> · 两人对战</div>
+    <img class="title-photo" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/WLRGb9ymmoWvGlxSa8vcnnxunkg" alt="实体版图照片">
+    <div class="title-photo-cap">▲ Hurrican 实体游戏版图（本作为网络粉丝网页版）</div>
+    <div class="mode-grid">
+      <div class="mode-card" data-mode="hotseat">
+        <span class="ico">🎭</span><h3>同屏双人</h3>
+        <p>两名玩家轮流用同一台设备，魅影身份用「按住偷看」保密确认</p>
+      </div>
+      <div class="mode-card" data-mode="ai-det">
+        <span class="ico">🕵️</span><h3>我当侦探</h3>
+        <p>你追查隐藏的魅影，AI 扮演魅影与你周旋</p>
+      </div>
+      <div class="mode-card" data-mode="ai-ph">
+        <span class="ico">👻</span><h3>我当魅影</h3>
+        <p>你抽一张密令成为魅影，AI 侦探步步逼近</p>
+      </div>
+      <div class="mode-card" data-mode="online">
+        <span class="ico">🌐</span><h3>联网对战</h3>
+        <p>建房邀好友：你当侦探，对手当魅影，各用一台设备隔空对峙</p>
+      </div>
+    </div>
+    <div class="start-opt">
+      <label>卡尔罗塔起点</label>
+      <select id="carlottaStart" class="sel">
+        <option value="4" selected>中间格 · 势均力敌</option>
+        <option value="2">左移 · 侦探占优</option>
+        <option value="3">左移一格</option>
+        <option value="5">右移一格</option>
+        <option value="6">右移 · 魅影占优</option>
+      </select>
+      <button class="btn primary big" id="btnStart">开 幕 ▸</button>
+    </div>
+    <div class="title-actions">
+      <button class="btn ghosty" id="btnRules1">📖 完整规则</button>
+      <button class="btn ghosty" id="btnHowto">🆕 新手 60 秒上手</button>
+    </div>
+    <div class="credit">
+      原桌游《Le Fantôme de l'Opéra》(Hurrican, 2013)，设计师 Bruno Cathala &amp; Ludovic Maublanc，插画 Jean-Marie Minguez，基于 Mr. Jack 系统。本网页为粉丝自制教学版，规则忠实官方；地图为依据官方规则与示例照片的重构版；角色头像部分裁自官方角色卡、部分为同风格 AI 生成。<br>页面与实现：作者：大肚哥
+    </div>
+  </div>
+</section>
+
+<!-- ============ 顶栏 ============ -->
+<header id="topbar">
+  <span class="tb-title">歌剧院魅影</span>
+  <span class="tb-sub" id="tbSub"></span>
+  <span class="tb-sp"></span>
+  <button class="tb-btn" id="btnPeek">👁 查看身份</button>
+  <button class="tb-btn" id="btnRules2">📖 规则</button>
+  <button class="tb-btn" id="btnRestart">↺ 重新开局</button>
+</header>
+
+<!-- ============ 视图：游戏 ============ -->
+<section id="view-game" class="view">
+  <div class="game-grid">
+    <aside id="left">
+      <div class="panel">
+        <div id="roundBadge"><b id="roundNum">1</b><span id="roundInfo">第 1 轮</span></div>
+        <div id="cardStrip"></div>
+        <div id="turnCard" style="display:none">
+          <div class="tc-face" id="tcFace"></div>
+          <div class="tc-txt">
+            <div class="tc-name" id="tcName"></div>
+            <span class="tc-side inv" id="tcSide">侦探方</span>
+            <div class="tc-ab" id="tcAb"></div>
+          </div>
+        </div>
+        <div id="promptBox" style="display:none">
+          <div class="pb-head" id="pbHead"></div>
+          <div class="pb-body" id="pbBody"></div>
+          <div class="moveInfo" id="moveInfo"></div>
+          <div class="pb-btns" id="pbBtns"></div>
+        </div>
+      </div>
+    </aside>
+
+    <div id="boardCol">
+      <div id="boardWrap">
+        <svg id="bsvg" viewBox="0 0 1000 1180" xmlns="http://www.w3.org/2000/svg"></svg>
+        <div id="overlay">
+          <div id="manifestFx"><div class="mfx-in"></div><div class="mfx-txt"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <aside id="right">
+      <div class="panel">
+        <h4>嫌疑名单</h4>
+        <div id="suspectGrid"></div>
+      </div>
+      <div class="panel" style="margin-top:12px">
+        <h4>大幕记录</h4>
+        <div id="logBox"></div>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<!-- ============ 视图：规则 ============ -->
+<section id="view-rules" class="view">
+  <button class="btn ghosty rule-back" id="btnRulesBack">◂ 返回</button>
+  <div class="rules-doc" id="rulesDoc"></div>
+</section>
+
+<!-- ============ 全屏遮罩 ============ -->
+<div id="bigOverlay"><div class="big-card" id="bigCard"></div></div>
+
+<div id="footSig">作者：大肚哥</div>
+
+<script src="relay-client.js"></script>
+
+<!-- 隐藏头像库（供 JS 从 DOM 读取 src，避免把图片地址写进代码） -->
+<div id="portraitStore" style="position:absolute;left:-9999px;top:-9999px;width:0;height:0;overflow:hidden" aria-hidden="true">
+  <img id="pr-raoul" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/VPyBbDvemoiQGsxQuJ0ccd15nmh" alt="">
+  <img id="pr-meg" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Isw4bUjZ1oNpYuxXugicyAwvnzf" alt="">
+  <img id="pr-giry" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/GvKtbcFLBoKdGwxKTw2ctn7ynMf" alt="">
+  <img id="pr-buquet" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/RresbVLOcozz24xf8HNcpbBxnAd" alt="">
+  <img id="pr-christine" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/XPRdbyR4ko6ZX5xdUGPcKCNJnVh" alt="">
+  <img id="pr-moncharmin" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/DpOybxvE5ouALBxRug3crmfknnh" alt="">
+  <img id="pr-richard" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Gdf1bw3rEoMRvExakfGc5pULnUb" alt="">
+  <img id="pr-persian" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/AuU6bYFvpoQPefxzIGwcqStCn4c" alt="">
+  <img id="st-card-meg" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/FV1MbzGTMoMXVaxqRXlcvmdmnZf" alt="">
+  <img id="st-card-richard" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/UxQ8bbgKvo308ExvlMbcCR10nAe" alt="">
+  <img id="st-card-giry" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/WO1XbncKPonBFcxFMcBczgfInYd" alt="">
+  <img id="st-components" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/RuBPb2sdbo8Qzux9L6qcusuAnpe" alt="">
+</div>
+
+<script>
+
+/* ==================================================================
+   歌剧院魅影 · 数据与棋盘
+   ================================================================== */
+'use strict';
+
+const ROOMS = {
+  1:{n:'舞台', fr:'La Scène', x:30,  y:60,  w:190, h:240, tint:'#3c1f24'},
+  6:{n:'侧台', fr:'Coulisses', x:280, y:60,  w:190, h:240, tint:'#33202c'},
+  7:{n:'观众席', fr:'Auditorium', x:530, y:60,  w:190, h:240, tint:'#3d1d2c'},
+  8:{n:'圆顶', fr:'Le Dôme', x:780, y:60,  w:190, h:240, tint:'#2a2135'},
+  9:{n:'地下湖', fr:'Lac Souterrain', x:170, y:440, w:280, h:210, tint:'#1c2434'},
+  10:{n:'大楼梯', fr:'Grand Escalier', x:550, y:460, w:170, h:210, tint:'#3a2a1c'},
+  2:{n:'化妆间', fr:'La Loge', x:30,  y:800, w:190, h:230, tint:'#41202e'},
+  3:{n:'排练厅', fr:'Répétition', x:280, y:800, w:190, h:230, tint:'#33252b'},
+  4:{n:'道具库', fr:'Décor', x:570, y:730, w:180, h:230, tint:'#2d2630'},
+  5:{n:'经理室', fr:'Direction', x:790, y:750, w:180, h:230, tint:'#3a2220'}
+};
+/* 官方版图拓扑（依官方规则书示例图的徽章坐标与密道色线逆向考证）：
+   外圈环 1-6-7-8-5-4-3-2-1；中央房：地下湖(9)居左下接舞台与侧台，大楼梯(10)居右下接观众席；
+   三条密道（梅格专属）：舞台↔化妆间（左外侧暗梯）、化妆间↔地下湖、道具库↔大楼梯；
+   下排为错层：道具库、经理室比化妆间、排练厅略高且彼此紧邻，与官方版图剖面一致。 */
+const RING = [1,6,7,8,5,4,3,2]; // 外圈顺时针序
+const CORRIDORS = [
+  {a:1,b:6, d:'M220,180 L280,180'},
+  {a:6,b:7, d:'M470,180 L530,180'},
+  {a:7,b:8, d:'M720,180 L780,180'},
+  {a:2,b:3, d:'M220,915 L280,915'},
+  {a:3,b:4, d:'M470,910 Q520,910 570,888'},
+  {a:4,b:5, d:'M750,858 L790,862'},
+  {a:1,b:2, d:'M125,300 L125,800'},
+  {a:8,b:5, d:'M875,300 L880,750'},
+  {a:1,b:9, d:'M185,300 Q195,370 210,440'},
+  {a:6,b:9, d:'M375,300 Q360,370 340,440'},
+  {a:7,b:10, d:'M625,300 Q632,380 635,460'}
+];
+const SECRETS = [
+  {a:1,b:2, d:'M60,290 Q105,545 60,810'},
+  {a:2,b:9, d:'M195,800 Q215,725 225,650'},
+  {a:4,b:10, d:'M600,730 Q570,702 578,670'}
+];
+const CARLOTTA = {y:1075, x0:60, x1:900, cells:16, exitX:905};
+const TRACK_LABELS = ['','','','','','','','','','','','','','','','演出取消'];
+
+const CHARS = {
+  raoul:      {id:'raoul',      n:'拉乌尔',     full:'拉乌尔·德·夏尼子爵', color:'#d8524f', tag:'贵族追求者',
+               ab:'移动后必须翻开不在场证明牌堆顶的牌',
+               ab2:'魅影方抽：角色牌→暗自收下保密；魅影牌→亮出，卡尔罗塔右移1格。侦探方抽：角色牌→亮出并洗清该角色；魅影牌→亮出，卡尔罗塔左移1格。'},
+  meg:        {id:'meg',        n:'梅格',       full:'梅格·吉莉', color:'#e88bb0', tag:'芭蕾舞者',
+               ab:'移动时可以走粉色密道', ab2:'粉红密道只有梅格本人在自主移动时可以使用。'},
+  giry:       {id:'giry',      n:'吉莉夫人',   full:'安·吉莉夫人', color:'#6a9fd8', tag:'领座员',
+               ab:'移动前后必须把挂锁移到其他走廊', ab2:'可以在移动前或移动后换锁；不能锁密道；可锁与自己无关的走廊。'},
+  buquet:     {id:'buquet',     n:'布凯',       full:'约瑟夫·布凯', color:'#aab0b8', tag:'舞台技工',
+               ab:'移动前后必须把黑暗标记移到其他房间', ab2:'可以在移动前或移动后移动黑暗标记，任意房间均可。'},
+  christine:  {id:'christine',  n:'克里斯汀',   full:'克里斯汀·达埃', color:'#8e8e96', tag:'女高音',
+               ab:'移动后可吸引相邻房间的所有角色', ab2:'被吸引者不能走密道，也不能穿过锁住的走廊，因此只统计普通走廊直连的相邻房间。'},
+  moncharmin: {id:'moncharmin', n:'蒙沙曼',     full:'蒙沙曼先生', color:'#e6dcc4', tag:'剧院经理',
+               ab:'移动后可驱散自己房间内的其他角色', ab2:'由激活方决定每个角色去哪个相邻房间；被驱散者不能走密道或锁住的走廊。'},
+  richard:    {id:'richard',    n:'理查德',     full:'理查德先生', color:'#a673d8', tag:'联合经理',
+               ab:'可不移动力用：与任意角色交换位置', ab2:'与棋盘上任意一个其他角色互换位置，二人所在房间直接对调。'},
+  persian:    {id:'persian',    n:'波斯人',     full:'波斯人', color:'#b08a5a', tag:'神秘盟友',
+               ab:'移动时可携带同房间1个角色同行', ab2:'途中随时可以放下；被携带者跟随波斯人的完整路线。'}
+};
+const CHAR_IDS = Object.keys(CHARS);
+const PHANTOM_CARD = 'PHANTOM';
+
+/* ---------- SVG 工具 ---------- */
+const SVGNS='http://www.w3.org/2000/svg';
+function el(tag, attrs, parent){
+  const e=document.createElementNS(SVGNS,tag);
+  for(const k in (attrs||{})) e.setAttribute(k, attrs[k]);
+  if(parent) parent.appendChild(e);
+  return e;
+}
+function roomCenter(r){ const R=ROOMS[r]; return {x:R.x+R.w/2, y:R.y+R.h*0.62}; }
+function occOf(room){ return G? CHAR_IDS.filter(id=>G.p[id].room===room).length : 0; }
+function charsIn(room){ return CHAR_IDS.filter(id=>G && G.p[id].room===room); }
+function corridorId(a,b){ const c=CORRIDORS.find(c=>(c.a===a&&c.b===b)||(c.a===b&&c.b===a)); return c; }
+function isSecret(a,b){ return SECRETS.some(s=>(s.a===a&&s.b===b)||(s.a===b&&s.b===a)); }
+function locked(a,b){ const c=corridorId(a,b); return G && G.padlock && c && ((G.padlock.a===a&&G.padlock.b===b)||(G.padlock.a===b&&G.padlock.b===a)); }
+function openTo(from,to,useSecret){
+  if(isSecret(from,to)) return !!useSecret && !G.padlock; // 密道不受挂锁影响
+  return !locked(from,to);
+}
+function quadMid(d){ // 取二次贝塞尔中点（用于挂锁定位）
+  const nums=(d.match(/-?[\d.]+/g)||[]).map(Number);
+  if(d.includes('Q')){ const [x0,y0,cx,cy,x1,y1]=nums; return {x:(x0+2*cx+x1)/4, y:(y0+2*cy+y1)/4}; }
+  return {x:(nums[0]+nums[2])/2, y:(nums[1]+nums[3])/2};
+}
+
+/* ---------- 构建棋盘 SVG ---------- */
+function buildBoard(){
+  const svg=document.getElementById('bsvg');
+  svg.innerHTML='';
+  const defs=el('defs',{},svg);
+  const lg=el('linearGradient',{id:'gRoom',x1:'0',y1:'0',x2:'0',y2:'1'},defs);
+  el('stop',{offset:'0','stop-color':'#ffffff','stop-opacity':'.10'},lg);
+  el('stop',{offset:'1','stop-color':'#000000','stop-opacity':'.25'},lg);
+  const lgG=el('linearGradient',{id:'gGold',x1:'0',y1:'0',x2:'1',y2:'1'},defs);
+  el('stop',{offset:'0','stop-color':'#e8cf9a'},lgG);
+  el('stop',{offset:'.5','stop-color':'#c9a25c'},lgG);
+  el('stop',{offset:'1','stop-color':'#96733c'},lgG);
+  const gBG=el('linearGradient',{id:'gSky',x1:'0',y1:'0',x2:'0',y2:'1'},defs);
+  el('stop',{offset:'0','stop-color':'#191231'},gBG);
+  el('stop',{offset:'.45','stop-color':'#241528'},gBG);
+  el('stop',{offset:'1','stop-color':'#170e1a'},gBG);
+
+  // 背景
+  el('rect',{x:0,y:0,width:1000,height:1180,fill:'url(#gSky)'},svg);
+  // 月亮与星
+  el('circle',{cx:930,cy:26,r:14,fill:'#e8e0c8',opacity:'.85'},svg);
+  el('circle',{cx:924,cy:22,r:11,fill:'url(#gSky)',opacity:'.0'},svg);
+  [[70,30],[160,18],[420,28],[640,20],[830,34],[300,42],[540,14]].forEach(s=>{
+    el('circle',{cx:s[0],cy:s[1],r:1.8,fill:'#fff',opacity:'.5'},svg);
+  });
+  // 幕布装饰
+  const curtain=el('g',{opacity:'.5'},svg);
+  el('path',{d:'M0,0 L1000,0 L1000,14 L0,14 Z',fill:'url(#gGold)',opacity:'.55'},curtain);
+  for(let i=0;i<10;i++){
+    el('path',{d:`M${i*100+50},14 q22,26 0,52 q-22,-26 0,-52`,fill:'#7d2236',stroke:'#c9a25c','stroke-width':'1',opacity:'.5'},curtain);
+  }
+  // 顶部标题
+  el('text',{x:500,y:44,'text-anchor':'middle',fill:'#c9a25c',opacity:'.75','font-size':'22','font-family':"'Noto Serif SC',serif",'letter-spacing':'6'},svg).textContent='OPÉRA GARNIER';
+
+  // 走廊（底层）
+  const gCor=el('g',{},svg);
+  CORRIDORS.forEach(c=>{
+    const mid=quadMid(c.d);
+    c.mid=mid; c.id='c'+c.a+'_'+c.b;
+    el('path',{d:c.d,stroke:'#0c070e','stroke-width':13,fill:'none','stroke-linecap':'round'},gCor);
+    el('path',{d:c.d,stroke:'#7a6136','stroke-width':9,fill:'none','stroke-linecap':'round'},gCor);
+    el('path',{d:c.d,stroke:'#c9a25c','stroke-width':3.2,fill:'none','stroke-linecap':'round',opacity:'.9'},gCor);
+  });
+  // 密道（粉色虚线）
+  SECRETS.forEach(s=>{
+    const mid=quadMid(s.d); s.mid=mid; s.id='s'+s.a+'_'+s.b;
+    el('path',{d:s.d,stroke:'#e88bb0','stroke-width':4.5,fill:'none','stroke-dasharray':'2 9','stroke-linecap':'round',opacity:'.95'},gCor);
+  });
+
+  // 房间
+  for(const r in ROOMS){
+    const R=ROOMS[r];
+    const g=el('g',{class:'room', 'data-room':r},svg);
+    el('rect',{x:R.x,y:R.y+8,width:R.w,height:R.h,rx:24,fill:'#000',opacity:'.42'},g);
+    const bg=el('rect',{x:R.x,y:R.y,width:R.w,height:R.h,rx:24,fill:R.tint},g);
+    R.bgEl=bg;
+    el('rect',{x:R.x,y:R.y,width:R.w,height:R.h,rx:24,fill:'url(#gRoom)'},g);
+    el('rect',{x:R.x+7,y:R.y+7,width:R.w-14,height:R.h-14,rx:18,fill:'none',stroke:'#c9a25c','stroke-width':1.6,opacity:'.55'},g);
+    el('rect',{x:R.x+12,y:R.y+12,width:R.w-24,height:R.h-24,rx:14,fill:'none',stroke:'#c9a25c','stroke-width':.7,opacity:'.3'},g);
+    // 拱顶装饰
+    el('path',{d:`M${R.x+18},${R.y+44} A ${R.w/2-18} ${R.w/2-18} 0 0 1 ${R.x+R.w-18},${R.y+44}`,fill:'none',stroke:'#c9a25c','stroke-width':1.2,opacity:'.45'},g);
+    // 号牌
+    el('circle',{cx:R.x+26,cy:R.y+26,r:15,fill:'#1c1016',stroke:'#c9a25c','stroke-width':1.4,opacity:'.9'},g);
+    el('text',{x:R.x+26,y:R.y+31,'text-anchor':'middle',fill:'#e8cf9a','font-size':'16','font-weight':'700','font-family':"'Noto Serif SC',serif"},g).textContent=r;
+    // 名称（大房间/中央房间错开，避免与角色标记重叠）
+    const nameY=R.h>200?R.y+76:R.y+46, frY=R.h>200?R.y+94:R.y+63;
+    el('text',{x:R.x+R.w/2,y:nameY,'text-anchor':'middle',fill:'#f2e7d5','font-size':'21','font-weight':'700','font-family':"'Noto Serif SC',serif"},g).textContent=R.n;
+    el('text',{x:R.x+R.w/2,y:frY,'text-anchor':'middle',fill:'#93806f','font-size':'10.5','font-family':"'Noto Serif SC',serif",'font-style':'italic'},g).textContent=R.fr;
+    // 高亮层 + 点击层
+    const hl=el('rect',{x:R.x-4,y:R.y-4,width:R.w+8,height:R.h+8,rx:26,fill:'#e8cf9a',opacity:'0',class:'room-hl','data-room':r,style:'transition:opacity .2s'},g);
+    const hit=el('rect',{x:R.x-8,y:R.y-8,width:R.w+16,height:R.h+16,rx:28,fill:'#fff',opacity:'0.001','data-room':r,style:'cursor:pointer'},g);
+    hit.addEventListener('click',()=>onRoomClick(+r));
+    R.hlEl=hl; R.hitEl=hit;
+  }
+  // 走廊点击层（换锁）
+  CORRIDORS.forEach(c=>{
+    const hit=el('path',{d:c.d,fill:'none',stroke:'transparent','stroke-width':34,'pointer-events':'stroke',class:'cor-hit','data-cid':c.id},svg);
+    hit.addEventListener('click',()=>onCorridorClick(c.id));
+  });
+
+  // 中央装饰：吊灯
+  const chand=el('g',{transform:'translate(500,392)',opacity:'.9'},svg);
+  el('line',{x1:0,y1:-70,x2:0,y2:-14,stroke:'#c9a25c','stroke-width':1.2,opacity:'.7'},chand);
+  el('path',{d:'M-34,-6 A34 34 0 0 1 34,-6 Q30,16 0,20 Q-30,16 -34,-6 Z',fill:'url(#gGold)',opacity:'.85'},chand);
+  el('circle',{cx:0,cy:-14,r:5,fill:'#ffe9b8'},chand);
+  el('circle',{cx:0,cy:-14,r:9,fill:'none',stroke:'#e8cf9a','stroke-width':1,opacity:.6},chand);
+  [[-26,-2],[26,-2],[-13,6],[13,6]].forEach(c=>el('circle',{cx:c[0],cy:c[1],r:2.4,fill:'#ffe9b8'},chand));
+  const gl=el('circle',{cx:0,cy:-6,r:40,fill:'#ffe9b8',opacity:'.06'},chand);
+
+  // 装饰纹样（湖区下方 / 右侧空域）
+  el('text',{x:310,y:738,'text-anchor':'middle',fill:'#c9a25c',opacity:'.5','font-size':'13','font-family':"'Noto Serif SC',serif",'letter-spacing':'3'},svg).textContent='♥ ♪ ♠';
+  el('text',{x:940,y:712,'text-anchor':'middle',fill:'#c9a25c',opacity:'.5','font-size':'13','font-family':"'Noto Serif SC',serif",'letter-spacing':'3'},svg).textContent='♪ ♣ ♦';
+
+  /* ---------- 卡尔罗塔轨道 ---------- */
+  const cy=CARLOTTA.y, cw=(CARLOTTA.x1-CARLOTTA.x0)/CARLOTTA.cells;
+  const gT=el('g',{},svg);
+  el('rect',{x:40,y:cy-30,width:920,height:104,rx:20,fill:'#0e0812',opacity:'.8'},gT);
+  el('rect',{x:46,y:cy-24,width:908,height:92,rx:16,fill:'none',stroke:'#c9a25c','stroke-width':1.4,opacity:'.6'},gT);
+  el('text',{x:52,y:cy-38,fill:'#e88bb0','font-size':'15','font-family':"'Noto Serif SC',serif",'font-weight':'700'},gT).textContent='卡尔罗塔的耐心';
+  el('text',{x:52,y:cy+72,fill:'#93806f','font-size':'10.5'},gT).textContent='每轮结束后按剩余嫌疑人数前进；抵达最右端“演出取消”，魅影获胜';
+  for(let i=0;i<CARLOTTA.cells;i++){
+    const x=CARLOTTA.x0+i*cw;
+    const start=i<7;
+    el('rect',{x:x+2.5,y:cy,width:cw-5,height:36,rx:8,fill:start?'#3d2340':'#2a1830',stroke:start?'#c9a25c':'#7a6136','stroke-width':start?1.4:.8,opacity:start?'.95':'.85'},gT);
+    el('text',{x:x+cw/2,y:cy+23,'text-anchor':'middle',fill:'#cbb99e','font-size':'13',opacity:'.8'},gT).textContent=i+1;
+  }
+  // 出口
+  el('rect',{x:CARLOTTA.exitX+2,y:cy-10,width:52,height:56,rx:10,fill:'#7d2236',stroke:'#e8cf9a','stroke-width':1.6},gT);
+  el('text',{x:CARLOTTA.exitX+28,y:cy+25,'text-anchor':'middle',fill:'#ffd7de','font-size':'11','font-weight':'700'},gT).textContent='✖';
+  el('text',{x:CARLOTTA.exitX+28,y:cy+44,'text-anchor':'middle',fill:'#ff9aa8','font-size':'9'},gT).textContent='ANNULÉ';
+  G._trackGeom={cy,cw};
+}
+
+
+/* ==================================================================
+   核心状态机
+   ================================================================== */
+let G=null, BUSY=false, SFX=true;
+
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function sideOf(actIdx){ return (G.round%2===1) ? (actIdx===0||actIdx===3?0:1) : (actIdx===0||actIdx===3?1:0); }
+function isAISide(s){ if(G.mode==='online') return false; if(G.mode==='hotseat') return false; if(G.mode==='ai-det') return s===1; return s===0; }
+function humanIsPhantom(){ return G.mode!=='ai-det' && G.mode!=='online'; }
+function roomName(r){ return ROOMS[r].n; }
+function countIn(pos,room){ let n=0; for(const id in pos) if(pos[id]===room) n++; return n; }
+
+/* ---------- 开始游戏 ---------- */
+function startGame(mode, carlottaStart){
+  const rooms=shuffle([1,2,3,4,5,6,7,8]);
+  G={mode, round:1, actIdx:0, over:null, log:[],
+     p:{}, padlock:null, blackout:0, phantom:null,
+     alibiDeck:null, phantomKeeps:[], deck:null, roundCards:null, phase:'setup', move:null,
+     carlotta:carlottaStart};
+  CHAR_IDS.forEach((id,i)=>{ G.p[id]={room:rooms[i], cleared:false}; });
+  G.blackout=G.p.buquet.room;
+  const gRoom=G.p.giry.room;
+  const next=RING[(RING.indexOf(gRoom)+1)%RING.length];
+  const pc=corridorId(gRoom,next); G.padlock={a:pc.a,b:pc.b};
+  // 魅影身份从未洗混的 11 张不在场证明中抽：抽到魅影牌则洗回重抽（官方设置）
+  let idDeck;
+  do{ idDeck=shuffle(CHAR_IDS.concat([PHANTOM_CARD,PHANTOM_CARD,PHANTOM_CARD])); G.phantom=idDeck.shift(); }while(G.phantom===PHANTOM_CARD);
+  G.alibiDeck=idDeck;
+  G.deck=shuffle(CHAR_IDS.slice());
+  buildBoard(); renderAll(); clearLog();
+  log('🎭 大幕拉开：8 名角色随机入座，黑暗落在「'+roomName(G.blackout)+'」，挂锁锁住'+corridorName(G.padlock)+'。','imp');
+  showView('game');
+  document.getElementById('topbar').classList.add('on');
+  document.getElementById('btnPeek').style.display=(mode==='online'?'none':(humanIsPhantom()?'':'none'));
+  updateTbSub();
+  // 身份确认
+  if(mode==='online'){
+    log('（魅影身份已暗中发给对手，侦探方不知情）');
+    netStartIdentity();
+    beginRound();
+  }else if(humanIsPhantom()){
+    secretOverlay('魅影玩家请单独确认身份', ()=>{
+      log('（魅影已暗记自己的身份，侦探方不知情）');
+      beginRound();
+    }, true);
+  }else{
+    log('（AI 魅影已暗中确认身份）');
+    beginRound();
+  }
+}
+function corridorName(c){ return roomName(c.a)+' — '+roomName(c.b); }
+
+function beginRound(){
+  if(G.round%2===1){ G.deck=shuffle(CHAR_IDS.slice()); G.roundCards=G.deck.slice(0,4); }
+  else{ G.roundCards=G.deck.slice(4,8); }
+  G.actIdx=0;
+  renderStrip();
+  bigAnnounce('第 '+G.round+' 轮','翻开角色卡：'+G.roundCards.map(id=>CHARS[id].n).join(' · ')+'<br><small style="color:#cbb99e">'+(G.round%2===1?'侦探先动，魅影动中间两个，侦探收尾':'魅影先动，侦探动中间两个，魅影收尾')+'</small>', 1700, ()=>beginActivation());
+}
+function beginActivation(){
+  if(G.over) return;
+  const id=G.roundCards[G.actIdx], side=sideOf(G.actIdx);
+  if(!isAISide(side)) BUSY=false;
+  renderStrip();
+  if(isAISide(side)){ aiTurn(id, side); return; }
+  const ch=CHARS[id];
+  showTurnCard(id, side);
+  setPrompt('轮到'+(side===0?'侦探':'魅影')+'方 · '+ch.n, ch.ab, [], []);
+  // 各角色开局选项
+  const btns=[];
+  if(id==='richard'){
+    btns.push({t:'🚶 移动', f:()=>startMove(id)});
+    btns.push({t:'🔄 与角色交换位置', f:()=>promptSwapPick(id)});
+  }else if(id==='giry'||id==='buquet'){
+    const verb=id==='giry'?'换锁':'移动黑暗标记';
+    btns.push({t:'🚶 先移动，再'+verb, f:()=>startMove(id)});
+    btns.push({t:'💠 先'+verb+'，再移动', f:()=>promptPreToken(id)});
+  }else{
+    btns.push({t:'开始移动 ▸', f:()=>startMove(id)});
+  }
+  setPrompt('轮到'+(side===0?'侦探':'魅影')+'方 · '+ch.n, ch.ab, btns, []);
+  beep('turn');
+}
+
+/* ---------- 移动 ---------- */
+function startMove(id, afterMove){
+  const ch=G.p[id];
+  const start=ch.room;
+  const maxSteps=Math.max(1,occOf(start));
+  G.move={id, start, path:[start], stepsLeft:maxSteps, maxSteps, companion:null, afterMove};
+  G.phase='move';
+  // 波斯人同行者选择
+  const mates=charsIn(start).filter(x=>x!==id);
+  if(id==='persian'&&mates.length>0){
+    const btns=[{t:'独自出发', f:()=>{ G.move.companion=null; movePromptRefresh(); }}];
+    mates.forEach(m=>btns.push({t:'带上 '+CHARS[m].n, f:()=>{ G.move.companion=m; log(CHARS[id].n+' 携 '+CHARS[m].n+' 同行。'); movePromptRefresh(); }}));
+    setPrompt('波斯人出发','房间里还有：'+mates.map(m=>CHARS[m].n).join('、')+'。可以选择携带一人同行，途中可随时放下。',btns,[]);
+    highlightNext(true);
+    return;
+  }
+  movePromptRefresh();
+}
+function movePromptRefresh(){
+  const m=G.move, ch=CHARS[m.id];
+  const isMeg=m.id==='meg';
+  const btns=[];
+  const steps=m.path.length-1;
+  if(steps>=1) btns.push({t:'✓ 结束移动', cls:'primary', f:()=>endMove()});
+  if(m.companion) btns.push({t:'⤓ 在'+roomName(m.path[m.path.length-1])+'放下', f:()=>dropCompanion()});
+  setPrompt(ch.n+' 移动中',
+    '从「'+roomName(m.start)+'」出发，最多 <b>'+m.maxSteps+'</b> 步（出发时房间人数）'+(isMeg?'。梅格可以走<b style="color:#e88bb0">粉色密道</b>':'')+(m.companion?'，同行者：'+CHARS[m.companion].n:'')+'。点击相邻房间前进。',
+    btns, ['已走 '+steps+' / '+m.maxSteps+' 步']);
+  highlightNext(true);
+}
+function legalStep(from,to,useSecret){
+  if(from===to) return false;
+  if(isSecret(from,to)) return !!useSecret;
+  const c=corridorId(from,to);
+  if(!c) return false;
+  return !locked(from,to);
+}
+function highlightNext(on){
+  Object.values(ROOMS).forEach(R=>R.hlEl.setAttribute('opacity','0'));
+  if(!on||!G.move) return;
+  const cur=G.move.path[G.move.path.length-1];
+  const isMeg=G.move.id==='meg';
+  for(const r in ROOMS){
+    const rt=+r;
+    if(legalStep(cur,rt,isMeg)) ROOMS[rt].hlEl.setAttribute('opacity', String(ROOMS[rt]===ROOMS[cur]?0:0.16));
+  }
+  if(G.phase==='blackout'||G.phase==='padlock') { /* handled elsewhere */ }
+}
+function doStep(room){
+  const m=G.move;
+  if(!m||m.stepsLeft<=0) return;
+  const cur=m.path[m.path.length-1];
+  if(!legalStep(cur,room,m.id==='meg')){ shakeBoard(); return; }
+  m.path.push(room); m.stepsLeft--;
+  G.p[m.id].room=room;
+  if(m.companion!==null&&m.companion!==undefined) G.p[m.companion].room=room;
+  beep('step');
+  renderTokens();
+  if(m.stepsLeft<=0){ setTimeout(()=>endMove(),380); return; }
+  movePromptRefresh();
+}
+function dropCompanion(){
+  const m=G.move;
+  if(m.companion){ log(CHARS[m.companion].n+' 在「'+roomName(m.path[m.path.length-1])+'」被放下。'); m.companion=null; renderTokens(); movePromptRefresh(); }
+}
+function undoStep(){ /* 允许退回上一步（不跨过同行者放下点） */
+  const m=G.move;
+  if(m.path.length<=1) return;
+  const back=m.path.pop(); m.stepsLeft++;
+  G.p[m.id].room=m.path[m.path.length-1];
+  if(m.companion) G.p[m.companion].room=G.p[m.id].room;
+  renderTokens(); movePromptRefresh();
+}
+function endMove(){
+  const m=G.move; if(!m) return;
+  const id=m.id, side=sideOf(G.actIdx);
+  const dest=m.path[m.path.length-1];
+  const usedSecret=m.path.some((r,i)=>i>0&&isSecret(r,m.path[i-1]));
+  log(CHARS[id].n+'：'+roomName(m.start)+' → '+roomName(dest)+(usedSecret?'（途经密道）':'')+(m.companion?'，携 '+CHARS[m.companion].n+' 同行':''));
+  G.move=null; G.phase='idle';
+  highlightNext(false);
+  renderTokens();
+  afterMoveAbility(id, side);
+}
+function afterMoveAbility(id, side){
+  if(id==='raoul'){ drawAlibi(side); return; }
+  if(id==='giry'){ promptPadlock(side); return; }
+  if(id==='buquet'){ promptBlackout(side); return; }
+  if(id==='christine'){ promptAttract(side); return; }
+  if(id==='moncharmin'){ promptScatter(side); return; }
+  finishActivation();
+}
+
+/* ---------- 交换（理查德） ---------- */
+function promptSwapPick(id){
+  const others=CHAR_IDS.filter(x=>x!==id);
+  const btns=others.map(x=>({t:CHARS[x].n, f:()=>doSwap(id,x)}));
+  btns.push({t:'◂ 返回', f:()=>beginActivation()});
+  setPrompt('与谁交换位置？','理查德与任意一个角色互换房间。',btns,[]);
+}
+function doSwap(a,b){
+  const ra=G.p[a].room, rb=G.p[b].room;
+  G.p[a].room=rb; G.p[b].room=ra;
+  beep('swap'); renderTokens();
+  log(CHARS[a].n+' 与 '+CHARS[b].n+' 交换位置（'+roomName(ra)+' ⇄ '+roomName(rb)+'）。');
+  finishActivation();
+}
+
+/* ---------- 吉莉夫人：换锁 ---------- */
+function promptPreToken(id){
+  G._afterTag=id;
+  if(id==='giry') enterPadlockPhase(()=>startMove(id));
+  else enterBlackoutPhase(()=>startMove(id));
+}
+function promptPadlock(side){
+  G._afterTag=null;
+  if(!G.padlock){ enterPadlockPhase(()=>finishActivation()); return; }
+  enterPadlockPhase(()=>finishActivation());
+}
+function enterPadlockPhase(after){
+  G.phase='padlock'; G._afterPadlock=after;
+  highlightCorridors(true);
+  setPrompt('吉莉夫人 · 挪动挂锁','必须把挂锁挪到<b>其他任意一条走廊</b>（不能锁密道）。点击棋盘上的走廊放置。',[],[]);
+}
+function highlightCorridors(on){
+  document.querySelectorAll('.cor-hit').forEach(p=>{
+    const c=CORRIDORS.find(cc=>cc.id===p.getAttribute('data-cid'));
+    const mine=G.padlock&&((c.a===G.padlock.a&&c.b===G.padlock.b));
+    p.setAttribute('stroke', on? (mine?'#666':'#e8cf9a') : 'transparent');
+    p.setAttribute('stroke-width', on? (mine?6:14) : 34);
+    p.setAttribute('opacity', on? (mine?0.2:0.5) : 0);
+    p.style.cursor=on?'pointer':'default';
+  });
+}
+function placePadlock(cid){
+  const c=CORRIDORS.find(x=>x.id===cid);
+  if(!c) return;
+  if(G.padlock&&G.padlock.a===c.a&&G.padlock.b===c.b){ shakeBoard(); return; }
+  G.padlock={a:c.a,b:c.b};
+  G.phase='idle'; highlightCorridors(false);
+  beep('lock'); renderOverlayMarks();
+  log('挂锁挪到了 '+corridorName(G.padlock)+'。');
+  const f=G._afterPadlock; G._afterPadlock=null; G._afterTag=null; if(f)f();
+}
+
+/* ---------- 布凯：黑暗标记 ---------- */
+function promptBlackout(side){
+  G._afterTag=null;
+  enterBlackoutPhase(()=>finishActivation());
+}
+function enterBlackoutPhase(after){
+  G.phase='blackout'; G._afterBlackout=after;
+  setPrompt('布凯 · 挪动黑暗','必须把黑暗标记挪到<b>其他任意房间</b>。点击目标房间。',[],[]);
+  Object.values(ROOMS).forEach(R=>R.hlEl.setAttribute('opacity',R===ROOMS[G.blackout]?'0':'0.12'));
+}
+function placeBlackout(room){
+  if(room===G.blackout){ shakeBoard(); return; }
+  G.blackout=room; G.phase='idle';
+  Object.values(ROOMS).forEach(R=>R.hlEl.setAttribute('opacity','0'));
+  beep('dark'); renderOverlayMarks();
+  log('黑暗降临「'+roomName(room)+'」。');
+  const f=G._afterBlackout; G._afterBlackout=null; G._afterTag=null; if(f)f();
+}
+
+/* ---------- 克里斯汀：吸引 ---------- */
+function promptAttract(side){
+  const room=G.p.christine.room;
+  const targets=[];
+  for(const r in ROOMS){
+    if(+r===room) continue;
+    if(!isSecret(+r,room)&&corridorId(+r,room)&&!locked(+r,room)) targets.push(...charsIn(+r));
+  }
+  if(targets.length===0){ log('克里斯汀环顾四周——相邻房间无人可吸引。'); finishActivation(); return; }
+  const btns=[
+    {t:'💐 吸引 '+targets.map(t=>CHARS[t].n).join('、'), cls:'primary', f:()=>doAttract(targets)},
+    {t:'不吸引', f:()=>{ log('克里斯汀按捺住了歌喉。'); finishActivation(); }}
+  ];
+  setPrompt('克里斯汀 · 天籁之音','可把「'+roomName(room)+'」相邻（普通走廊直连、未上锁）房间的角色全部吸引过来：'+targets.map(t=>CHARS[t].n).join('、')+'。',btns,[]);
+}
+function doAttract(targets){
+  const room=G.p.christine.room;
+  targets.forEach(t=>{ G.p[t].room=room; });
+  beep('sing'); renderTokens();
+  log('克里斯汀的歌声把 '+targets.map(t=>CHARS[t].n).join('、')+' 吸到了「'+roomName(room)+'」！');
+  finishActivation();
+}
+
+/* ---------- 蒙沙曼：驱散 ---------- */
+function promptScatter(side){
+  const room=G.p.moncharmin.room;
+  const targets=charsIn(room).filter(x=>x!=='moncharmin');
+  if(targets.length===0){ log('蒙沙曼身边没有其他人可驱散。'); finishActivation(); return; }
+  const btns=[
+    {t:'🧹 驱散（'+targets.map(t=>CHARS[t].n).join('、')+'）', cls:'primary', f:()=>scatterNext(targets.slice())},
+    {t:'不驱散', f:()=>{ log('蒙沙曼保持安静。'); finishActivation(); }}
+  ];
+  setPrompt('蒙沙曼 · 下逐客令','可把「'+roomName(room)+'」内的其他人驱散到相邻房间（走普通走廊，不能走密道或锁道），由'+(side===0?'侦探':'魅影')+'方分配去向。',btns,[]);
+}
+function scatterNext(queue){
+  if(queue.length===0){ finishActivation(); return; }
+  const id=queue.shift();
+  const room=G.p.moncharmin.room;
+  const opts=[];
+  for(const r in ROOMS){
+    const rt=+r; if(rt===room) continue;
+    if(!isSecret(rt,room)&&corridorId(rt,room)&&!locked(rt,room)) opts.push(rt);
+  }
+  if(opts.length===0){ log(CHARS[id].n+' 无路可走，留在原地。'); scatterNext(queue); return; }
+  const btns=opts.map(r=>({t:roomName(r), f:()=>{
+    G.p[id].room=r; beep('scatter'); renderTokens();
+    log(CHARS[id].n+' 被驱散到「'+roomName(r)+'」。');
+    scatterNext(queue);
+  }}));
+  setPrompt('驱散 '+CHARS[id].n,'（还剩 '+(queue.length)+' 人待分配）点击目标房间按钮。',btns,[]);
+}
+
+/* ---------- 拉乌尔：不在场证明 ---------- */
+function drawAlibi(side){
+  if(G.alibiDeck.length===0){ log('不在场证明牌堆已空，拉乌尔无处可翻。'); finishActivation(); return; }
+  const card=G.alibiDeck.shift();
+  if(card===PHANTOM_CARD){
+    bigAnnounce('🃏 魅影不在场证明！','',900);
+    setTimeout(()=>{
+      if(side===0){ G.carlotta=Math.max(1,G.carlotta-1); log('侦探方翻开魅影牌：卡尔罗塔左移一格（当前 '+G.carlotta+'）。','blu'); }
+      else{ G.carlotta++; log('魅影方翻开魅影牌：卡尔罗塔右移一格（当前 '+G.carlotta+'）！','red');
+        if(G.carlotta>=CARLOTTA.cells){ endGame('pha','魅影不在场证明让卡尔罗塔愤而离场，演出取消！'); return; } }
+      beep(side===0?'calm':'spooky'); renderCarlotta(); renderOverlayMarks();
+      finishActivation();
+    },900);
+    return;
+  }
+  // 角色卡
+  if(side===0){
+    clearChar(card,'拉乌尔的调查：'+CHARS[card].n+' 有不在场证明！');
+    setTimeout(()=>{ checkAutoWin(); finishActivation(); },700);
+  }else{
+    // 魅影方秘密收下
+    G.phantomKeeps.push(card);
+    if(G.mode==='ai-det'){
+      // AI 魅影：暗中收下，人类侦探不知情
+      log('魅影方翻开一张角色牌并暗中收下（保密）。','red');
+      finishActivation();
+    }else if(G.mode==='online'){
+      // 联网：把这张牌私发给魅影方查看，等对面确认后再继续
+      log('魅影方翻开一张角色牌并暗中收下（保密）。','red');
+      netRevealCard(card);
+    }else{
+      // 人类魅影（同屏双人 / 我当魅影）：按住查看
+      secretOverlay('魅影玩家请查看抽到的卡', ()=>{
+        log('魅影玩家已暗记这张角色牌（侦探方不知情）。');
+        finishActivation();
+      }, false, card);
+    }
+  }
+}
+function clearChar(id, why){
+  G.p[id].cleared=true;
+  log(why+' 「'+CHARS[id].n+'」翻到无罪面。','grn');
+  const tk=document.getElementById('tk-'+id);
+  if(tk){ tk.classList.add('cleared-flash'); setTimeout(()=>tk.classList.remove('cleared-flash'),600); }
+  renderTokens(); renderSuspects();
+}
+function checkAutoWin(){
+  const left=CHAR_IDS.filter(id=>!G.p[id].cleared);
+  if(left.length===1&&!G.over){ endGame('inv','排除到最后一人——魅影的真身正是「'+CHARS[left[0]].n+'」！'); return true; }
+  return false;
+}
+
+/* ---------- 魅影阶段 ---------- */
+function ghostPhase(){
+  if(G.over) return;
+  G.phase='ghost'; BUSY=true;
+  const ph=G.phantom, phRoom=G.p[ph].room;
+  const alone=occOf(phRoom)===1, dark=phRoom===G.blackout;
+  const manifest=alone||dark;
+  const fx=document.getElementById('manifestFx');
+  renderStrip();
+  setTimeout(()=>{
+    fx.classList.add('on');
+    fx.querySelector('.mfx-txt').textContent=manifest?'👻 魅影现身了！':'🌑 魅影无法显形……';
+    beep(manifest?'spooky':'calm');
+    if(manifest) document.getElementById('boardWrap').classList.add('shaking');
+    setTimeout(()=>{
+      fx.classList.remove('on');
+      document.getElementById('boardWrap').classList.remove('shaking');
+      if(manifest) log('魅影现身了！（'+roomName(phRoom)+'）——亮灯且有同伴的角色全部洗清。','red');
+      else log('魅影无法显形（身处亮灯且有同伴的房间）——独处与黑暗中的角色全部洗清。','blu');
+      // 洗清
+      const clearedNow=[];
+      for(const id of CHAR_IDS){
+        if(G.p[id].cleared) continue;
+        const r=G.p[id].room;
+        if(manifest){ if(r!==G.blackout&&occOf(r)>=2) clearedNow.push(id); }
+        else{ if(occOf(r)===1||r===G.blackout) clearedNow.push(id); }
+      }
+      clearedNow.forEach((id,i)=>setTimeout(()=>{
+        clearChar(id,'本场审判：');
+      }, i*350));
+      setTimeout(()=>{
+        const suspects=CHAR_IDS.filter(id=>!G.p[id].cleared);
+        if(suspects.length===1){ endGame('inv','只剩「'+CHARS[suspects[0]].n+'」还有嫌疑——侦探锁定真凶！'); return; }
+        const adv=suspects.length+(manifest?1:0);
+        G.carlotta+=adv;
+        log('剩余嫌疑人 '+suspects.length+' 名'+(manifest?'，加上现身 +1':'')+' —— 卡尔罗塔前进 '+adv+' 格（当前 '+G.carlotta+'）。', manifest?'red':'imp');
+        beep('carlotta'); renderCarlotta();
+        if(G.carlotta>=CARLOTTA.cells){ endGame('pha','卡尔罗塔忍无可忍离开剧院——演出取消，魅影胜利！'); return; }
+        // 下一轮
+        G.phase='idle'; BUSY=false; G.round++; beginRound();
+      }, clearedNow.length*350+700);
+    }, 1600);
+  }, 350);
+}
+function finishActivation(){
+  if(G.over) return;
+  G.phase='idle';
+  setPrompt('','','',[]); hidePrompt();
+  G.actIdx++;
+  if(G.actIdx>=4){ ghostPhase(); }
+  else beginActivation();
+}
+function endGame(winner, reason){
+  G.over={winner, reason};
+  const isPh=winner==='pha';
+  let btns;
+  if(G.mode==='online'){
+    btns=[
+      {t:'↺ 再来一局', cls:'primary', f:()=>{ document.getElementById('bigOverlay').classList.remove('on'); startGame('online', ONLINE.carlottaStart); }},
+      {t:'📖 看规则', f:()=>{ document.getElementById('bigOverlay').classList.remove('on'); showView('rules'); }}
+    ];
+  }else{
+    btns=[
+      {t:'↺ 再来一局', cls:'primary', f:()=>{ document.getElementById('bigOverlay').classList.remove('on'); showView('title'); }},
+      {t:'📖 看规则', f:()=>{ document.getElementById('bigOverlay').classList.remove('on'); showView('rules'); }}
+    ];
+  }
+  bigCardHTML(
+    (isPh?'🎭':'🕵️'),
+    (isPh?'魅影获胜':'侦探获胜'),
+    reason+'<br><br>魅影的真身是 <b style="color:#e88bb0">'+CHARS[G.phantom].full+'</b>。',
+    btns
+  );
+  document.getElementById('bigOverlay').classList.add('on');
+  beep(isPh?'spooky':'win');
+  log('—— 终幕：'+(isPh?'魅影':'侦探')+'获胜 ——','imp');
+  updateTbSub();
+  if(G.mode==='online') syncSoon();
+}
+
+/* ---------- 房间点击分发 ---------- */
+function onRoomClick(room){
+  if(BUSY||G.over) return;
+  if(G.phase==='move'&&G.move){ doStep(room); return; }
+  if(G.phase==='blackout'){ placeBlackout(room); return; }
+  if(G.phase==='scatter'){ /* scatter 通过按钮 */ return; }
+}
+function onCorridorClick(cid){
+  if(BUSY||G.over) return;
+  if(G.phase==='padlock') placePadlock(cid);
+}
+
+
+/* ==================================================================
+   渲染与 UI
+   ================================================================== */
+function srcOf(id){ return document.getElementById('pr-'+id).src; }
+
+function showView(name){
+  ['title','game','rules'].forEach(v=>{
+    document.getElementById('view-'+v).classList.toggle('on', v===name);
+  });
+  document.getElementById('topbar').classList.toggle('on', name==='game');
+  if(name==='rules') buildRulesDoc();
+  if(window.location.hash!=='#/'+name) try{ window.location.hash='#/'+name; }catch(e){}
+}
+function modeLabel(){
+  if(!G) return '';
+  if(G.mode==='online') return ONLINE.isHost?'联网 · 你当侦探':'联网 · 你当魅影';
+  return ({hotseat:'同屏双人', 'ai-det':'我当侦探 · AI 魅影', 'ai-ph':'我当魅影 · AI 侦探'})[G.mode]||'';
+}
+function updateTbSub(){
+  const m=modeLabel();
+  document.getElementById('tbSub').textContent=G?('第 '+G.round+' 轮 · 卡尔罗塔 '+G.carlotta+'/'+CARLOTTA.cells+' · '+m):'';
+}
+
+/* ---------- 渲染 ---------- */
+function renderAll(){ renderTokens(); renderStrip(); renderSuspects(); renderOverlayMarks(); renderCarlotta(); }
+
+function tokenPos(room, idx, total){
+  const R=ROOMS[room];
+  const cx=R.x+R.w/2, cy=R.y+(R.h>200?R.h*0.60:R.h*0.72);
+  const offs={
+    0:[[0,0]],1:[[0,0]],
+    2:[[-27,0],[27,0]],
+    3:[[-27,-16],[27,-16],[0,22]],
+    4:[[-27,-16],[27,-16],[-27,22],[27,22]],
+    5:[[-45,-10],[0,-18],[45,-10],[-45,26],[0,30]]
+  }[Math.min(total,5)]||[[-45,-10],[0,-18],[45,-10],[-45,26],[0,30]];
+  const o=offs[Math.min(idx,offs.length-1)];
+  return {left:(cx+o[0])/10-4.5, top:(cy+o[1])/11.8-3.82};
+}
+function renderTokens(){
+  const ov=document.getElementById('overlay');
+  for(const id of CHAR_IDS){
+    let tk=document.getElementById('tk-'+id);
+    if(!tk){
+      tk=document.createElement('div'); tk.className='token'; tk.id='tk-'+id;
+      tk.style.backgroundImage='url('+srcOf(id)+')';
+      tk.style.borderColor=CHARS[id].color;
+      const b=document.createElement('div'); b.className='tk-who'; tk.appendChild(b);
+      ov.appendChild(tk);
+    }
+    const room=G.p[id].room;
+    const mates=charsIn(room);
+    const idx=mates.indexOf(id);
+    const pos=tokenPos(room, idx, mates.length);
+    tk.style.left=pos.left+'%'; tk.style.top=pos.top+'%';
+    tk.classList.toggle('cleared', G.p[id].cleared);
+    if(G.over&&id===G.phantom){ tk.classList.add('sel'); tk.querySelector('.tk-who').textContent='鬼'; }
+    else tk.querySelector('.tk-who').textContent=G.p[id].cleared?'✓':'?';
+    tk.style.zIndex=G.move&&G.move.id===id?7:5;
+  }
+}
+function renderOverlayMarks(){
+  const ov=document.getElementById('overlay');
+  let pl=document.getElementById('ov-padlock');
+  if(G.padlock){
+    if(!pl){ pl=document.createElement('div'); pl.className='ov-el padlock'; pl.id='ov-padlock'; pl.textContent='🔒'; ov.appendChild(pl); }
+    const c=corridorId(G.padlock.a,G.padlock.b)||G.padlock;
+    const cc=CORRIDORS.find(x=>x.a===c.a&&x.b===c.b);
+    if(cc){ pl.style.left=(cc.mid.x/10-2.7)+'%'; pl.style.top=(cc.mid.y/11.8-2.7)+'%'; }
+  }else if(pl) pl.remove();
+  let dk=document.getElementById('ov-dark');
+  if(!dk){ dk=document.createElement('div'); dk.className='ov-el darkmark'; dk.id='ov-dark'; dk.innerHTML='<span>🌑</span>'; ov.appendChild(dk); }
+  const R=ROOMS[G.blackout];
+  dk.style.left=(R.x+R.w-52)/10-3.2+'%'; dk.style.top=(R.y+30)/11.8-3.2+'%';
+  for(const r in ROOMS){ if(ROOMS[r].bgEl) ROOMS[r].bgEl.setAttribute('opacity', (+r===G.blackout)?'1':''); }
+  const cl=document.getElementById('ov-carlotta');
+  if(!cl){
+    const c2=document.createElement('div'); c2.className='ov-el'; c2.id='ov-carlotta';
+    c2.style.cssText='width:5%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff9ec4,#7d2236 75%);border:2px solid #e8cf9a;display:flex;align-items:center;justify-content:center;font-size:clamp(12px,2vw,20px);box-shadow:0 3px 10px rgba(0,0,0,.55);z-index:8;transition:left .8s cubic-bezier(.5,0,.3,1)';
+    c2.textContent='👑'; ov.appendChild(c2);
+  }
+}
+function renderCarlotta(){
+  const t=G._trackGeom;
+  const cl=document.getElementById('ov-carlotta');
+  const i=Math.min(G.carlotta,CARLOTTA.cells);
+  const x=CARLOTTA.x0+(i-0.5)*t.cw;
+  cl.style.left=(x/10-2.5)+'%'; cl.style.top=((t.cy+18)/11.8-2.1)+'%';
+  cl.title='卡尔罗塔 '+i+'/'+CARLOTTA.cells;
+}
+function renderStrip(){
+  if(!G||!G.roundCards){ return; }
+  const s=document.getElementById('cardStrip'); s.innerHTML='';
+  G.roundCards.forEach((id,i)=>{
+    const d=document.createElement('div');
+    d.className='cs-item'+(i===G.actIdx&&!G.over?' now':'')+(i<G.actIdx?' done':'');
+    const img=document.createElement('img'); img.src=srcOf(id); d.appendChild(img);
+    const sd=document.createElement('span'); sd.className='cs-side '+(sideOf(i)===0?'inv':'pha');
+    sd.textContent=sideOf(i)===0?'侦':'魅'; d.appendChild(sd);
+    d.title=CHARS[id].full+' · '+(sideOf(i)===0?'侦探方激活':'魅影方激活');
+    s.appendChild(d);
+  });
+}
+function showTurnCard(id, side){
+  document.getElementById('turnCard').style.display='flex';
+  document.getElementById('tcFace').style.backgroundImage='url('+srcOf(id)+')';
+  document.getElementById('tcName').textContent=CHARS[id].full;
+  document.getElementById('tcAb').textContent=CHARS[id].ab+'。'+CHARS[id].ab2;
+  const sd=document.getElementById('tcSide');
+  sd.className='tc-side '+(side===0?'inv':'pha');
+  sd.textContent=side===0?'侦探方激活':'魅影方激活';
+}
+function renderSuspects(){
+  const g=document.getElementById('suspectGrid'); g.innerHTML='';
+  for(const id of CHAR_IDS){
+    const p=G.p[id], c=CHARS[id];
+    const d=document.createElement('div'); d.className='sus-card'+(p.cleared?' off':'');
+    d.style.setProperty('--sc', c.color);
+    d.innerHTML='<div class="sc-face" style="background-image:url('+srcOf(id)+')"></div>'+
+      '<div class="sc-info"><div class="sc-name">'+c.n+'</div>'+
+      '<span class="sc-tag '+(p.cleared?'clear':'suspect')+'">'+(p.cleared?'无罪 ✓':'嫌疑人 ?')+'</span>'+
+      '<span style="font-size:10px;color:#93806f;margin-left:4px;white-space:nowrap">'+roomName(p.room)+'</span></div>';
+    d.title=c.ab+'。'+c.ab2;
+    g.appendChild(d);
+  }
+}
+function clearLog(){ document.getElementById('logBox').innerHTML=''; }
+function log(msg, cls){
+  const b=document.getElementById('logBox');
+  const d=document.createElement('div'); d.className='lg '+(cls||''); d.textContent=msg;
+  b.appendChild(d); b.scrollTop=b.scrollHeight;
+}
+
+/* ---------- 提示区 ---------- */
+function setPrompt(head, body, btns, chips){
+  const box=document.getElementById('promptBox');
+  if(!head&&!body){ box.style.display='none'; return; }
+  box.style.display='block';
+  document.getElementById('pbHead').innerHTML=head||'';
+  document.getElementById('pbBody').innerHTML=body||'';
+  const mi=document.getElementById('moveInfo'); mi.innerHTML='';
+  (chips||[]).forEach(c=>{ const s=document.createElement('span'); s.className='moveChip'; s.innerHTML=c; mi.appendChild(s); });
+  const bb=document.getElementById('pbBtns'); bb.innerHTML='';
+  (btns||[]).forEach(b=>{
+    const el=document.createElement('button'); el.className='btn '+(b.cls||''); el.innerHTML=b.t;
+    el.onclick=()=>{ if(BUSY) return; beep('click'); b.f(); };
+    bb.appendChild(el);
+  });
+}
+function hidePrompt(){ document.getElementById('promptBox').style.display='none'; }
+
+/* ---------- 大事件遮罩 ---------- */
+function bigAnnounce(title, sub, ms, cb){
+  bigCardHTML('', title, sub, []);
+  document.getElementById('bigOverlay').classList.add('on');
+  setTimeout(()=>{ document.getElementById('bigOverlay').classList.remove('on'); if(cb)cb(); }, ms||1600);
+}
+function bigCardHTML(ico, title, text, btns){
+  const c=document.getElementById('bigCard');
+  let h='';
+  if(ico) h+='<span class="bc-ico">'+ico+'</span>';
+  if(title) h+='<h2>'+title+'</h2>';
+  if(text) h+='<p>'+text+'</p>';
+  h+='<div class="big-card-btns" id="bcb" style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px"></div>';
+  c.innerHTML=h;
+  const bb=document.getElementById('bcb');
+  (btns||[]).forEach(b=>{
+    const el=document.createElement('button'); el.className='btn '+(b.cls||''); el.innerHTML=b.t;
+    el.onclick=()=>{ beep('click'); b.f(); };
+    bb.appendChild(el);
+  });
+}
+function secretOverlay(title, onDone, isIdentity, cardId){
+  const showId=isIdentity?G.phantom:cardId;
+  bigCardHTML('', title,
+    '<div class="secret-holder" id="secHold" style="background-image:url('+srcOf(showId)+')"></div>'+
+    '<div style="font-family:\'Noto Serif SC\',serif;font-size:20px;color:#e8cf9a;margin-top:10px" id="secName">'+CHARS[showId].full+'</div>'+
+    '<div style="font-size:13px;color:#cbb99e;margin-top:4px">'+(isIdentity?'这就是你要守护的秘密身份':'魅影方已把这张不在场证明收入囊中（该角色视为已知清白，但侦探不知情）')+'</div>'+
+    '<div class="hold-tip">☝ 按住上方卡片查看 · 松开即隐藏</div>'+
+    '<div class="big-card-btns" id="bcb" style="display:flex;gap:10px;justify-content:center;margin-top:14px"></div>');
+  const hold=document.getElementById('secHold');
+  const show=e=>{ e.preventDefault(); hold.classList.add('show'); };
+  const hide=()=>hold.classList.remove('show');
+  hold.addEventListener('pointerdown',show);
+  hold.addEventListener('pointerup',hide); hold.addEventListener('pointerleave',hide);
+  hold.addEventListener('pointercancel',hide);
+  const bb=document.getElementById('bcb');
+  const ok=document.createElement('button'); ok.className='btn primary'; ok.textContent='我已确认，继续 ▸';
+  ok.onclick=()=>{ document.getElementById('bigOverlay').classList.remove('on'); onDone&&onDone(); };
+  bb.appendChild(ok);
+  document.getElementById('bigOverlay').classList.add('on');
+}
+function shakeBoard(){
+  const w=document.getElementById('boardWrap');
+  w.classList.remove('shaking'); void w.offsetWidth; w.classList.add('shaking');
+}
+
+/* ---------- 音效 ---------- */
+let AC=null;
+function beep(type){
+  if(!SFX) return;
+  try{
+    AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+    if(AC.state==='suspended') AC.resume();
+    const t=AC.currentTime, o=AC.createOscillator(), g=AC.createGain();
+    o.connect(g); g.connect(AC.destination);
+    const P={
+      click:[520,.04,.05,'square'], step:[640,.06,.08,'triangle'], turn:[440,.09,.10,'sine'],
+      swap:[300,.12,.09,'sine'], lock:[210,.12,.10,'square'], dark:[150,.4,.10,'sawtooth'],
+      sing:[880,.5,.10,'sine'], scatter:[240,.18,.08,'triangle'], calm:[392,.3,.12,'sine'],
+      spooky:[110,.9,.16,'sawtooth'], carlotta:[196,.35,.14,'triangle'], win:[523,.8,.16,'sine'],
+      lose:[147,.9,.16,'sawtooth']
+    }[type]||[440,.06,.06,'sine'];
+    o.type=P[3]; o.frequency.value=P[0];
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(P[2],t+.02);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+P[1]);
+    if(type==='sing'||type==='win'){ o.frequency.setValueAtTime(P[0],t); o.frequency.linearRampToValueAtTime(P[0]*1.5,t+P[1]*.8); }
+    if(type==='spooky'){ o.frequency.linearRampToValueAtTime(P[0]*.6,t+P[1]); }
+    o.start(t); o.stop(t+P[1]+.05);
+  }catch(e){}
+}
+
+
+/* ==================================================================
+   AI
+   ================================================================== */
+function simNow(){
+  const pos={}, cleared={};
+  CHAR_IDS.forEach(id=>{ pos[id]=G.p[id].room; cleared[id]=G.p[id].cleared; });
+  return {pos, cleared, padlock:G.padlock?{a:G.padlock.a,b:G.padlock.b}:null, blackout:G.blackout};
+}
+function simApply(sim, act){
+  const s={pos:{...sim.pos}, cleared:{...sim.cleared}, padlock:sim.padlock?{a:sim.padlock.a,b:sim.padlock.b}:null, blackout:sim.blackout};
+  if(act.type==='swap'){ const t=s.pos[act.id]; s.pos[act.id]=s.pos[act.target]; s.pos[act.target]=t; }
+  if(act.type==='move'&&act.dest!==undefined){ s.pos[act.id]=act.dest; if(act.companion) s.pos[act.companion]=act.dest; }
+  if(act.padlock) s.padlock={a:act.padlock.a,b:act.padlock.b};
+  if(act.blackout) s.blackout=act.blackout;
+  if(act.attract){
+    const cr=s.pos.christine;
+    for(const id of CHAR_IDS){
+      if(id==='christine'||s.pos[id]===cr) continue;
+      if(isSecret(s.pos[id],cr)) continue;
+      if(corridorId(s.pos[id],cr)&&!(s.padlock&&((s.padlock.a===s.pos[id]&&s.padlock.b===cr)||(s.padlock.a===cr&&s.padlock.b===s.pos[id])))) s.pos[id]=cr;
+    }
+  }
+  if(act.scatter){ for(const k in act.scatter) s.pos[k]=act.scatter[k]; }
+  return s;
+}
+function openRoomsAround(sim, room){
+  const out=[];
+  for(const r in ROOMS){ const rt=+r;
+    if(isSecret(rt,room)) continue;
+    if(!corridorId(rt,room)) continue;
+    if(sim.padlock&&((sim.padlock.a===rt&&sim.padlock.b===room)||(sim.padlock.a===room&&sim.padlock.b===rt))) continue;
+    out.push(rt);
+  }
+  return out;
+}
+function reachableRooms(start, maxSteps, useSecret){
+  const seen=new Map([[start,[start]]]); const q=[start];
+  while(q.length){
+    const cur=q.shift();
+    const path=seen.get(cur);
+    if(path.length-1>=maxSteps) continue;
+    for(const r in ROOMS){ const rt=+r;
+      if(seen.has(rt)) continue;
+      if(!legalStepSim(cur,rt,useSecret)) continue;
+      seen.set(rt, path.concat([rt])); q.push(rt);
+    }
+  }
+  seen.delete(start);
+  return [...seen.entries()].map(([room,path])=>({room,path}));
+}
+function legalStepSim(from,to,useSecret){
+  if(isSecret(from,to)) return !!useSecret;
+  const c=corridorId(from,to); if(!c) return false;
+  return !(G.padlock&&((G.padlock.a===from&&G.padlock.b===to)||(G.padlock.a===to&&G.padlock.b===from)));
+}
+function ghostSurvivors(sim){
+  const phRoom=sim.pos[G.phantom];
+  const manifest=countIn(sim.pos,phRoom)===1||phRoom===sim.blackout;
+  const surv=[];
+  for(const id of CHAR_IDS){
+    if(sim.cleared[id]) continue;
+    const r=sim.pos[id];
+    if(manifest){ if(r!==sim.blackout&&countIn(sim.pos,r)>=2) continue; }
+    else{ if(countIn(sim.pos,r)===1||r===sim.blackout) continue; }
+    surv.push(id);
+  }
+  return {surv, manifest};
+}
+function evalPh(sim){
+  const {surv,manifest}=ghostSurvivors(sim);
+  const n=surv.length;
+  if(n===1) return -10000+Math.random()*8;
+  const carl=G.carlotta+n+(manifest?1:0);
+  let s=(carl>=CARLOTTA.cells?6000:0)+n*8+(manifest?2:0)+(carl-G.carlotta)*4;
+  if(manifest) s-=1;
+  return s+Math.random()*3;
+}
+function evalInv(sim){
+  const cand=CHAR_IDS.filter(id=>!sim.cleared[id]);
+  if(cand.length===0) return 0;
+  let pm=0;
+  for(const X of cand){ const r=sim.pos[X]; if(countIn(sim.pos,r)===1||r===sim.blackout) pm++; }
+  const p=pm/cand.length;
+  const exp=p*pm+(1-p)*(cand.length-pm);
+  let s=-exp*10;
+  if(pm===1) s+=3;
+  if(cand.length-pm===1) s+=2;
+  return s+Math.random()*2.5;
+}
+function evalSim(sim, side){ return side===1?evalPh(sim):evalInv(sim); }
+
+function aiChooseAction(id, side){
+  const startRoom=G.p[id].room;
+  const maxSteps=Math.max(1,occOf(startRoom));
+  const isMeg=id==='meg';
+  const dests=reachableRooms(startRoom,maxSteps,isMeg);
+  const mates=charsIn(startRoom).filter(x=>x!==id);
+  const compOpts=id==='persian'?[null,...mates.slice(0,3)]:[null];
+  let acts=[];
+  for(const d of dests){
+    for(const c of compOpts){
+      if(id==='giry'){
+        for(const cor of CORRIDORS){
+          if(G.padlock&&cor.a===G.padlock.a&&cor.b===G.padlock.b) continue;
+          acts.push({type:'move',id,dest:d.room,path:d.path,companion:c,padlock:{a:cor.a,b:cor.b}});
+        }
+      }else if(id==='buquet'){
+        for(const r in ROOMS){ if(+r!==G.blackout) acts.push({type:'move',id,dest:d.room,path:d.path,companion:c,blackout:+r}); }
+      }else if(id==='christine'){
+        acts.push({type:'move',id,dest:d.room,path:d.path,companion:c,attract:false});
+        acts.push({type:'move',id,dest:d.room,path:d.path,companion:c,attract:true});
+      }else if(id==='moncharmin'){
+        acts.push({type:'move',id,dest:d.room,path:d.path,companion:c,scatter:null});
+      }else{
+        acts.push({type:'move',id,dest:d.room,path:d.path,companion:c});
+      }
+    }
+  }
+  if(id==='richard'){ for(const t of CHAR_IDS){ if(t!==id) acts.push({type:'swap',id,target:t}); } }
+  if(acts.length===0){ return {type:'pass'}; }
+  let best=null, bestS=-1e18;
+  const base=simNow();
+  for(const a of acts){
+    let act=a;
+    if(id==='moncharmin'){
+      const sim0=simApply(base,act);
+      const targets=CHAR_IDS.filter(x=>x!=='moncharmin'&&sim0.pos[x]===act.dest);
+      if(targets.length){
+        const sc={};
+        let cur=sim0;
+        for(const t of targets){
+          const opts=openRoomsAround(cur,act.dest);
+          if(opts.length===0){ sc[t]=act.dest; continue; }
+          let bo=opts[0], bs=-1e18;
+          for(const o of opts){
+            const cand=simApply(cur,{scatter:{...sc,[t]:o}});
+            const s2=evalSim(cand,side);
+            if(s2>bs){ bs=s2; bo=o; }
+          }
+          sc[t]=bo; cur=simApply(cur,{scatter:{[t]:bo}});
+        }
+        act={...act,scatter:sc};
+      }
+    }
+    const s=evalSim(simApply(base,act),side)+Math.random()*3;
+    if(s>bestS){ bestS=s; best=act; }
+  }
+  return best;
+}
+
+function aiTurn(id, side){
+  BUSY=true;
+  showTurnCard(id, side);
+  setPrompt('🤖 AI'+(side===0?' 侦探':'魅影')+'思考中……', '正在盘算「'+CHARS[id].n+'」的行动——', [], []);
+  setTimeout(()=>{
+    const act=aiChooseAction(id, side)||{type:'pass'};
+    executeAiAction(id, side, act);
+  }, 800+Math.random()*900);
+}
+function executeAiAction(id, side, act){
+  const finish=()=>{
+    BUSY=false;
+    if(id==='raoul'){ drawAlibi(side); return; }
+    finishActivation();
+  };
+  const applyAbilities=()=>{
+    setTimeout(()=>{
+      if(act.type==='swap'){
+        const ra=G.p[id].room, rb=G.p[act.target].room;
+        G.p[id].room=rb; G.p[act.target].room=ra;
+        beep('swap'); renderTokens();
+        log('（AI）'+CHARS[id].n+' 与 '+CHARS[act.target].n+' 交换位置（'+roomName(ra)+' ⇄ '+roomName(rb)+'）。');
+        finish(); return;
+      }
+      if(act.type==='pass'){
+        log('（AI）'+CHARS[id].n+' 无处可去，原地待命。');
+        finish(); return;
+      }
+      const dest=act.dest, start=act.path?act.path[0]:dest;
+      let line='（AI · '+(side===0?'侦探':'魅影')+'方）'+CHARS[id].n+'：'+roomName(start)+' → '+roomName(dest);
+      if(act.padlock){ G.padlock={a:act.padlock.a,b:act.padlock.b}; renderOverlayMarks(); line+='；挂锁挪到 '+corridorName(G.padlock); beep('lock'); }
+      if(act.blackout){ G.blackout=act.blackout; renderOverlayMarks(); line+='；黑暗降临「'+roomName(G.blackout)+'」'; beep('dark'); }
+      if(act.attract){
+        const cr=G.p.christine.room; const moved=[];
+        for(const x of CHAR_IDS){ if(x==='christine'||G.p[x].room===cr) continue;
+          if(isSecret(G.p[x].room,cr)) continue;
+          const cc=corridorId(G.p[x].room,cr);
+          if(cc&&!locked(G.p[x].room,cr)){ G.p[x].room=cr; moved.push(CHARS[x].n); }
+        }
+        if(moved.length){ renderTokens(); beep('sing'); line+='；吸引 '+moved.join('、'); }
+      }
+      if(act.scatter){
+        for(const k in act.scatter){ G.p[k].room=act.scatter[k]; }
+        renderTokens(); beep('scatter');
+        line+='；驱散 '+Object.keys(act.scatter).map(k=>CHARS[k].n).join('、');
+      }
+      log(line);
+      renderSuspects(); updateTbSub();
+      setTimeout(finish, 500);
+    }, 300);
+  };
+  if(act.type==='move'&&act.path&&act.path.length>1){
+    let i=1;
+    const step=()=>{
+      G.p[id].room=act.path[i];
+      if(act.companion) G.p[act.companion].room=act.path[i];
+      beep('step'); renderTokens();
+      i++;
+      if(i<act.path.length) setTimeout(step, 430);
+      else setTimeout(applyAbilities, 380);
+    };
+    setTimeout(step, 300);
+  }else{
+    applyAbilities();
+  }
+}
+
+
+/* ==================================================================
+   规则文档 / 初始化
+   ================================================================== */
+function buildRulesDoc(){
+  const d=document.getElementById('rulesDoc');
+  if(d.dataset.built) return;
+  d.dataset.built='1';
+  const faces=id=>'<div class="ch-face" style="background-image:url('+srcOf(id)+');--sc:'+CHARS[id].color+'"></div>';
+  const cardImgs=['card-meg','card-richard','card-giry'].map(x=>{const s=document.getElementById('st-'+x).src; return '<img src="'+s+'" alt="官方角色卡">';}).join('');
+  const compImg=document.getElementById('st-components').src;
+  d.innerHTML=`
+  <h2>歌剧院魅影 · 完整规则</h2>
+  <p class="lead">《Le Fantôme de l'Opéra》（Hurrican 2013，设计师 Bruno Cathala &amp; Ludovic Maublanc）是 Mr. Jack 系统的两人不对称推理桌游：一方扮演<b>侦探</b>要在卡尔罗塔忍无可忍取消演出前揪出隐藏的魅影；另一方扮演<b>魅影</b>，他的真实身份是 8 名角色之一，要靠伪装与走位撑到演出取消。本页规则与官方规则一致。</p>
+
+  <h3>⌘ 胜负一览</h3>
+  <ul>
+    <li><b>侦探获胜</b>：场上只剩 <b>1 名嫌疑人</b>时（唯一剩下的就是魅影真身）。</li>
+    <li><b>魅影获胜</b>：卡尔罗塔标记前进到轨道最右端「<b>演出取消</b>」时。卡尔罗塔每轮按剩余嫌疑人数前进——嫌疑人越多她越恼火，魅影显形还会额外 +1 格。</li>
+  </ul>
+
+  <h3>🎭 一、设置</h3>
+  <ul>
+    <li>8 名角色随机入住 8 个外围房间（每房间 1 人），两个中央房间空置。</li>
+    <li><b>黑暗标记</b>放在布凯（灰）所在房间；<b>挂锁</b>锁在吉莉夫人房间与其顺时针相邻房间之间的走廊（不能锁密道）。</li>
+    <li><b>卡尔罗塔</b>默认放在 7 格起始区中间；若事先约定侦探较强则右移 2~3 格，魅影较强则左移 2~3 格。</li>
+    <li>洗混 11 张<b>不在场证明</b>（8 张角色 + 3 张魅影），魅影方抽 1 张：抽到角色牌即为其<b>秘密身份</b>（抽到魅影牌则洗回重抽），该牌离场，牌堆剩 10 张。</li>
+    <li>回合卡（侦探面朝上）表示先手：奇数轮侦探先动。</li>
+  </ul>
+
+  <h3>🃏 二、回合流程</h3>
+  <ul>
+    <li><b>奇数轮</b>：洗 8 张角色卡翻开 4 张，按顺序由 <b>侦探 → 魅影 → 魅影 → 侦探</b> 激活。</li>
+    <li><b>偶数轮</b>：使用上一轮剩下的 4 张，按 <b>魅影 → 侦探 → 侦探 → 魅影</b> 激活。</li>
+    <li>「激活」= 打出该角色卡：执行移动和/或技能。</li>
+    <li>4 张都激活完后进入「魅影阶段」（见四）。</li>
+  </ul>
+
+  <h3>🚶 三、移动</h3>
+  <ul>
+    <li>被激活的角色必须移动 <b>至少 1 步</b>，最多 = 出发时所在房间的<b>角色总数（含自己）</b>步。每步走到相邻房间。</li>
+    <li>每轮场地只有 <b>1 把挂锁</b>：挂锁所在的走廊禁止通行；<b>粉色密道</b>只有梅格（粉）在自主移动时能走，密道不受挂锁影响。</li>
+    <li>被迫移动（被克里斯汀吸引、被蒙沙曼驱散）时不能走密道，也不能穿过上锁走廊。</li>
+  </ul>
+
+  <h3>👻 四、魅影阶段（显形判定）</h3>
+  <p>所有角色行动完毕后，系统自动按魅影真实身份结算（官方规则为魅影必须如实宣告）：</p>
+  <ul>
+    <li>魅影所在房间<b>只有他一人</b>，或<b>黑暗标记</b>就在该房间 → <b>魅影现身</b>：所有「亮灯且有同伴」的角色翻无罪面；卡尔罗塔 <b>+1</b> 格。</li>
+    <li>否则（魅影身处亮灯且有同伴的房间）→ <b>魅影无法显形</b>：所有「独处」或「黑暗房间中」的角色翻无罪面。</li>
+    <li>翻无罪面后：若只剩 1 名嫌疑人 → <b>侦探立即获胜</b>；否则卡尔罗塔按<b>剩余嫌疑人数</b>前进（加上现身的 +1）；若抵达「演出取消」→ <b>魅影获胜</b>。</li>
+  </ul>
+
+  <h3>👑 五、卡尔罗塔轨道</h3>
+  <p>轨道共 16 格，最右端为「演出取消 ✖ ANNULÉ」。剩余嫌疑人越多，每轮前进越多（8 人全存活一轮就要走 8 格！），因此侦探必须尽快排除嫌疑人，魅影则要保全同伴的嫌疑身份、并在合适时机现身吃 +1。</p>
+
+  <h3>👤 六、八名角色</h3>
+  <div class="chgrid">
+    <div class="chitem">${faces('raoul')}<div class="ch-t"><b style="color:#d8524f">拉乌尔 · 贵族追求者</b>移动后<b>必须</b>翻开不在场证明牌堆顶的牌。魅影方抽：角色牌→暗自收下保密（该角色其实清白，但侦探不知道）；魅影牌→亮出，卡尔罗塔右移 1。侦探方抽：角色牌→亮出并翻该角色无罪；魅影牌→亮出，卡尔罗塔左移 1。</div></div>
+    <div class="chitem">${faces('meg')}<div class="ch-t"><b style="color:#e88bb0">梅格 · 芭蕾舞者</b>自己移动时可以走粉色密道——全场唯一的密道通行权。</div></div>
+    <div class="chitem">${faces('giry')}<div class="ch-t"><b style="color:#6a9fd8">吉莉夫人 · 领座员</b>移动前后<b>必须</b>把挂锁挪到其他任意走廊（不能锁密道，可以锁与自己无关的走廊）。</div></div>
+    <div class="chitem">${faces('buquet')}<div class="ch-t"><b style="color:#aab0b8">布凯 · 舞台技工</b>移动前后<b>必须</b>把黑暗标记挪到其他任意房间——黑暗中的角色即使结伴也不会被洗清，且黑暗房间里的魅影可以现身。</div></div>
+    <div class="chitem">${faces('christine')}<div class="ch-t"><b style="color:#8e8e96">克里斯汀 · 女高音</b>移动后<b>可选</b>：把相邻房间（普通走廊直连、未上锁）的所有角色吸引到自己房间，一夜之间改变全场的独处格局。</div></div>
+    <div class="chitem">${faces('moncharmin')}<div class="ch-t"><b style="color:#e6dcc4">蒙沙曼 · 剧院经理</b>移动后<b>可选</b>：把自己房间内其他角色驱散到相邻房间，由激活方分配去向（不能走密道/锁道）。</div></div>
+    <div class="chitem">${faces('richard')}<div class="ch-t"><b style="color:#a673d8">理查德 · 联合经理</b>可以不移动而与<b>任意一个角色</b>交换位置——跨越全场的瞬间调包。</div></div>
+    <div class="chitem">${faces('persian')}<div class="ch-t"><b style="color:#b08a5a">波斯人 · 神秘盟友</b>移动时可携带同房间 1 个角色同行，途中随时可以放下——护送或拆散组合的利器。</div></div>
+  </div>
+
+  <h3>🗺️ 关于本图的说明</h3>
+  <p>官方版图为加尼叶歌剧院的剖面，包含 10 个房间、环形走廊与 3 条粉色密道。本网页版依据俄文官方规则书（OOO «Стиль Жизни» 授权版）示例图中的房间编号徽章、走廊与密道标记逐像素比对重构：8 个外围房间成环排布（上层 舞台—侧台—观众席—圆顶，下层 化妆间—排练厅 较低、道具库—经理室 较高且相邻，为官方错层结构）；地下湖（9）居于舞台与侧台下方，大楼梯（10）直通观众席正下方；三条密道（梅格专属）分别为：舞台↔化妆间的左外侧暗梯、化妆间↔地下湖的暗径、道具库↔大楼梯的秘道。官方规则示例中的全部判定（吉莉夫人从化妆间一步只能到舞台或排练厅、蒙沙曼从道具库两步只能到化妆间或排练厅且因不走密道去不了其他房间、挂锁锁在道具库—经理室之间等）均与官方示例一致。</p>
+  <div class="card-compare">${cardImgs}</div>
+  <div class="rule-photo-cap">▲ Meg Giry / M. Richard / Mme Giry 三张官方角色卡（插画：Jean-Marie Minguez）</div>
+  <img class="rule-photo" src="${compImg}" alt="游戏组件">
+  <div class="rule-photo-cap">▲ 官方全套组件：8 张不在场证明 + 3 张魅影牌 + 圆形角色标记 + 回合卡</div>
+
+  <h3>💾 七、同屏双人保密约定</h3>
+  <p>同屏模式下魅影身份用「按住偷看」卡片确认；魅影方激活拉乌尔抽到的角色牌也用同样方式单独查看。侦探方请自觉在对方查看时移开视线——推理游戏以信任为前提。</p>
+
+  <h3>🙏 致谢</h3>
+  <p>原桌游《Le Fantôme de l'Opéra》© Hurrican Games 2013，设计师 Bruno Cathala &amp; Ludovic Maublanc，插画 Jean-Marie Minguez。本网页为非商业粉丝自制版，仅供学习娱乐。规则依据俄文官方规则书与德国 H@LL9000 短规则整理；官方照片来自 Trictrac、jedisjeux 等媒体评测。页面制作：作者：大肚哥</p>
+  `;
+}
+
+/* ---------- 快速上手 ---------- */
+function showHowto(){
+  bigCardHTML('🎓','新手 60 秒上手',
+   '<div style="text-align:left">'+
+   '<p><b>你是侦探？</b> 每轮轮到你激活卡牌时，把角色分组：让一半嫌疑人「独处/黑暗」、一半「结伴亮灯」。魅影宣告能否显形后，总有一半被洗清——几轮内逼出真凶；别让卡尔罗塔走到头。</p>'+
+   '<p><b>你是魅影？</b> 先按住查看自己的秘密身份，之后让场上局面「长得像」你：如果你身边同伴多，就让更多嫌疑人结伴；如果你独处，就让更多人也独处。谜面越浑，卡尔罗塔越近终点。</p>'+
+   '<p><b>黑标🌙</b>=魅影可现身之地；<b>锁🔒</b>=封锁的走廊；<b>粉虚线</b>=梅格专属密道。</p>'+
+   '</div>',
+   [{t:'明白了 ▸', cls:'primary', f:()=>document.getElementById('bigOverlay').classList.remove('on')}]);
+  document.getElementById('bigOverlay').classList.add('on');
+}
+
+/* ---------- 初始化 ---------- */
+let MODE_SEL='hotseat';
+function init(){
+  document.querySelectorAll('.mode-card').forEach(c=>{
+    c.addEventListener('click',()=>{
+      MODE_SEL=c.dataset.mode;
+      document.querySelectorAll('.mode-card').forEach(x=>x.classList.toggle('sel',x===c));
+      beep('click');
+    });
+  });
+  document.querySelector('.mode-card').classList.add('sel');
+  document.getElementById('btnStart').addEventListener('click',()=>{
+    beep('turn');
+    if(MODE_SEL==='online'){
+      ONLINE.carlottaStart=+document.getElementById('carlottaStart').value||4;
+      openOnline();
+      return;
+    }
+    startGame(MODE_SEL, +document.getElementById('carlottaStart').value);
+  });
+  document.getElementById('btnRules1').addEventListener('click',()=>showView('rules'));
+  document.getElementById('btnRules2').addEventListener('click',()=>showView('rules'));
+  document.getElementById('btnHowto').addEventListener('click',showHowto);
+  document.getElementById('btnRulesBack').addEventListener('click',()=>showView(G&&!G.over&&G.round?'game':'title'));
+  document.getElementById('btnRestart').addEventListener('click',()=>{
+    if(!G){ showView('title'); return; }
+    if(G.mode==='online'){
+      if(ONLINE.isHost){
+        bigCardHTML('↺','重新开局？','当前联机对局将重新开始，对手会同步收到新的一局。',[
+          {t:'确定重开', cls:'primary', f:()=>{ document.getElementById('bigOverlay').classList.remove('on'); startGame('online', ONLINE.carlottaStart); }},
+          {t:'继续对局', f:()=>document.getElementById('bigOverlay').classList.remove('on')}
+        ]);
+      }else{
+        bigCardHTML('↺','请求房主重开？','会把重开请求发送给房主，由房主决定。',[
+          {t:'发送请求', cls:'primary', f:()=>{ document.getElementById('bigOverlay').classList.remove('on'); if(relay) relay.requestReset(); }},
+          {t:'继续对局', f:()=>document.getElementById('bigOverlay').classList.remove('on')}
+        ]);
+      }
+      document.getElementById('bigOverlay').classList.add('on');
+      return;
+    }
+    bigCardHTML('↺','重新开局？','放弃当前对局并返回首页选择模式。',[
+      {t:'确定重开', cls:'primary', f:()=>{ document.getElementById('bigOverlay').classList.remove('on'); showView('title'); }},
+      {t:'继续对局', f:()=>document.getElementById('bigOverlay').classList.remove('on')}
+    ]);
+    document.getElementById('bigOverlay').classList.add('on');
+  });
+  document.getElementById('btnPeek').addEventListener('click',()=>{
+    if(!G||G.over) return;
+    secretOverlay('查看魅影身份', null, true);
+  });
+  const hash=window.location.hash||'';
+  if(hash==='#/rules') showView('rules');
+}
+/* ==================================================================
+   联网对战：房主（侦探）跑权威引擎，客人（魅影）只看快照、发意图
+   ================================================================== */
+let relay=null, relayUI=null;
+let LAST_BTNS=[], PROMPT_ID=0, REVEAL_SEQ=0, ANNOUNCE_SEQ=0;
+const NET={ logs:[], prompt:null, turnCard:null, announce:null, reveal:null };
+const ONLINE={
+  active:false, isHost:false, mySide:1, room:null, seat:null,
+  carlottaStart:4, built:false, yourTurn:false,
+  lastAnnounce:0, lastReveal:0, lastOver:'', pendingAck:false,
+  syncTimer:null, lastHostState:0
+};
+
+function netMode(){ return !!(ONLINE.active && G && G.mode==='online'); }
+function netPhantomTurn(){
+  return !!(G && G.mode==='online' && !G.over && G.actIdx<4 && G.phase!=='ghost' && sideOf(G.actIdx)===1);
+}
+
+/* ---------- 快照 ---------- */
+function netPublicG(){
+  const g={};
+  for(const k of Object.keys(G)){
+    const v=G[k];
+    if(typeof v==='function') continue;
+    if(k==='alibiDeck'||k==='deck'){ g[k]=null; continue; } // 牌堆只留房主，避免被对手看到顺序
+    g[k]=v;
+  }
+  if(g.move){ g.move=Object.assign({},g.move); delete g.move.afterMove; }
+  delete g._afterPadlock; delete g._afterBlackout;
+  g.phantom=G.phantom;
+  g.finished=!!G.over;
+  return g;
+}
+function netSnapshot(){
+  return {
+    v:1,
+    g:netPublicG(),
+    logs:NET.logs.slice(-140),
+    prompt:NET.prompt,
+    turnCard:NET.turnCard,
+    announce:NET.announce,
+    reveal:NET.reveal,
+    over:G&&G.over?{winner:G.over.winner, reason:G.over.reason, phantom:G.phantom}:null,
+    turn:netPhantomTurn()?1:0,
+    yourTurn:netPhantomTurn()&&!BUSY,
+    busy:!!BUSY,
+    carlottaStart:ONLINE.carlottaStart,
+    finished:!!(G&&G.over)
+  };
+}
+function netHostState(){
+  return {
+    v:1, g:G,
+    logs:NET.logs.slice(-200),
+    prompt:NET.prompt, turnCard:NET.turnCard, announce:NET.announce,
+    over:G&&G.over?{winner:G.over.winner, reason:G.over.reason, phantom:G.phantom}:null,
+    carlottaStart:ONLINE.carlottaStart,
+    finished:!!(G&&G.over)
+  };
+}
+function syncNow(){
+  if(!(ONLINE.active&&ONLINE.isHost)||!relay||!G||G.mode!=='online') return;
+  let snap;
+  try{ snap=netSnapshot(); }catch(e){ return; }
+  try{ relay.sendSnapshot(snap, snap.turn); }catch(e){}
+  const now=Date.now();
+  if(now-ONLINE.lastHostState>900){
+    ONLINE.lastHostState=now;
+    try{ relay.sendHostState(netHostState(), snap.turn); }catch(e){}
+  }
+}
+function syncSoon(){
+  if(!(ONLINE.active&&ONLINE.isHost)) return;
+  if(ONLINE.syncTimer) return;
+  ONLINE.syncTimer=setTimeout(()=>{ ONLINE.syncTimer=null; try{ syncNow(); }catch(e){} }, 60);
+}
+
+/* ---------- 房主端：包装原始 UI 函数，把状态变化推给客人 ---------- */
+const _log=log;
+log=function(msg, cls){
+  _log(msg, cls);
+  NET.logs.push({msg:String(msg==null?'':msg), cls:cls||''});
+  if(NET.logs.length>240) NET.logs.splice(0, NET.logs.length-240);
+  syncSoon();
+};
+const _clearLog=clearLog;
+clearLog=function(){ _clearLog(); NET.logs=[]; syncSoon(); };
+
+const _renderAll=renderAll;
+renderAll=function(){ _renderAll(); syncSoon(); };
+
+const _showTurnCard=showTurnCard;
+showTurnCard=function(id, side){ _showTurnCard(id, side); NET.turnCard={id, side}; syncSoon(); };
+
+const _setPrompt=setPrompt;
+setPrompt=function(head, body, btns, chips){
+  PROMPT_ID++;
+  LAST_BTNS=Array.isArray(btns)?btns.slice():[];
+  NET.prompt={ id:PROMPT_ID, head:head||'', body:body||'', chips:(chips||[]).slice(),
+               btns:LAST_BTNS.map(b=>({t:b.t, cls:b.cls||''})) };
+  if(netMode()&&ONLINE.isHost&&netPhantomTurn()){
+    // 房主不能替对手操作：按钮可见但不可点
+    const shown=LAST_BTNS.map(b=>({t:b.t, cls:b.cls, f:()=>{}}));
+    _setPrompt(head, body, shown, (chips||[]).concat(['<span style="color:#e88bb0">⏳ 等待对手操作</span>']));
+    document.querySelectorAll('#pbBtns button').forEach(b=>{ b.disabled=true; });
+  }else{
+    _setPrompt(head, body, btns, chips);
+  }
+  syncSoon();
+};
+
+const _bigAnnounce=bigAnnounce;
+bigAnnounce=function(title, sub, ms, cb){
+  _bigAnnounce(title, sub, ms, cb);
+  NET.announce={id:++ANNOUNCE_SEQ, title:title||'', sub:sub||'', ms:ms||1600};
+  syncSoon();
+};
+
+const _onRoomClick=onRoomClick;
+onRoomClick=function(room){
+  if(netMode()){
+    if(!ONLINE.isHost){
+      if(!ONLINE.yourTurn||BUSY) return;
+      netIntent({kind:'room', room:+room});
+      return;
+    }
+    if(netPhantomTurn()) return; // 房主不能动对手的角色
+  }
+  _onRoomClick(room);
+  if(netMode()&&ONLINE.isHost) syncSoon();
+};
+const _onCorridorClick=onCorridorClick;
+onCorridorClick=function(cid){
+  if(netMode()){
+    if(!ONLINE.isHost){
+      if(!ONLINE.yourTurn||BUSY) return;
+      netIntent({kind:'corridor', cid:String(cid)});
+      return;
+    }
+    if(netPhantomTurn()) return;
+  }
+  _onCorridorClick(cid);
+  if(netMode()&&ONLINE.isHost) syncSoon();
+};
+
+/* ---------- 房主端：处理客人意图 ---------- */
+function netIntent(a){
+  if(!(ONLINE.active&&!ONLINE.isHost)||!relay||!G||G.mode!=='online') return;
+  if(a.kind!=='ack'&&(!ONLINE.yourTurn||G.over)) return;
+  try{ relay.sendAction(Object.assign({g:'opera-phantom'}, a)); }catch(e){}
+}
+function onlineOnHostAction(msg){
+  const a=msg&&msg.action;
+  if(!(ONLINE.active&&ONLINE.isHost)||!a||!G||G.mode!=='online') return;
+  if(a.g&&a.g!=='opera-phantom') return;
+  if(a.kind==='ack'){
+    if(ONLINE.pendingAck){
+      ONLINE.pendingAck=false; NET.reveal=null;
+      finishActivation(); syncNow();
+    }
+    return;
+  }
+  if(G.over||BUSY) return;
+  if(!netPhantomTurn()) return;
+  if(a.kind==='btn'){
+    if(Number(a.pid)!==PROMPT_ID){ syncNow(); return; }
+    const b=LAST_BTNS[Number(a.i)];
+    if(!b||typeof b.f!=='function') return;
+    beep('click'); b.f();
+  }else if(a.kind==='room'){
+    const room=Number(a.room);
+    if(Number.isInteger(room)) _onRoomClick(room);
+  }else if(a.kind==='corridor'){
+    _onCorridorClick(String(a.cid));
+  }
+  syncSoon();
+}
+
+/* ---------- 客人端：应用快照 ---------- */
+function netRenderLogs(){
+  const b=document.getElementById('logBox');
+  b.innerHTML='';
+  NET.logs.forEach(l=>{
+    const d=document.createElement('div'); d.className='lg '+(l.cls||''); d.textContent=l.msg;
+    b.appendChild(d);
+  });
+  b.scrollTop=b.scrollHeight;
+}
+function netRenderPrompt(p){
+  const box=document.getElementById('promptBox');
+  if(!p||(!p.head&&!p.body)){ box.style.display='none'; return; }
+  box.style.display='block';
+  document.getElementById('pbHead').innerHTML=p.head||'';
+  document.getElementById('pbBody').innerHTML=p.body||'';
+  const mi=document.getElementById('moveInfo'); mi.innerHTML='';
+  (p.chips||[]).forEach(c=>{ const s=document.createElement('span'); s.className='moveChip'; s.innerHTML=c; mi.appendChild(s); });
+  const bb=document.getElementById('pbBtns'); bb.innerHTML='';
+  (p.btns||[]).forEach((b,i)=>{
+    const el=document.createElement('button'); el.className='btn '+(b.cls||''); el.innerHTML=b.t;
+    if(!ONLINE.yourTurn) el.disabled=true;
+    el.onclick=()=>{
+      if(!ONLINE.yourTurn||BUSY) return;
+      beep('click');
+      netIntent({kind:'btn', i:i, pid:p.id});
+    };
+    bb.appendChild(el);
+  });
+}
+function netShowReveal(r){
+  if(r.identity){
+    secretOverlay(r.title||'魅影 · 你的秘密身份', ()=>{ netIntent({kind:'ack'}); }, true);
+  }else{
+    secretOverlay(r.title||'魅影 · 查看抽到的牌', ()=>{ netIntent({kind:'ack'}); }, false, r.cardId);
+  }
+}
+function netShowOver(o){
+  if(!o) return;
+  const key=(o.winner||'')+'|'+(o.reason||'');
+  if(ONLINE.lastOver===key) return;
+  ONLINE.lastOver=key;
+  const isPh=o.winner==='pha';
+  const phName=CHARS[o.phantom]?CHARS[o.phantom].full:'（未知）';
+  const btns=ONLINE.isHost
+    ? [{t:'↺ 再来一局', cls:'primary', f:()=>{ document.getElementById('bigOverlay').classList.remove('on'); startGame('online', ONLINE.carlottaStart); }},
+       {t:'📖 看规则', f:()=>{ document.getElementById('bigOverlay').classList.remove('on'); showView('rules'); }}]
+    : [{t:'↺ 请求再来一局', cls:'primary', f:()=>{ if(relay) relay.requestReset(); }},
+       {t:'📖 看规则', f:()=>{ document.getElementById('bigOverlay').classList.remove('on'); showView('rules'); }}];
+  bigCardHTML(
+    (isPh?'🎭':'🕵️'),
+    (isPh?'魅影获胜':'侦探获胜'),
+    (o.reason||'')+'<br><br>魅影的真身是 <b style="color:#e88bb0">'+phName+'</b>。'+
+    (ONLINE.isHost?'':'<br><small style="color:#cbb99e">等待房主开始下一局，或点击「请求再来一局」。</small>'),
+    btns
+  );
+  document.getElementById('bigOverlay').classList.add('on');
+  beep(isPh?'spooky':'win');
+}
+function applyNetSnapshot(snap){
+  if(!snap||!snap.g||!snap.g.p) return;
+  G=snap.g;
+  ONLINE.active=true;
+  ONLINE.yourTurn=!!snap.yourTurn&&!snap.busy;
+  if(!ONLINE.built||!document.getElementById('bsvg').childElementCount){ buildBoard(); ONLINE.built=true; }
+  document.getElementById('topbar').classList.add('on');
+  if(!document.getElementById('view-game').classList.contains('on')&&!document.getElementById('view-rules').classList.contains('on')) showView('game');
+  document.getElementById('btnPeek').style.display=(ONLINE.mySide===1&&!G.over)?'':'none';
+  NET.logs=Array.isArray(snap.logs)?snap.logs.slice():[];
+  NET.prompt=snap.prompt||null;
+  NET.turnCard=snap.turnCard||null;
+  updateTbSub(); renderAll(); renderStrip();
+  if(NET.turnCard){ showTurnCard(NET.turnCard.id, NET.turnCard.side); }
+  else{ document.getElementById('turnCard').style.display='none'; }
+  try{
+    if(G.phase==='move'&&G.move) highlightNext(true); else highlightNext(false);
+    highlightCorridors(G.phase==='padlock');
+    if(G.phase==='blackout'){
+      Object.values(ROOMS).forEach(R=>R.hlEl.setAttribute('opacity', R===ROOMS[G.blackout]?'0':'0.12'));
+    }
+  }catch(e){}
+  netRenderLogs();
+  netRenderPrompt(NET.prompt);
+  if(snap.announce&&snap.announce.id&&snap.announce.id!==ONLINE.lastAnnounce){
+    ONLINE.lastAnnounce=snap.announce.id;
+    _bigAnnounce(snap.announce.title, snap.announce.sub, snap.announce.ms, null);
+  }
+  if(snap.reveal&&snap.reveal.id&&snap.reveal.id!==ONLINE.lastReveal){
+    ONLINE.lastReveal=snap.reveal.id;
+    netShowReveal(snap.reveal);
+  }
+  if(snap.over){ netShowOver(snap.over); }
+  else if(ONLINE.lastOver){
+    ONLINE.lastOver='';
+    document.getElementById('bigOverlay').classList.remove('on');
+  }
+}
+
+/* ---------- 房主端：恢复局面 ---------- */
+function netResumeActivation(){
+  BUSY=false;
+  try{
+    if(G.phase==='move'&&G.move){ movePromptRefresh(); return; }
+    if(G.phase==='padlock'){
+      enterPadlockPhase(G._afterTag?()=>startMove(G._afterTag):()=>finishActivation());
+      return;
+    }
+    if(G.phase==='blackout'){
+      enterBlackoutPhase(G._afterTag?()=>startMove(G._afterTag):()=>finishActivation());
+      return;
+    }
+    if(G.phase==='ghost'){ ghostPhase(); return; }
+    beginActivation();
+  }catch(e){ console.error('[opera] 恢复局面失败', e); }
+}
+function netResumeHost(){
+  ONLINE.active=true; ONLINE.isHost=true; ONLINE.mySide=0;
+  if(!document.getElementById('bsvg').childElementCount) buildBoard();
+  ONLINE.built=true;
+  document.getElementById('topbar').classList.add('on');
+  document.getElementById('btnPeek').style.display='none';
+  if(!document.getElementById('view-game').classList.contains('on')) showView('game');
+  updateTbSub(); renderAll(); renderStrip(); netRenderLogs();
+  if(NET.turnCard) showTurnCard(NET.turnCard.id, NET.turnCard.side);
+  else document.getElementById('turnCard').style.display='none';
+  if(G.over) netShowOver({winner:G.over.winner, reason:G.over.reason, phantom:G.phantom});
+  else netResumeActivation();
+  syncNow();
+}
+function restoreHostFrom(hs){
+  if(!hs||!hs.g||!hs.g.p) return false;
+  G=hs.g;
+  if(Number(hs.carlottaStart)) ONLINE.carlottaStart=Number(hs.carlottaStart);
+  NET.logs=Array.isArray(hs.logs)?hs.logs.slice():[];
+  NET.prompt=hs.prompt||null;
+  NET.turnCard=hs.turnCard||null;
+  NET.announce=hs.announce||null;
+  NET.reveal=hs.reveal||null;
+  ONLINE.pendingAck=false;
+  netResumeHost();
+  return true;
+}
+
+/* ---------- 开局/揭示 ---------- */
+function netStartIdentity(){
+  ONLINE.active=true;
+  NET.reveal={id:++REVEAL_SEQ, title:'魅影 · 你的秘密身份', identity:true};
+  ONLINE.pendingAck=false;
+  syncSoon();
+}
+function netRevealCard(card){
+  ONLINE.active=true;
+  NET.reveal={id:++REVEAL_SEQ, title:'魅影 · 你的不在场证明', cardId:card, identity:false};
+  ONLINE.pendingAck=true;
+  syncSoon();
+}
+
+/* ---------- 联机入口与生命周期 ---------- */
+function toastNet(text){
+  try{ if(relayUI&&relayUI._setBarState) relayUI._setBarState(text,''); }catch(e){}
+}
+function openOnline(){
+  if(typeof RelayClient==='undefined'){
+    bigCardHTML('🌐','当前无法联机','联机功能需要通过部署网址打开（当前是本地文件模式）。',[
+      {t:'知道了', cls:'primary', f:()=>document.getElementById('bigOverlay').classList.remove('on')}]);
+    document.getElementById('bigOverlay').classList.add('on');
+    return;
+  }
+  if(relayUI){ relayUI.show(); return; }
+  ONLINE.active=false; ONLINE.isHost=false; ONLINE.built=false; ONLINE.yourTurn=false;
+  ONLINE.lastAnnounce=0; ONLINE.lastReveal=0; ONLINE.lastOver=''; ONLINE.pendingAck=false;
+  NET.logs=[]; NET.prompt=null; NET.turnCard=null; NET.announce=null; NET.reveal=null;
+  relay=new RelayClient({game:'opera-phantom'});
+  relay.onSnapshot=function(s){ if(s&&s.state) applyNetSnapshot(s.state); };
+  relay.onAction=onlineOnHostAction;
+  relay.onReset=function(){ if(ONLINE.isHost){ startGame('online', ONLINE.carlottaStart); } };
+  relayUI=new RelayUI(relay,{ title:'歌剧魅影 · 联机对战', allowStart:true, onSingle:()=>{ leaveOnline(); showView('title'); } });
+  relayUI.onWelcome=onlineOnWelcome;
+  relayUI.onPeer=function(){};
+  relayUI.onStarted=onlineOnStarted;
+  relayUI.onClose=function(){};
+  relayUI.onKicked=function(){ leaveOnline(); showView('title'); };
+  relayUI.show();
+  relayUI._build();
+  // 本作是严格 2 人对战：禁止加 AI，房主需等对手就座后再开始
+  relayUI._refreshAi=function(){ this.aiSelect.innerHTML='<option value="0">0 个 AI</option>'; this.aiSelect.value='0'; };
+  if(relayUI.aiRow) relayUI.aiRow.style.display='none';
+  relay.tryRestore();
+}
+function leaveOnline(){
+  ONLINE.active=false; ONLINE.isHost=false; ONLINE.built=false; ONLINE.yourTurn=false;
+  if(ONLINE.syncTimer){ clearTimeout(ONLINE.syncTimer); ONLINE.syncTimer=null; }
+  try{ if(relayUI) relayUI.destroy(); }catch(e){}
+  try{ if(relay) relay.close(); }catch(e){}
+  relay=null; relayUI=null;
+  LAST_BTNS=[]; NET.logs=[]; NET.prompt=null; NET.turnCard=null; NET.announce=null; NET.reveal=null;
+  ONLINE.lastOver=''; ONLINE.pendingAck=false;
+}
+function onlineOnWelcome(w){
+  const hs=Number(w.hostSeat||0);
+  ONLINE.room=w.room||null;
+  ONLINE.seat=(typeof w.seat==='number')?w.seat:null;
+  ONLINE.isHost=(w.seat!==null&&w.seat!==undefined&&Number(w.seat)===hs);
+  ONLINE.mySide=ONLINE.isHost?0:1;
+  if(ONLINE.isHost){
+    if(G&&G.mode==='online'&&!G.over){
+      ONLINE.active=true; syncNow(true);
+    }else if(w.hostState&&w.hostState.g&&w.hostState.g.mode==='online'){
+      restoreHostFrom(w.hostState); syncNow();
+    }else if(w.started){
+      startGame('online', ONLINE.carlottaStart);
+    }
+    return;
+  }
+  if(w.snapshot&&w.snapshot.g&&w.snapshot.g.mode==='online'){
+    ONLINE.active=true;
+    applyNetSnapshot(w.snapshot);
+    return;
+  }
+  if(!w.started){
+    toastNet('已加入房间 · 等待房主开始…');
+  }else{
+    toastNet('对局进行中 · 等待房主发来局面…');
+  }
+}
+function onlineOnStarted(m){
+  if(!relay) return;
+  const hs=Number(relay.hostSeat||0);
+  ONLINE.isHost=(relay.seat!==null&&relay.seat!==undefined&&Number(relay.seat)===hs);
+  ONLINE.mySide=ONLINE.isHost?0:1;
+  if(!ONLINE.isHost){
+    toastNet('对局开始 · 等待房主发来局面…');
+    return;
+  }
+  if(G&&G.mode==='online'&&!G.over){ syncNow(true); return; }
+  if((m&&m.activeCount||0)<2){
+    toastNet('联网对战需要 2 名玩家，请等对手加入后再开始');
+    return;
+  }
+  startGame('online', ONLINE.carlottaStart);
+}
+setInterval(function(){
+  if(ONLINE.active&&ONLINE.isHost&&G&&G.mode==='online'){ try{ syncNow(); }catch(e){} }
+},2000);
+
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init);
+else init();
+</script>
+</body>
+</html>
