@@ -1,0 +1,1546 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>煞有其时 · That Time You Killed Me · 网页对战版</title>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@400;500;700;900&display=swap">
+<style>
+  :root{
+    --bg0:#0c101f; --bg1:#151a30;
+    --panel:rgba(255,255,255,.045);
+    --panel-b:rgba(255,255,255,.09);
+    --tx:#e8ecf6; --tx2:#9aa5c0;
+    --past:#e2a95d; --present:#aebdd6; --future:#4fd6c9;
+    --white-p:#f3eee0; --black-p:#252a38;
+    --red:#ff5d6c; --orange:#ffb454; --green:#7ee787; --cyan:#54e0d3; --purple:#d946ef;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    color:var(--tx);
+    background:
+      radial-gradient(1200px 600px at 12% -8%, rgba(84,224,211,.10), transparent 60%),
+      radial-gradient(1000px 500px at 88% 108%, rgba(226,169,93,.10), transparent 60%),
+      radial-gradient(700px 700px at 50% 50%, rgba(255,255,255,.02), transparent 70%),
+      linear-gradient(160deg,var(--bg0),var(--bg1) 55%, #101528);
+    background-attachment:fixed;
+    min-height:100vh;
+  }
+  .wrap{max-width:1280px; margin:0 auto; padding:14px 18px 10px; display:flex; flex-direction:column; gap:12px; min-height:100vh;}
+
+  /* ===== 顶栏 ===== */
+  .topbar{display:flex; align-items:center; gap:14px; flex-wrap:wrap;}
+  .brand{display:flex; align-items:baseline; gap:10px; flex-wrap:wrap;}
+  .brand h1{font-size:24px; font-weight:900; letter-spacing:2px;}
+  .brand .en{font-size:12px; color:var(--tx2); letter-spacing:1px;}
+  .mode-chip{font-size:12px; padding:4px 12px; border-radius:999px; border:1px solid var(--panel-b); background:var(--panel); color:var(--cyan);}
+  .top-actions{margin-left:auto; display:flex; gap:8px;}
+
+  button{font-family:inherit; cursor:pointer; border:none; border-radius:12px; font-size:13px; padding:8px 14px; color:var(--tx); background:var(--panel); border:1px solid var(--panel-b); transition:.15s;}
+  button:hover{background:rgba(255,255,255,.10);}
+  button:disabled{opacity:.35; cursor:not-allowed;}
+  button.primary{background:linear-gradient(135deg,#2cd4c3,#1f9fd0); color:#04222b; font-weight:700; border:none;}
+  button.primary:hover{filter:brightness(1.08);}
+  button.danger{color:#ffb3bb; border-color:rgba(255,93,108,.4);}
+
+  /* ===== 主区 ===== */
+  main{display:grid; grid-template-columns:minmax(0,1fr) 320px; gap:14px; align-items:start;}
+  .stage{display:grid; grid-template-columns:minmax(0,1fr) 26px minmax(0,1fr) 26px minmax(0,1fr); gap:6px; align-items:stretch;}
+
+  .timeconn{display:flex; flex-direction:column; justify-content:center; align-items:center; gap:4px; color:rgba(255,255,255,.25); user-select:none;}
+  .timeconn svg{width:16px; height:16px;}
+  .timeconn span{writing-mode:vertical-rl; font-size:10px; letter-spacing:4px; color:rgba(255,255,255,.22);}
+
+  .era{border-radius:18px; padding:10px 10px 12px; border:1px solid var(--panel-b); background:var(--panel); position:relative; transition:box-shadow .25s, border-color .25s;}
+  .era0{box-shadow:inset 0 0 60px rgba(226,169,93,.05);}
+  .era1{box-shadow:inset 0 0 60px rgba(174,189,214,.05);}
+  .era2{box-shadow:inset 0 0 60px rgba(84,224,211,.06);}
+  .era.cur0{border-color:rgba(243,238,224,.55); box-shadow:0 0 0 1px rgba(243,238,224,.35), 0 0 26px rgba(243,238,224,.13);}
+  .era.cur1{border-color:rgba(120,132,160,.7); box-shadow:0 0 0 1px rgba(140,155,190,.4), 0 0 26px rgba(140,155,190,.16);}
+  .era-head{display:flex; align-items:center; gap:8px; margin:2px 2px 10px; cursor:pointer;}
+  .era-name{font-weight:900; font-size:15px;}
+  .era0 .era-name{color:var(--past);} .era1 .era-name{color:var(--present);} .era2 .era-name{color:var(--future);}
+  .era-en{font-size:10px; letter-spacing:2px; color:var(--tx2); opacity:.7;}
+  .focus-chips{margin-left:auto; display:flex; gap:5px;}
+  .fchip{font-size:10px; padding:2px 8px; border-radius:999px; display:flex; align-items:center; gap:4px; border:1px solid var(--panel-b);}
+  .fchip i{width:8px; height:8px; border-radius:3px; transform:rotate(45deg); display:inline-block;}
+  .fchip.w{color:#f3eee0; background:rgba(243,238,224,.08);} .fchip.w i{background:#f3eee0;}
+  .fchip.b{color:#aeb7d6; background:rgba(37,42,56,.5);} .fchip.b i{background:#5a6478;}
+
+  /* 转移焦点阶段：可选棋盘的焦点位置呼吸闪烁提醒 */
+  .era.focus-pick .era-head{position:relative;}
+  .era.focus-pick .era-head::before{content:""; position:absolute; inset:-4px -7px; border-radius:11px; border:1.5px dashed rgba(255,214,102,.78); box-shadow:0 0 12px 1px rgba(255,214,102,.2); pointer-events:none; animation:focusBreathe 1.7s ease-in-out infinite;}
+  .era.focus-pick:hover .era-head::before{animation:none; opacity:1; border-style:solid;}
+  @keyframes focusBreathe{0%,100%{opacity:.28;}50%{opacity:1;}}
+  .ghost-focus{font-size:10px; padding:2px 8px; border-radius:999px; border:1px dashed rgba(255,214,102,.8); color:#ffd666; font-weight:700; white-space:nowrap; animation:ghostBreathe 1.7s ease-in-out infinite;}
+  @keyframes ghostBreathe{0%,100%{opacity:.45;}50%{opacity:1;}}
+
+  .grid4{display:grid; grid-template-columns:repeat(4,1fr); gap:6px;}
+  .cell{position:relative; aspect-ratio:1/1; border-radius:10px; background:rgba(255,255,255,.035); border:1px solid rgba(255,255,255,.055); cursor:default;}
+  .cell .num{position:absolute; top:3px; left:5px; font-size:9px; color:var(--tx2); opacity:.45; pointer-events:none; font-weight:500;}
+  .cell.samespace{border-color:rgba(84,224,211,.55); box-shadow:inset 0 0 14px rgba(84,224,211,.12);}
+
+  .pawn{position:absolute; inset:12%; display:flex; align-items:center; justify-content:center; transition:.15s; pointer-events:none;}
+  .pawn svg{width:100%; height:100%; filter:drop-shadow(0 3px 4px rgba(0,0,0,.45));}
+  .pw svg{fill:#f3eee0; stroke:#39405a; stroke-width:.7;}
+  .pb svg{fill:#252a38; stroke:#8a95b0; stroke-width:.7;}
+  .pawn.sel{cursor:pointer;}
+  .pawn.sel::after{content:""; position:absolute; inset:-14%; border-radius:14px; border:2px dashed rgba(126,231,135,.9); animation:spinPulse 1.6s linear infinite;}
+  @keyframes spinPulse{to{transform:rotate(360deg);}}
+  .pawn.active::after{content:""; position:absolute; inset:-16%; border-radius:50%; border:3px solid rgba(255,214,102,.95); box-shadow:0 0 18px rgba(255,214,102,.45); animation:actPulse 1.1s ease-in-out infinite;}
+  @keyframes actPulse{0%,100%{transform:scale(1);}50%{transform:scale(1.09);}}
+  .pawn.selectable:hover{transform:scale(1.12);}
+
+  .cell.tgt{cursor:pointer; border-color:rgba(126,231,135,.65); background:rgba(126,231,135,.10);}
+  .cell.tgt::before{content:""; position:absolute; inset:38%; border-radius:50%; background:rgba(126,231,135,.8);}
+  .cell.tgt.kill{cursor:pointer; border-color:rgba(255,93,108,.75); background:rgba(255,93,108,.13);}
+  .cell.tgt.kill::before{content:""; position:absolute; inset:0; background:radial-gradient(circle, rgba(255,93,108,.16), transparent 65%);}
+  .cell.tgt.kill::after{content:"💀"; position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:15px;}
+  .cell.tgt.paradox{cursor:pointer; border-color:rgba(217,70,239,.8); background:rgba(217,70,239,.12);}
+  .cell.tgt.paradox::before{content:""; position:absolute; inset:0; background:radial-gradient(circle, rgba(217,70,239,.15), transparent 65%);}
+  .cell.tgt.paradox::after{content:"⚡"; position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:15px;}
+  .cell.tgt.selfhurt{border-color:rgba(255,180,84,.8);}
+  .cell.tgt.selfhurt::after{content:"⚠️"; position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:14px;}
+  .cell.tgt.tt{cursor:pointer; border-color:rgba(84,224,211,.8); background:rgba(84,224,211,.10);}
+  .cell.tgt.tt::after{content:"✨"; position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:14px;}
+  .cell.tgt:hover{filter:brightness(1.35);}
+
+  .cell.boom{animation:boom .7s ease;}
+  @keyframes boom{0%{background:rgba(255,93,108,.65); transform:scale(1.06);}100%{background:rgba(255,255,255,.035);}}
+  .cell.spawn{animation:spawn .6s ease;}
+  @keyframes spawn{0%{box-shadow:0 0 0 0 rgba(84,224,211,.9);}100%{box-shadow:0 0 0 14px rgba(84,224,211,0);}}
+  .cell.warp{animation:warp .7s ease;}
+  @keyframes warp{0%{background:rgba(84,224,211,.4);}100%{background:rgba(255,255,255,.035);}}
+  .fx-float{position:absolute; left:50%; top:8%; transform:translateX(-50%); font-size:11px; font-weight:700; pointer-events:none; animation:floatUp 1.5s ease forwards; z-index:5; white-space:nowrap; text-shadow:0 2px 6px rgba(0,0,0,.8);}
+  @keyframes floatUp{0%{opacity:0; transform:translate(-50%,4px);}20%{opacity:1;}100%{opacity:0; transform:translate(-50%,-26px);}}
+
+  /* ===== 侧栏 ===== */
+  .side{display:flex; flex-direction:column; gap:12px;}
+  .card{background:var(--panel); border:1px solid var(--panel-b); border-radius:16px; padding:14px;}
+  .turn-banner{display:flex; align-items:center; gap:10px; margin-bottom:10px;}
+  .turn-dot{width:30px; height:30px; border-radius:50%; border:2px solid; flex:none; display:flex; align-items:center; justify-content:center;}
+  .turn-dot.w{background:var(--white-p); border-color:#5a6478; color:#252a38;}
+  .turn-dot.b{background:var(--black-p); border-color:#8a95b0; color:#aeb7d6;}
+  .turn-name{font-size:16px; font-weight:900;}
+  .turn-sub{font-size:12px; color:var(--tx2);}
+  .thinking{font-size:12px; color:var(--cyan); display:none; animation:blink 1.2s ease infinite;}
+  .thinking.on{display:inline;}
+  @keyframes blink{50%{opacity:.4;}}
+  .steps{display:flex; gap:6px; margin:8px 0 10px;}
+  .step{flex:1; text-align:center; font-size:11px; padding:5px 2px; border-radius:8px; background:rgba(255,255,255,.05); color:var(--tx2); border:1px solid transparent;}
+  .step.on{background:rgba(84,224,211,.12); color:var(--cyan); border-color:rgba(84,224,211,.4); font-weight:700;}
+  .step.done{color:var(--green); background:rgba(126,231,135,.07);}
+  .hint{font-size:12.5px; line-height:1.6; color:var(--tx); background:rgba(84,224,211,.07); border:1px dashed rgba(84,224,211,.3); padding:8px 10px; border-radius:10px;}
+
+  .pstats{display:flex; flex-direction:column; gap:10px; margin-top:12px;}
+  .prow{display:flex; align-items:center; gap:8px; font-size:12px;}
+  .prow .pc{width:10px; height:10px; border-radius:3px; transform:rotate(45deg); flex:none;}
+  .prow .pc.w{background:var(--white-p);} .prow .pc.b{background:#5a6478;}
+  .eras-dots{display:flex; gap:3px;}
+  .edot{width:9px; height:9px; border-radius:50%; background:rgba(255,255,255,.10);}
+  .edot.on.p0{background:var(--past);} .edot.on.p1{background:var(--present);} .edot.on.p2{background:var(--future);}
+  .prow .lab{width:34px; color:var(--tx2);}
+  .supply-ico{font-size:11px;}
+
+  .focus-btns{display:flex; gap:8px; margin-top:6px;}
+  .focus-btns button{flex:1; font-weight:700; padding:10px 4px; font-size:13px;}
+  .focus-btns button.fb0{color:var(--past);} .focus-btns button.fb1{color:var(--present);} .focus-btns button.fb2{color:var(--future);}
+
+  .ops{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
+  .log{max-height:300px; overflow-y:auto; font-size:12px; line-height:1.5; display:flex; flex-direction:column; gap:5px;}
+  .log .li{padding:5px 8px; border-radius:8px; background:rgba(255,255,255,.035); border-left:3px solid transparent;}
+  .log .li.w{border-left-color:rgba(243,238,224,.7);}
+  .log .li.b{border-left-color:rgba(90,100,120,.9);}
+  .log .li.sys{color:var(--tx2); background:rgba(255,255,255,.02);}
+  .log .li.kill{background:rgba(255,93,108,.08); border-left-color:var(--red); color:#ffc4cb;}
+  .log .li.px{background:rgba(217,70,239,.09); border-left-color:var(--purple); color:#f0c6fa;}
+  .log .li.tt{background:rgba(84,224,211,.07); border-left-color:var(--cyan); color:#bdf3ec;}
+  .card h3{font-size:13px; margin-bottom:10px; color:var(--tx2); letter-spacing:1px;}
+
+  footer{margin-top:auto; padding:10px 4px 6px; font-size:11.5px; color:var(--tx2); display:flex; gap:8px; flex-wrap:wrap; align-items:center;}
+  footer .sig{color:#ffd666; font-weight:700;}
+
+  /* ===== 弹层 ===== */
+  .modal-mask{position:fixed; inset:0; background:rgba(8,10,20,.78); backdrop-filter:blur(6px); display:none; align-items:center; justify-content:center; z-index:50; padding:16px;}
+  .modal-mask.on{display:flex;}
+  .modal{background:linear-gradient(165deg,#1a2036,#141930); border:1px solid var(--panel-b); border-radius:22px; max-width:680px; width:100%; max-height:88vh; overflow-y:auto; padding:26px; position:relative; box-shadow:0 24px 80px rgba(0,0,0,.5);}
+  .modal .close{position:absolute; top:14px; right:14px; width:32px; height:32px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:16px; background:rgba(255,255,255,.06); border:1px solid var(--panel-b); cursor:pointer; color:var(--tx2);}
+  .modal h2{font-size:22px; font-weight:900; margin-bottom:4px; letter-spacing:1px;}
+  .modal .sub{color:var(--tx2); font-size:12px; margin-bottom:16px; letter-spacing:1px;}
+  .home-top{display:flex; gap:18px; align-items:flex-start; flex-wrap:wrap;}
+  .cover-box{width:170px; flex:none; border-radius:12px; overflow:hidden; border:1px solid var(--panel-b);}
+  .cover-box img{display:block; width:100%; height:auto;}
+  .home-intro{flex:1; min-width:230px; font-size:13px; line-height:1.75; color:#c6cee2;}
+  .home-intro b{color:var(--cyan);}
+  .opt-group{margin-top:16px;}
+  .opt-group .lab{font-size:13px; font-weight:700; margin-bottom:8px; display:block;}
+  .seg{display:flex; gap:8px; flex-wrap:wrap;}
+  .seg button{padding:9px 16px; border-radius:12px;}
+  .seg button.on{background:rgba(84,224,211,.16); border-color:rgba(84,224,211,.6); color:var(--cyan); font-weight:700;}
+  .home-start{margin-top:20px; width:100%; font-size:15px; padding:13px;}
+  .origin-note{margin-top:14px; font-size:11px; color:var(--tx2); line-height:1.6;}
+
+  .rules-body h4{font-size:14px; margin:14px 0 6px; color:var(--cyan);}
+  .rules-body p, .rules-body li{font-size:12.5px; line-height:1.8; color:#c6cee2;}
+  .rules-body ul{padding-left:18px;}
+  .rules-body b{color:var(--tx);}
+  .rules-body .warn{color:#ffb3bb;}
+  .rules-body .good{color:#9fe8a0;}
+
+  .over-box{text-align:center; padding:16px 0 6px;}
+  .over-box .big{font-size:30px; font-weight:900; margin:8px 0;}
+  .over-box .why{font-size:13px; color:var(--tx2); margin-bottom:14px; line-height:1.7;}
+  .over-box .win.w{color:var(--white-p);} .over-box .win.b{color:#a9b4d4;}
+  .over-stats{display:flex; justify-content:center; gap:26px; margin-bottom:18px; font-size:12px; color:var(--tx2);}
+  .over-stats b{display:block; font-size:20px; color:var(--tx);}
+
+  .confirm-box p{font-size:14px; line-height:1.8; margin:10px 0 20px;}
+  .confirm-box .row{display:flex; gap:10px; justify-content:flex-end;}
+
+  @media (max-width:1020px){
+    main{grid-template-columns:1fr;}
+    .side{flex-direction:row; flex-wrap:wrap;}
+    .side .card{flex:1; min-width:280px;}
+  }
+  @media (max-width:760px){
+    .wrap{padding:10px 10px;}
+    .stage{grid-template-columns:1fr; gap:10px;}
+    .timeconn{display:none;}
+    .cell .num{display:none;}
+    .brand h1{font-size:19px;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="topbar">
+    <div class="brand">
+      <h1>煞有其时</h1>
+      <span class="en">THAT TIME YOU KILLED ME · 时间旅行谋杀对决</span>
+    </div>
+    <span class="mode-chip" id="modeChip">未开局</span>
+    <div class="top-actions">
+      <button id="btnRules">📖 规则</button>
+      <button id="btnNew">⚙ 新对局</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="stage" id="stage"></section>
+    <aside class="side">
+      <div class="card" id="turnCard">
+        <div class="turn-banner">
+          <div class="turn-dot w" id="turnDot"></div>
+          <div>
+            <div class="turn-name" id="turnName">白方</div>
+            <div class="turn-sub" id="turnSub">等待开局</div>
+          </div>
+          <span class="thinking" id="thinking">AI 思考中…</span>
+        </div>
+        <div class="steps">
+          <div class="step" id="st1">① 选分身</div>
+          <div class="step" id="st2">② 动作×2</div>
+          <div class="step" id="st3">③ 转移焦点</div>
+        </div>
+        <div class="hint" id="hint">点击「新对局」开始游戏</div>
+        <div class="pstats" id="pstats"></div>
+        <div class="focus-btns" id="focusBtns" style="display:none;"></div>
+      </div>
+      <div class="card">
+        <h3>操作</h3>
+        <div class="ops">
+          <button id="btnRedo">↺ 重选本回合</button>
+          <button id="btnUndo">↩ 悔棋</button>
+          <button id="btnRules2">📖 规则</button>
+          <button id="btnRestart">🔄 重新开始</button>
+        </div>
+      </div>
+      <div class="card" style="flex:1; min-height:200px;">
+        <h3>战报</h3>
+        <div class="log" id="log"></div>
+      </div>
+    </aside>
+  </main>
+
+  <footer>
+    <span class="sig">作者：大肚哥</span>
+    <span>·</span>
+    <span>规则来源：Peter C. Hayward / Pandasaurus Games《That Time You Killed Me》(2021) · 本页为粉丝自制非官方网页版，仅供学习交流</span>
+  </footer>
+</div>
+
+<!-- 首页 / 设置 -->
+<div class="modal-mask" id="homeMask">
+  <div class="modal">
+    <div class="close" data-close="homeMask">✕</div>
+    <h2>煞有其时</h2>
+    <div class="sub">THAT TIME YOU KILLED ME —— 在过去、现在与未来之间追杀对手</div>
+    <div class="home-top">
+      <div class="cover-box" id="coverBox">
+        <img src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/ZjVvboMZXofUzCx4iSRcT5PpnfP" alt="原版桌游封面" onerror="document.getElementById('coverBox').style.display='none'">
+      </div>
+      <div class="home-intro">
+        你和对手是两位敌对的时间旅行者，都宣称自己才是时间机器的发明人。对手在时间线上撒满了自己的<b>分身</b>——你要在<b>过去、现在、未来</b>三块 4×4 棋盘上追杀他们，把他们从至少<b>两个时代</b>中抹除！<br>
+        · 推挤对手、把他<b>压进墙里</b>，或制造<b>悖论</b>让他自相湮灭<br>
+        · 向过去旅行会留下<b>新分身</b>，但补给有限、死掉不返还<br>
+        · 每回合只操作<b>焦点时代</b>里的一个分身，两个动作后<b>转移焦点</b>
+      </div>
+    </div>
+    <div class="opt-group">
+      <span class="lab">对战模式</span>
+      <div class="seg" id="segMode">
+        <button data-v="hotseat">👥 同屏双人</button>
+        <button data-v="ai" class="on">🤖 人机对战</button>
+        <button data-v="online">🌐 联机对战</button>
+      </div>
+    </div>
+    <div id="aiOpts" class="opt-group">
+      <span class="lab">AI 难度</span>
+      <div class="seg" id="segLevel">
+        <button data-v="easy">😴 简单</button>
+        <button data-v="normal" class="on">🙂 普通</button>
+        <button data-v="hard">😈 困难</button>
+      </div>
+      <span class="lab" style="margin-top:12px;">我执</span>
+      <div class="seg" id="segColor">
+        <button data-v="0" class="on">⚪ 白棋（1号角）</button>
+        <button data-v="1">⚫ 黑棋（16号角）</button>
+      </div>
+      <span class="lab" style="margin-top:12px;">先手</span>
+      <div class="seg" id="segFirstAi">
+        <button data-v="me" class="on">我先走</button>
+        <button data-v="ai">AI 先走</button>
+      </div>
+    </div>
+    <div id="hsOpts" class="opt-group" style="display:none;">
+      <span class="lab">先手方</span>
+      <div class="seg" id="segFirstHs">
+        <button data-v="0" class="on">⚪ 白方先走</button>
+        <button data-v="1">⚫ 黑方先走</button>
+      </div>
+    </div>
+    <button class="primary home-start" id="btnStart">▶ 开始对局</button>
+    <div class="origin-note">原版信息：设计 Peter C. Hayward · 出版 Pandasaurus Games · 美术 Jor Ros · 2021 年 · 2 人 · 15–30 分钟。原版含 4 个渐进章节（种子/雕像/大象等新对象），本网页版实现标准基础规则。</div>
+  </div>
+</div>
+
+<!-- 规则 -->
+<div class="modal-mask" id="rulesMask">
+  <div class="modal">
+    <div class="close" data-close="rulesMask">✕</div>
+    <h2>游戏规则</h2>
+    <div class="sub">根据 Pandasaurus Games 官方规则书整理（标准基础局）</div>
+    <div class="rules-body">
+      <h4>🎯 目标</h4>
+      <p>对手的分身必须至少分布在<b>两个时代</b>才算安全。<b>你的回合结束时</b>，若对手只在 1 个（或 0 个）时代还有分身，你<b>立即获胜</b>。</p>
+      <p class="good">胜利只在自己回合结束时检查——你在自己的回合里不会输，放心做大胆操作。</p>
+      <h4>📦 开局摆放</h4>
+      <ul>
+        <li>三块 4×4 时代板横排：过去 — 现在 — 未来，所有板的 <b>1 号角朝同一方向</b>。</li>
+        <li><b>白方</b>在每块板的 <b>1 号格</b>各放 1 个分身；<b>黑方</b>在每块的 <b>16 号格</b>各放 1 个。</li>
+        <li>每人剩余 <b>4 个分身</b>是「补给」，摆在面前。</li>
+        <li><b>先手</b>的焦点标记放在<b>过去</b>，<b>后手</b>放在<b>未来</b>。</li>
+      </ul>
+      <h4>🔄 回合流程（三步）</h4>
+      <ul>
+        <li><b>① 选分身</b>：激活你焦点所在时代里的<b>一个</b>分身。若该时代没有你的分身，本回合无动作，直接跳到第③步。</li>
+        <li><b>② 做动作</b>：用这个分身执行<b>恰好 2 个</b>动作。分身时间旅行到别的时代后，剩余动作仍由<b>它</b>继续执行（新留下的分身不能动）。</li>
+        <li><b>③ 转移焦点</b>：把你的焦点标记移到<b>另一个</b>时代（不能原地不动）。</li>
+      </ul>
+      <h4>🚶 动作：移动与推挤</h4>
+      <ul>
+        <li>向上下左右移动 1 格；空格→直接进入。</li>
+        <li>目标是<b>对手</b>→把他往同方向<b>推 1 格</b>，会形成连锁推进（推他撞上你的分身时，由你的分身继续被推）。</li>
+        <li><span class="warn"><b>压墙</b>：被推进棋盘边缘的分身当场死亡。</span></li>
+        <li><span class="warn"><b>悖论</b>：任何分身（自己走或被推）撞上<b>自己的另一个分身</b>→两个同时湮灭。把对手推进他自己的分身＝一次双杀；把对手推进你自己的分身＝继续连锁推（小心压扁你自己！）。</span></li>
+      </ul>
+      <h4>⏳ 动作：时间旅行</h4>
+      <ul>
+        <li><b>前进</b>：移到<b>下一个</b>时代的同一格（过去→现在→未来），该格必须为空。</li>
+        <li><b>后退</b>：移到<b>上一个</b>时代的同一格（必须为空），并在<b>离开的格子上留下一个新分身</b>（从补给取；补给为 0 时不能后退）。</li>
+        <li>不能一步跨两个时代（过去↔未来要经现在中转，花 2 个动作）。</li>
+      </ul>
+      <h4>🧠 策略提示</h4>
+      <ul>
+        <li>分身死亡<b>永远不回补给</b>——补给耗尽就无法再后退旅行铺场，请精打细算。</li>
+        <li>在你转移焦点之前，你<b>可以随意撤销、重做</b>本回合的所有动作，甚至换一个分身激活；焦点一旦移走，回合正式结束。</li>
+        <li>转移焦点会向对手暴露你的计划，慎重选择。</li>
+        <li>小心「假胜利」：你自己的回合不会判负，可以先制造交换再收网。</li>
+      </ul>
+      <h4>📖 关于原版</h4>
+      <p>《That Time You Killed Me》（煞有其时），设计师 Peter C. Hayward，出版 Pandasaurus Games，美术 Jor Ros，2021 年，2 人抽象策略游戏。原版带有 4 个渐进教学章节（第 1 章「生长」种子/灌木/树、第 2 章「影响」雕像、第 3 章「记忆」大象、第 4 章「汇合」随机组合两章），本网页版实现的是标准基础规则（也即第 0 章基础局）。</p>
+    </div>
+  </div>
+</div>
+
+<!-- 确认框 -->
+<div class="modal-mask" id="confirmMask">
+  <div class="modal" style="max-width:420px;">
+    <h2 style="font-size:18px;">请确认</h2>
+    <div class="confirm-box">
+      <p id="confirmMsg"></p>
+      <div class="row">
+        <button id="confirmNo">取消</button>
+        <button class="primary" id="confirmYes">执行</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 结束 -->
+<div class="modal-mask" id="overMask">
+  <div class="modal" style="max-width:460px;">
+    <div class="over-box">
+      <div style="font-size:44px;">🏆</div>
+      <div class="big win" id="overWho">白方获胜</div>
+      <div class="why" id="overWhy"></div>
+      <div class="over-stats" id="overStats"></div>
+      <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+        <button class="primary" id="btnAgain" style="padding:10px 22px;">🔄 再来一局</button>
+        <button id="btnHome" style="padding:10px 22px;">🏠 返回首页</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="relay-client.js"></script>
+<script>
+/*ENGINE-START*/
+'use strict';
+/* ================= 煞有其时 That Time You Killed Me —— 纯逻辑引擎 =================
+   棋盘：3块 4×4 时代板（0=过去 1=现在 2=未来），格子 0..15（显示 1..16）
+   玩家：0=白方（1号角） 1=黑方（16号角）
+   数据：grid[era][cell] = null | {p, id}
+*/
+const ERAS=['过去','现在','未来'];
+const DIRS=[[-1,0],[1,0],[0,-1],[0,1]];
+const idx=(r,c)=>r*4+c;
+const rcOf=i=>[i>>2,i&3];
+const inB=(r,c)=>r>=0&&r<4&&c>=0&&c<4;
+
+function makeState(first){
+  const grid=[[],[],[]];
+  let id=1;
+  for(let e=0;e<3;e++){
+    grid[e]=new Array(16).fill(null);
+    grid[e][0]={p:0,id:id++};
+    grid[e][15]={p:1,id:id++};
+  }
+  return {
+    grid, supply:[4,4],
+    focus: first===0?[0,2]:[2,0],
+    turn:first, nextId:id,
+    activeId:null, winner:null, winReason:''
+  };
+}
+function cloneState(s){
+  const g=[[],[],[]];
+  for(let e=0;e<3;e++){
+    const src=s.grid[e], dst=g[e];
+    for(let i=0;i<16;i++){const q=src[i]; dst[i]=q?{p:q.p,id:q.id}:null;}
+  }
+  return {grid:g, supply:s.supply.slice(), focus:s.focus.slice(), turn:s.turn, nextId:s.nextId,
+    activeId:s.activeId, winner:s.winner, winReason:s.winReason};
+}
+function findLoc(st,id){
+  for(let e=0;e<3;e++)for(let i=0;i<16;i++){const q=st.grid[e][i]; if(q&&q.id===id)return{era:e,cell:i};}
+  return null;
+}
+function pawnsOf(st,p,era){
+  const a=[];
+  for(let i=0;i<16;i++){const q=st.grid[era][i]; if(q&&q.p===p)a.push({id:q.id,cell:i});}
+  return a;
+}
+function erasCovered(st,p){
+  let n=0;
+  for(let e=0;e<3;e++)for(let i=0;i<16;i++){const q=st.grid[e][i]; if(q&&q.p===p){n++;break;}}
+  return n;
+}
+function countPawns(st,p){
+  let n=0;
+  for(let e=0;e<3;e++)for(let i=0;i<16;i++){const q=st.grid[e][i]; if(q&&q.p===p)n++;}
+  return n;
+}
+
+/* 连锁推演（只读）：进攻方进入 cellIdx（对手棋子所在格），沿 dir 连锁
+   返回 {surv:[{pawn,cell}], deaths:[{pawn,cell,cause}]} */
+function chainInfo(st,era,cellIdx,dir){
+  const surv=[], deaths=[];
+  let cur=cellIdx;
+  while(true){
+    const q=st.grid[era][cur];
+    surv.push({pawn:q, cell:cur});
+    const [r,c]=rcOf(cur);
+    const nr=r+dir[0], nc=c+dir[1];
+    if(!inB(nr,nc)){
+      const k=surv.pop();
+      deaths.push({pawn:k.pawn, cell:cur, cause:'squish'});
+      return {surv, deaths};
+    }
+    const ni=idx(nr,nc);
+    const nq=st.grid[era][ni];
+    if(!nq){
+      return {surv, deaths};
+    }
+    if(nq.p===q.p){
+      const k=surv.pop();
+      deaths.push({pawn:k.pawn, cell:cur, cause:'paradox'});
+      deaths.push({pawn:nq, cell:ni, cause:'paradox'});
+      return {surv, deaths};
+    }
+    cur=ni;
+  }
+}
+
+/* 某分身的全部合法动作 */
+function legalActionsFor(st,era,cellIdx){
+  const me=st.grid[era][cellIdx];
+  if(!me)return[];
+  const p=me.p, res=[];
+  for(let d=0;d<4;d++){
+    const dir=DIRS[d];
+    const [r,c]=rcOf(cellIdx);
+    const nr=r+dir[0], nc=c+dir[1];
+    if(!inB(nr,nc))continue;
+    const ni=idx(nr,nc);
+    const t=st.grid[era][ni];
+    if(!t){
+      res.push({t:'mv', era, from:cellIdx, to:ni, dir, deaths:[]});
+    }else if(t.p===p){
+      res.push({t:'mv', era, from:cellIdx, to:ni, dir, selfParadox:true,
+        deaths:[{pawn:me,cell:ni,cause:'paradox'},{pawn:t,cell:ni,cause:'paradox'}]});
+    }else{
+      const ci=chainInfo(st,era,ni,dir);
+      res.push({t:'mv', era, from:cellIdx, to:ni, dir, push:true, deaths:ci.deaths, surv:ci.surv});
+    }
+  }
+  if(era<2 && !st.grid[era+1][cellIdx])
+    res.push({t:'ttf', era, from:cellIdx, to:cellIdx});
+  if(era>0 && !st.grid[era-1][cellIdx] && st.supply[p]>0)
+    res.push({t:'ttb', era, from:cellIdx, to:cellIdx});
+  return res;
+}
+function legalActionsForActive(st){
+  if(st.activeId==null)return[];
+  const loc=findLoc(st,st.activeId);
+  if(!loc)return[];
+  return legalActionsFor(st,loc.era,loc.cell);
+}
+
+/* 执行一个动作（就地修改 st），返回事件 */
+function applyAction(st,act){
+  const era=act.era;
+  const me=st.grid[era][act.from];
+  const events={deaths:[], created:null, travel:null, mover:me?me.id:null, fromEra:era, fromCell:act.from};
+  if(!me)return events;
+  if(act.t==='ttf'){
+    st.grid[era][act.from]=null;
+    st.grid[era+1][act.from]=me;
+    events.travel='f';
+  }else if(act.t==='ttb'){
+    st.grid[era][act.from]=null;
+    st.grid[era-1][act.from]=me;
+    const np={p:me.p, id:st.nextId++};
+    st.grid[era][act.from]=np;
+    st.supply[me.p]--;
+    events.created=np;
+    events.travel='b';
+  }else{
+    st.grid[era][act.from]=null;
+    if(act.selfParadox){
+      const t=st.grid[era][act.to];
+      st.grid[era][act.to]=null;
+      events.deaths.push({pawn:me, cell:act.to, era, cause:'paradox', selfMove:true});
+      events.deaths.push({pawn:t, cell:act.to, era, cause:'paradox'});
+    }else if(act.push){
+      const ci=chainInfo(st,era,act.to,act.dir);
+      for(const dd of ci.deaths){
+        st.grid[era][dd.cell]=null;
+        events.deaths.push({pawn:dd.pawn, cell:dd.cell, era, cause:dd.cause});
+      }
+      for(let i=ci.surv.length-1;i>=0;i--){
+        const s=ci.surv[i];
+        const [r,c]=rcOf(s.cell);
+        const ni=idx(r+act.dir[0], c+act.dir[1]);
+        st.grid[era][ni]=s.pawn;
+        st.grid[era][s.cell]=null;
+      }
+      st.grid[era][act.to]=me;
+    }else{
+      st.grid[era][act.to]=me;
+    }
+  }
+  return events;
+}
+
+/* 焦点时代候选分身（exact=严格按“能做满2动作优先”） */
+function candidatesInFocus(st,exact){
+  const p=st.turn, f=st.focus[p];
+  const cps=pawnsOf(st,p,f);
+  const t2=[], t1=[];
+  for(const cp of cps){
+    const acts=legalActionsFor(st,f,cp.cell);
+    if(acts.length===0)continue;
+    let can2=false;
+    if(exact){
+      for(const a of acts){
+        const s1=cloneState(st);
+        s1.activeId=cp.id;
+        applyAction(s1,a);
+        if(findLoc(s1,cp.id)&&legalActionsForActive(s1).length>0){can2=true;break;}
+      }
+    }
+    if(can2)t2.push(cp); else t1.push(cp);
+  }
+  return t2.length?{pool:t2,tier:2}:{pool:t1,tier:1};
+}
+
+/* 生成整回合着法（供 AI 与模拟） */
+function killCountOf(st,p,act){
+  if(!act.deaths)return 0;
+  let n=0;
+  for(const d of act.deaths){ if(d.pawn&&d.pawn.p!==p)n++; }
+  return n;
+}
+function genTurnMoves(st,exact){
+  const p=st.turn, f=st.focus[p];
+  const {pool}=candidatesInFocus(st,exact);
+  const res=[];
+  if(pool.length===0){
+    for(let nf=0;nf<3;nf++)if(nf!==f)res.push({kind:'skip',focus:nf});
+    return res;
+  }
+  for(const cp of pool){
+    const acts1=legalActionsFor(st,f,cp.cell);
+    for(const a1 of acts1){
+      const s1=cloneState(st);
+      s1.activeId=cp.id;
+      applyAction(s1,a1);
+      const alive=findLoc(s1,cp.id);
+      const acts2=alive?legalActionsForActive(s1):[];
+      const k1=killCountOf(st,p,a1);
+      if(acts2.length===0){
+        for(let nf=0;nf<3;nf++)if(nf!==f)
+          res.push({kind:'play',copyId:cp.id,copyCell:cp.cell,a1,a2:null,focus:nf,kills:k1});
+      }else{
+        for(const a2 of acts2){
+          const k2=killCountOf(st,p,a2);
+          for(let nf=0;nf<3;nf++)if(nf!==f)
+            res.push({kind:'play',copyId:cp.id,copyCell:cp.cell,a1,a2,focus:nf,kills:k1+k2});
+        }
+      }
+    }
+  }
+  return res;
+}
+
+/* 执行整回合并切换手番 */
+function applyTurn(st,m){
+  const ns=cloneState(st);
+  const p=ns.turn;
+  if(m.kind==='skip'){
+    ns.focus[p]=m.focus;
+  }else{
+    ns.activeId=m.copyId;
+    applyAction(ns,m.a1);
+    if(m.a2&&findLoc(ns,m.copyId))applyAction(ns,m.a2);
+    ns.focus[p]=m.focus;
+  }
+  ns.activeId=null;
+  const opp=1-p;
+  const oc=erasCovered(ns,opp);
+  if(oc<=1){
+    ns.winner=p;
+    ns.winReason=oc===0?'eliminated':'oneEra';
+  }
+  ns.turn=opp;
+  return ns;
+}
+
+/* ================= 评估与搜索 ================= */
+const BIG=1e9;
+function threatBalance(st,me){
+  const opp=1-me;
+  let mine=0, theirs=0;
+  for(let e=0;e<3;e++){
+    for(let i=0;i<16;i++){
+      const a=st.grid[e][i];
+      if(!a)continue;
+      for(let d=0;d<4;d++){
+        const dir=DIRS[d];
+        const [r,c]=rcOf(i);
+        const nr=r+dir[0],nc=c+dir[1];
+        if(!inB(nr,nc))continue;
+        const ni=idx(nr,nc);
+        const b=st.grid[e][ni];
+        if(!b||b.p===a.p)continue;
+        const ci=chainInfo(st,e,ni,dir);
+        if(ci.deaths.length===0)continue;
+        for(const dd of ci.deaths){
+          if(dd.pawn.p===a.p)continue;
+          const w=dd.cause==='paradox'?1.25:1;
+          if(a.p===me)mine+=w; else theirs+=w;
+        }
+      }
+    }
+  }
+  return (mine-theirs)*34;
+}
+function evaluate(st,me){
+  const opp=1-me;
+  const myE=erasCovered(st,me), opE=erasCovered(st,opp);
+  const myN=countPawns(st,me), opN=countPawns(st,opp);
+  let sc=0;
+  sc+=420*(myE-opE);
+  if(myE<=1)sc-=760;
+  if(opE<=1)sc+=760;
+  if(myE===3)sc+=90;
+  sc+=58*(myN-opN);
+  sc+=26*(st.supply[me]-st.supply[opp]);
+  sc+=threatBalance(st,me);
+  for(let e=0;e<3;e++)for(let i=0;i<16;i++){
+    const q=st.grid[e][i];
+    if(!q)continue;
+    const [r,c]=rcOf(i);
+    if((r===1||r===2)&&(c===1||c===2))sc+=q.p===me?4:-4;
+  }
+  return sc;
+}
+function search(st,depth,ply,alpha,beta,deadline,caps){
+  const me=st.turn;
+  if(st.winner!==null)return st.winner===me?BIG-ply:-(BIG-ply);
+  if(erasCovered(st,1-me)<=1)return BIG-ply;
+  if(depth<=0)return evaluate(st,me);
+  if((ply&3)===0&&Date.now()>deadline)throw{timeout:true};
+  const moves=genTurnMoves(st,false);
+  if(moves.length===0)return evaluate(st,me);
+  moves.sort((a,b)=>(b.kills||0)-(a.kills||0));
+  const cap=caps[Math.min(ply,caps.length-1)];
+  if(moves.length>cap)moves.length=cap;
+  let best=-Infinity;
+  for(const m of moves){
+    const ns=applyTurn(st,m);
+    const v=-search(ns,depth-1,ply+1,-beta,-alpha,deadline,caps);
+    if(v>best)best=v;
+    if(best>alpha)alpha=best;
+    if(alpha>=beta)break;
+  }
+  return best;
+}
+function aiChooseTurn(st,level){
+  const conf={
+    easy:  {d:1, noise:170, time:150,  rand:.45},
+    normal:{d:2, noise:28,  time:900,  rand:.12},
+    hard:  {d:4, noise:7,   time:2600, rand:.03}
+  }[level]||{d:2,noise:28,time:900,rand:.12};
+  const moves=genTurnMoves(st,true);
+  if(moves.length===0)return null;
+  if(moves.length===1)return moves[0];
+  const caps=[200,26,34];
+  let scores=null;
+  for(let d=1;d<=conf.d;d++){
+    const deadline=Date.now()+conf.time;
+    const vs=new Map();
+    try{
+      for(const m of moves){
+        const ns=applyTurn(st,m);
+        vs.set(m,-search(ns,d-1,1,-Infinity,Infinity,deadline,caps));
+      }
+      scores=vs;
+      let mx=-Infinity;
+      for(const v of vs.values())if(v>mx)mx=v;
+      if(mx>=BIG-100)break;
+    }catch(e){
+      if(e&&e.timeout)break;
+      throw e;
+    }
+  }
+  if(!scores){
+    const vs=new Map();
+    for(const m of moves){const ns=applyTurn(st,m);vs.set(m,evaluate(ns,st.turn));}
+    scores=vs;
+  }
+  let arr=moves.map(m=>({m,v:scores.get(m)||0}));
+  arr.sort((a,b)=>b.v-a.v);
+  if(Math.random()<conf.rand){
+    const top=arr.slice(0,Math.min(arr.length,5));
+    arr=top;
+  }
+  let pick=arr[0];
+  if(conf.noise>0&&arr.length>1){
+    let bs=-Infinity;
+    for(const c of arr){
+      const v=c.v+(Math.random()*2-1)*conf.noise;
+      if(v>bs){bs=v;pick=c;}
+    }
+  }
+  return pick.m;
+}
+/*ENGINE-END*/
+
+/* ============================ UI 层 ============================ */
+const $=s=>document.querySelector(s);
+const cellName=(era,cell)=>`${ERAS[era]}·${cell+1}号`;
+const PAWN_SVG='<svg viewBox="0 0 24 24"><path d="M12 2.2a4.4 4.4 0 0 1 2.7 7.9c1.3.9 2.1 2 2.3 3.4.1.9-.1 1.8-.6 2.5 2 1 3.1 2.3 3.1 4v1.6H4.5v-1.6c0-1.7 1.1-3 3.1-4-.5-.7-.7-1.6-.6-2.5.2-1.4 1-2.5 2.3-3.4A4.4 4.4 0 0 1 12 2.2z"/></svg>';
+
+const game={
+  state:null, mode:'ai', level:'normal', humanColor:0, first:0,
+  phase:'idle', history:[], turnStart:null, log:[],
+  kills:[0,0], turnNo:0, aiThinking:false, started:false, seq:0
+};
+
+function logAdd(text,cls){
+  game.log.push({text,cls:cls||''});
+  if(game.log.length>400)game.log.shift();
+  renderLog();
+}
+function renderLog(){
+  const el=$('#log');
+  el.innerHTML=game.log.map(l=>`<div class="li ${l.cls}">${l.text}</div>`).join('');
+  el.scrollTop=el.scrollHeight;
+}
+function pname(p){
+  if(game.mode==='ai')return p===game.humanColor?'你':'AI';
+  return p===0?'白方':'黑方';
+}
+function pfullName(p){
+  if(game.mode==='ai')return (p===game.humanColor?'你':'AI')+(p===0?'（白棋）':'（黑棋）');
+  return p===0?'白方':'黑方';
+}
+
+/* ---------- 渲染 ---------- */
+function render(){
+  renderBoards();
+  renderTurnCard();
+}
+function renderBoards(){
+  const st=game.state;
+  let html='';
+  for(let e=0;e<3;e++){
+    const chips=[];
+    if(st){
+      if(st.focus[0]===e)chips.push('<span class="fchip w"><i></i>白焦点</span>');
+      if(st.focus[1]===e)chips.push('<span class="fchip b"><i></i>黑焦点</span>');
+    }
+    const curCls=st&&game.phase!=='idle'&&st.focus[st.turn]===e?(st.turn===0?'cur0':'cur1'):'';
+    const pickable=st&&game.phase==='shiftFocus'&&st.winner===null&&!(game.mode==='ai'&&st.turn!==game.humanColor)&&!(onlineMode()&&st.turn!==myColor())&&e!==st.focus[st.turn];
+    if(pickable)chips.push('<span class="ghost-focus">➜ 焦点</span>');
+    html+=`<div class="era era${e} ${curCls}${pickable?' focus-pick':''}" id="era${e}">
+      <div class="era-head" data-era="${e}"><span class="era-name">${ERAS[e]}</span><span class="era-en">${['PAST','PRESENT','FUTURE'][e]}</span><span class="focus-chips">${chips.join('')}</span></div>
+      <div class="grid4">`;
+    for(let i=0;i<16;i++){
+      const q=st?st.grid[e][i]:null;
+      html+=`<div class="cell" data-era="${e}" data-cell="${i}" id="e${e}c${i}"><span class="num">${i+1}</span>`;
+      if(q){
+        const cls=[];
+        if(st&&st.activeId===q.id)cls.push('active');
+        if(isSelectable(q,e))cls.push('sel','selectable');
+        html+=`<span class="pawn ${q.p===0?'pw':'pb'} ${cls.join(' ')}" data-pawn="${q.id}">${PAWN_SVG}</span>`;
+      }
+      html+=`</div>`;
+    }
+    html+=`</div></div>`;
+    if(e<2)html+=`<div class="timeconn">${'<svg viewBox="0 0 16 16" fill="currentColor"><path d="M3 2l6 6-6 6V2zm7 0l6 6-6 6V2z"/></svg>'.repeat(3)}<span>时间旅行</span></div>`;
+  }
+  $('#stage').innerHTML=html;
+  renderActionMarkers();
+}
+function isSelectable(q,e){
+  if(!game.state||game.state.winner!==null)return false;
+  if(game.mode==='ai'&&game.state.turn!==game.humanColor)return false;
+  if(onlineMode()&&game.state.turn!==myColor())return false;
+  if(game.state.turn!==q.p)return false;
+  if(game.state.focus[q.p]!==e)return false;
+  if(game.phase==='choose')return game.pool&&game.pool.some(cp=>cp.id===q.id);
+  if(game.phase==='actions'&&game.actionsLeft===2)return game.pool&&game.pool.some(cp=>cp.id===q.id);
+  return false;
+}
+function renderActionMarkers(){
+  document.querySelectorAll('.cell.tgt').forEach(c=>c.classList.remove('tgt','kill','paradox','selfhurt','tt'));
+  if(!game.state||game.state.winner!==null)return;
+  if(game.phase!=='actions')return;
+  const acts=legalActionsForActive(game.state);
+  game.actMap={};
+  for(const a of acts){
+    if(a.t==='mv'){
+      const key=a.era+'_'+a.to;
+      let cls='tgt';
+      if(a.selfParadox)cls+=' paradox';
+      else if(a.push&&a.deaths.length>0){
+        cls+=' kill';
+        const ownHurt=a.deaths.some(d=>d.pawn.p===game.state.turn);
+        if(ownHurt)cls+=' selfhurt';
+      }
+      if(!game.actMap[key])game.actMap[key]=[];
+      game.actMap[key].push({act:a,cls});
+    }else{
+      const key=(a.t==='ttf'?a.era+1:a.era-1)+'_'+a.to;
+      if(!game.actMap[key])game.actMap[key]=[];
+      game.actMap[key].push({act:a,cls:'tgt tt'});
+    }
+  }
+  for(const key in game.actMap){
+    const best=game.actMap[key][0];
+    const el=document.getElementById('e'+key.replace('_','c'));
+    if(el)el.classList.add(...best.cls.split(' '));
+  }
+  game.actList=acts;
+}
+function renderTurnCard(){
+  const st=game.state;
+  const aiTurn=game.mode==='ai'&&st&&st.turn!==game.humanColor;
+  $('#modeChip').textContent=game.started?(onlineMode()?('联机对战 · '+(isHost()?'房主':'客人')):(game.mode==='ai'?`人机对战 · ${ {easy:'简单',normal:'普通',hard:'困难'}[game.level] }`:'同屏双人')):'未开局';
+  $('#thinking').classList.toggle('on',game.aiThinking);
+  $('#turnDot').className='turn-dot '+(st? (st.turn===0?'w':'b') :'w');
+  $('#turnName').textContent=st? (st.turn===0?'白方':'黑方')+(game.mode==='ai'?(st.turn===game.humanColor?'（你）':'（AI）'):(onlineMode()?(st.turn===myColor()?'（你）':'（对手）'):''))+' 的回合':'等待开局';
+  $('#turnSub').textContent=st? `焦点：${ERAS[st.focus[st.turn]]} · 第 ${game.turnNo} 回合` : '点击「新对局」开始';
+  const ph=st?game.phase:'idle';
+  $('#st1').className='step '+(ph==='choose'?'on':(ph==='actions'||ph==='shiftFocus'?'done':''));
+  $('#st2').className='step '+(ph==='actions'?'on':(ph==='shiftFocus'?'done':''));
+  $('#st3').className='step '+(ph==='shiftFocus'?'on':'');
+  let hint='';
+  if(!st){hint='点击「新对局」开始游戏';}
+  else if(st.winner!==null){hint='对局已结束。';}
+  else if(game.aiThinking){hint='AI 正在推演时间线…';}
+  else if(aiTurn){hint='轮到 AI 行动了。';}
+  else if(onlineMode()&&st.turn!==myColor()){hint='等待对手在时间线上行动…';}
+  else{
+    if(game.phase==='choose')hint=`请点击选择 <b>${ERAS[st.focus[st.turn]]}</b> 时代里你的一个分身（虚线圈）激活`;
+    else if(game.phase==='actions'){
+      const n=game.actionsLeft;
+      hint=`用激活分身执行动作，还剩 <b>${n}</b> 个：绿点＝移动，💀＝推挤击杀，⚡＝悖论（双亡），✨＝时间旅行。可点其它虚线分身或「重选本回合」重来`;
+    }
+    else if(game.phase==='shiftFocus')hint=`两个动作完成，请<b>转移焦点</b>：选择下一个时代（棋盘标题或下方按钮）`;
+  }
+  $('#hint').innerHTML=hint;
+  const fb=$('#focusBtns');
+  if(game.phase==='shiftFocus'&&st&&!aiTurn&&st.winner===null){
+    fb.style.display='flex';
+    fb.innerHTML='';
+    for(let e=0;e<3;e++){
+      if(e===st.focus[st.turn])continue;
+      const b=document.createElement('button');
+      b.className='fb'+e;
+      b.textContent='➜ '+ERAS[e];
+      b.onclick=()=>doFocusShift(e);
+      fb.appendChild(b);
+    }
+  }else fb.style.display='none';
+  renderStats();
+  const notMine=!!(onlineMode()&&st&&st.turn!==myColor());
+  $('#btnRedo').disabled=!(game.phase==='actions'||game.phase==='choose')||aiTurn||notMine;
+  $('#btnUndo').disabled=onlineMode()||game.aiThinking||!game.history.length||(game.mode==='ai'&&st&&st.turn!==game.humanColor);
+}
+function renderStats(){
+  const st=game.state;
+  const el=$('#pstats');
+  if(!st){el.innerHTML='';return;}
+  let html='';
+  for(let p=0;p<2;p++){
+    const cov=[0,1,2].map(e=>{
+      let has=false;
+      for(let i=0;i<16;i++){const q=st.grid[e][i]; if(q&&q.p===p){has=true;break;}}
+      return `<span class="edot ${has?'on p'+e:''}" title="${ERAS[e]}"></span>`;
+    }).join('');
+    const sup='●'.repeat(st.supply[p])+'○'.repeat(Math.max(0,4-st.supply[p]));
+    html+=`<div class="prow">
+      <span class="pc ${p===0?'w':'b'}"></span>
+      <span style="font-weight:700; min-width:70px;">${pfullName(p)}</span>
+      <span class="eras-dots" title="时代覆盖">${cov}</span>
+      <span style="margin-left:8px;">场上 <b>${countPawns(st,p)}</b></span>
+      <span class="supply-ico" title="补给">补给 ${sup}</span>
+      <span style="margin-left:auto;">击杀 <b style="color:var(--red)">${game.kills[p]}</b></span>
+    </div>`;
+  }
+  el.innerHTML=html;
+}
+
+/* ---------- 对局流程 ---------- */
+function startGame(opts){
+  game.seq++;
+  game.mode=opts.mode;
+  game.level=opts.level||'normal';
+  game.humanColor=opts.mode==='ai'?opts.humanColor:0;
+  let first;
+  if(opts.mode==='ai')first=opts.aiFirst?(1-game.humanColor):game.humanColor;
+  else first=opts.first;
+  game.first=first;
+  game.state=makeState(first);
+  game.history=[];
+  game.log=[];
+  game.kills=[0,0];
+  game.turnNo=0;
+  game.started=true;
+  game.aiThinking=false;
+  $('#overMask').classList.remove('on');
+  $('#homeMask').classList.remove('on');
+  logAdd('🎮 对局开始：'+(game.mode==='ai'?`人机对战（${ {easy:'简单',normal:'普通',hard:'困难'}[game.level] }，你执${game.humanColor===0?'白棋':'黑棋'}，${first===game.humanColor?'你':'AI'}先手）`:`同屏对战（${first===0?'白':'黑'}方先手）`),'sys');
+  logAdd(`开局：白方分身在三块板的 1 号格，黑方在 16 号格；先手焦点在过去，后手焦点在未来。`,'sys');
+  beginTurn();
+  render();
+}
+function beginTurn(){
+  const st=game.state;
+  game.history.push({state:cloneState(st), kills:game.kills.slice()});
+  game.turnStart=cloneState(st);
+  game.turnNo++;
+  game.phase='choose';
+  const {pool}=candidatesInFocus(st,true);
+  game.pool=pool;
+  logAdd(`—— 第 ${game.turnNo} 回合 · ${pfullName(st.turn)}（焦点：${ERAS[st.focus[st.turn]]}） ——`,'sys');
+  if(pool.length===0){
+    logAdd(`⚠ ${ERAS[st.focus[st.turn]]}没有你的分身，本回合无动作，只能转移焦点。`,'sys');
+    game.phase='shiftFocus';
+  }else if(pool.length===1){
+    selectCopy(pool[0],true);
+  }
+  if(game.mode==='ai'&&st.turn!==game.humanColor){
+    const seq=game.seq;
+    setTimeout(()=>{ if(seq===game.seq)aiPlay(); },120);
+  }
+}
+function selectCopy(cp,silent){
+  game.state.activeId=cp.id;
+  game.phase='actions';
+  game.actionsLeft=2;
+  const st=game.state;
+  const isAITurn=game.mode==='ai'&&st.turn!==game.humanColor;
+  if(!silent||!isAITurn){
+    logAdd(`${pname(st.turn)}激活分身（${cellName(st.focus[st.turn],cp.cell)}）`,st.turn===0?'w':'b');
+  }
+  render();
+}
+function confirmDialog(msg){
+  return new Promise(res=>{
+    $('#confirmMsg').innerHTML=msg;
+    $('#confirmMask').classList.add('on');
+    const yes=$('#confirmYes'),no=$('#confirmNo');
+    const done=v=>{ $('#confirmMask').classList.remove('on'); yes.onclick=no.onclick=null; res(v); };
+    yes.onclick=()=>done(true);
+    no.onclick=()=>done(false);
+  });
+}
+async function performAction(act,byAI){
+  const st=game.state;
+  const p=st.turn;
+  const ownDeaths=(act.deaths||[]).filter(d=>d.pawn.p===p);
+  if(!byAI&&ownDeaths.length>0){
+    const detail=act.selfParadox?'两个分身将因悖论同时湮灭':
+      (ownDeaths.map(d=>d.cause==='paradox'?'悖论湮灭':'被压墙死亡').join('、'));
+    const ok=await confirmDialog(`⚠️ 这一步会让你自己的 <b>${ownDeaths.length}</b> 个分身消失（${detail}）。<br>确定执行吗？（转移焦点前可用「重选本回合」反悔）`);
+    if(!ok)return false;
+  }
+  const moverLoc=cellName(act.era,act.from);
+  const events=applyAction(st,act);
+  game.actionsLeft--;
+  // 战报
+  let msg='';
+  if(act.t==='mv')msg=`${pname(p)}：${moverLoc} → ${cellName(act.era,act.to)}`;
+  if(act.t==='ttf')msg=`${pname(p)}：⏳ 时间旅行前进，${moverLoc} → ${cellName(act.era+1,act.to)}`;
+  if(act.t==='ttb')msg=`${pname(p)}：⏳ 时间旅行后退到 ${cellName(act.era-1,act.to)}，在 ${cellName(act.era,act.from)} 留下新分身（补给 ${st.supply[p]}）`;
+  logAdd(msg,act.t==='mv'?(p===0?'w':'b'):'tt');
+  for(const d of events.deaths){
+    const victim=d.pawn.p;
+    if(d.selfMove){
+      logAdd(`⚡ 悖论！${pname(p)}自己的两个分身相遇，双双湮灭`, 'px');
+    }else if(d.cause==='paradox'){
+      logAdd(`⚡ 悖论击杀！${pname(victim)}的两个分身相撞湮灭`,'px');
+    }else{
+      logAdd(`💀 ${pname(victim)}的分身被推进墙里，压死了！`,'kill');
+    }
+    game.kills[1-victim]++;
+    fxCell(d.era,d.cell,'boom',d.cause==='paradox'?'⚡ 悖论':'💀 死亡');
+  }
+  if(events.created){
+    fxCell(act.era,act.from,'spawn','🐣 新分身');
+  }
+  if(events.travel){
+    fxCell(events.fromEra,events.fromCell,'warp','');
+    fxCell(events.travel==='f'?act.era+1:act.era-1,act.to,'warp','');
+  }
+  render();
+  // 阶段推进
+  const alive=findLoc(st,events.mover);
+  if(game.actionsLeft<=0){
+    game.phase='shiftFocus';
+  }else if(!alive){
+    logAdd(`† 激活分身已消亡，剩余动作作废`,'sys');
+    game.phase='shiftFocus';
+  }else if(legalActionsForActive(st).length===0){
+    logAdd(`⚠ 无合法动作，剩余动作作废`,'sys');
+    game.phase='shiftFocus';
+  }
+  // 自身时代覆盖警告
+  const myE=erasCovered(st,p);
+  if(myE<=1&&st.winner===null){
+    logAdd(`⚠️ ${pname(p)}只剩 ${myE} 个时代有分身，若回合结束时仍如此将面临败局！`,'px');
+  }
+  render();
+  return true;
+}
+function doFocusShift(era){
+  const st=game.state;
+  st.focus[st.turn]=era;
+  logAdd(`${pname(st.turn)}：焦点 ➜ ${ERAS[era]}`,'sys');
+  endTurn();
+}
+function endTurn(){
+  const st=game.state;
+  const p=st.turn, opp=1-p;
+  const oc=erasCovered(st,opp);
+  if(oc<=1){
+    st.winner=p;
+    st.winReason=oc===0?'eliminated':'oneEra';
+    showOver();
+    render();
+    return;
+  }
+  st.turn=opp;
+  st.activeId=null;
+  game.phase='choose';
+  beginTurn();
+  render();
+}
+function showOver(){
+  const st=game.state;
+  const w=st.winner;
+  $('#overWho').textContent=pfullName(w)+' 获胜！';
+  $('#overWho').className='big win '+(w===0?'w':'b');
+  $('#overWhy').innerHTML=st.winReason==='eliminated'
+    ? `${pname(1-w)}的所有分身都被抹除，时间线上已不存在${pname(1-w)}。`
+    : `${pname(1-w)}只剩下一个时代的分身，被${pname(w)}从两个时代中抹除——真正的发明人诞生了！`;
+  $('#overStats').innerHTML=`
+    <div><b>${game.turnNo}</b>总回合</div>
+    <div><b>${game.kills[0]}</b>白方击杀</div>
+    <div><b>${game.kills[1]}</b>黑方击杀</div>`;
+  $('#overMask').classList.add('on');
+}
+
+/* ---------- AI ---------- */
+function aiPlay(){
+  if(game.mode!=='ai'||game.state.turn===game.humanColor)return;
+  const seq=game.seq;
+  game.aiThinking=true;
+  render();
+  setTimeout(()=>{
+    if(seq!==game.seq)return;
+    const st=game.state;
+    const mv=aiChooseTurn(st,game.level);
+    game.aiThinking=false;
+    if(seq!==game.seq||!mv){render();return;}
+    if(mv.kind==='skip'){
+      logAdd(`AI：${ERAS[st.focus[st.turn]]}没有分身，跳过动作`,'sys');
+      setTimeout(()=>{ if(seq===game.seq)doFocusShift(mv.focus); },500);
+      render();
+      return;
+    }
+    const select=game.pool.find(cp=>cp.id===mv.copyId)||{id:mv.copyId,cell:mv.copyCell};
+    selectCopy(select,true);
+    setTimeout(async()=>{
+      if(seq!==game.seq)return;
+      const ok1=await performAction(mv.a1,true);
+      if(!ok1||seq!==game.seq)return;
+      if(mv.a2){
+        setTimeout(async()=>{
+          if(seq!==game.seq)return;
+          const ok2=await performAction(mv.a2,true);
+          if(!ok2||seq!==game.seq)return;
+          setTimeout(()=>{ if(seq===game.seq)doFocusShift(mv.focus); },480);
+        },520);
+      }else{
+        setTimeout(()=>{ if(seq===game.seq)doFocusShift(mv.focus); },480);
+      }
+    },480);
+  },80);
+}
+
+/* ---------- 交互 ---------- */
+$('#stage').addEventListener('click',ev=>{
+  const cellEl=ev.target.closest('.cell');
+  const headEl=ev.target.closest('.era-head');
+  if(headEl){tryEraFocus(+headEl.dataset.era);return;}
+  if(!cellEl)return;
+  const era=+cellEl.dataset.era, cell=+cellEl.dataset.cell;
+  const st=game.state;
+  if(!st||st.winner!==null||game.aiThinking)return;
+  if(game.mode==='ai'&&st.turn!==game.humanColor)return;
+  if(onlineMode()&&st.turn!==myColor())return;
+  if(game.phase==='choose'){
+    const cp=game.pool&&game.pool.find(cp=>cp.cell===cell);
+    if(cp)selectCopy(cp);
+    return;
+  }
+  if(game.phase==='actions'){
+    const entries=game.actMap&&game.actMap[era+'_'+cell];
+    if(entries){
+      const {act}=entries[0];
+      performAction(act,false).catch(()=>{});
+      return;
+    }
+    const q=st.grid[era][cell];
+    if(q&&q.p===st.turn&&game.actionsLeft===2&&game.pool&&game.pool.some(cp=>cp.id===q.id)){
+      game.state.activeId=q.id;
+      render();
+      return;
+    }
+    return;
+  }
+});
+function tryEraFocus(e){
+  const st=game.state;
+  if(!st||st.winner!==null||game.aiThinking)return;
+  if(game.mode==='ai'&&st.turn!==game.humanColor)return;
+  if(onlineMode()&&st.turn!==myColor())return;
+  if(game.phase==='shiftFocus'&&e!==st.focus[st.turn]){
+    doFocusShift(e);
+  }
+}
+$('#stage').addEventListener('mouseover',ev=>{
+  const cellEl=ev.target.closest('.cell');
+  if(!cellEl)return;
+  document.querySelectorAll('.cell.samespace').forEach(c=>c.classList.remove('samespace'));
+  const cell=cellEl.dataset.cell;
+  for(let e=0;e<3;e++){
+    const el=document.getElementById('e'+e+'c'+cell);
+    if(el&&el!==cellEl)el.classList.add('samespace');
+  }
+});
+$('#stage').addEventListener('mouseleave',()=>{
+  document.querySelectorAll('.cell.samespace').forEach(c=>c.classList.remove('samespace'));
+});
+function fxCell(era,cell,cls,text){
+  setTimeout(()=>{
+    const el=document.getElementById('e'+era+'c'+cell);
+    if(!el)return;
+    el.classList.add(cls);
+    if(text){
+      const f=document.createElement('span');
+      f.className='fx-float';
+      f.textContent=text;
+      el.appendChild(f);
+      setTimeout(()=>f.remove(),1500);
+    }
+    setTimeout(()=>el.classList.remove(cls),800);
+  },30);
+}
+
+/* ---------- 按钮 ---------- */
+$('#btnRedo').onclick=()=>{
+  if(onlineMode()&&!isHost()){ if(relay) relay.sendAction({g:'shazai',k:'redo'}); return; }
+  if(!game.turnStart)return;
+  game.state=cloneState(game.turnStart);
+  game.phase='choose';
+  const {pool}=candidatesInFocus(game.state,true);
+  game.pool=pool;
+  logAdd('↺ 重选本回合（官方规则：转移焦点前可任意反悔）','sys');
+  if(pool.length===1)selectCopy(pool[0],true);
+  render();
+};
+$('#btnUndo').onclick=()=>{
+  if(onlineMode())return;
+  if(game.aiThinking)return;
+  if(game.history.length<2)return;
+  game.seq++;
+  game.history.pop();
+  let target=null;
+  if(game.mode==='ai'){
+    while(game.history.length){
+      const top=game.history[game.history.length-1];
+      if(top.state.turn===game.humanColor){target=top;break;}
+      game.history.pop();
+    }
+    if(!target&&game.history.length)target=game.history[0];
+  }else{
+    target=game.history[game.history.length-1];
+  }
+  if(!target)return;
+  game.state=cloneState(target.state);
+  game.turnStart=cloneState(target.state);
+  game.kills=target.kills.slice();
+  game.phase='choose';
+  const {pool}=candidatesInFocus(game.state,true);
+  game.pool=pool;
+  game.turnNo=Math.max(1,game.turnNo-1);
+  $('#overMask').classList.remove('on');
+  logAdd('↩ 悔棋：回退一个回合','sys');
+  if(pool.length===1)selectCopy(pool[0],true);
+  render();
+};
+$('#btnRestart').onclick=async()=>{
+  if(!game.started)return;
+  if(onlineMode()&&!isHost()){ if(relay) relay.requestReset(); toastNet('已请求房主重开一局'); return; }
+  const ok=await confirmDialog('确定用当前设置重新开始对局吗？');
+  if(!ok)return;
+  if(onlineMode()){ startOnlineGame(); return; }
+  startGame({mode:game.mode,level:game.level,humanColor:game.humanColor,aiFirst:game.first!==(game.mode==='ai'?game.humanColor:0),first:game.first});
+};
+$('#btnNew').onclick=()=>{ if(onlineMode()) leaveOnline(); $('#homeMask').classList.add('on'); };
+$('#btnRules').onclick=$('#btnRules2').onclick=()=>{ $('#rulesMask').classList.add('on'); };
+$('#btnAgain').onclick=()=>{
+  if(onlineMode()){
+    if(isHost()) startOnlineGame();
+    else if(relay) relay.requestReset();
+    $('#overMask').classList.remove('on');
+    return;
+  }
+  startGame({mode:game.mode,level:game.level,humanColor:game.humanColor,aiFirst:game.first!==(game.mode==='ai'?game.humanColor:0),first:game.first});
+};
+$('#btnHome').onclick=()=>{
+  if(onlineMode()) leaveOnline();
+  $('#overMask').classList.remove('on');
+  $('#homeMask').classList.add('on');
+};
+document.querySelectorAll('[data-close]').forEach(el=>{
+  el.onclick=()=>$('#'+el.dataset.close).classList.remove('on');
+});
+
+/* ---------- 首页设置 ---------- */
+function segInit(id,cb){
+  const seg=document.getElementById(id);
+  seg.querySelectorAll('button').forEach(b=>{
+    b.onclick=()=>{
+      seg.querySelectorAll('button').forEach(x=>x.classList.remove('on'));
+      b.classList.add('on');
+      cb&&cb(b.dataset.v);
+    };
+  });
+}
+let opt={mode:'ai',level:'normal',humanColor:0,aiFirst:false,first:0};
+segInit('segMode',v=>{
+  opt.mode=v;
+  $('#aiOpts').style.display=v==='ai'?'':'none';
+  $('#hsOpts').style.display=v==='hotseat'?'':'none';
+});
+segInit('segLevel',v=>opt.level=v);
+segInit('segColor',v=>opt.humanColor=+v);
+segInit('segFirstAi',v=>opt.aiFirst=(v==='ai'));
+segInit('segFirstHs',v=>opt.first=+v);
+$('#btnStart').onclick=()=>{ if(opt.mode==='online'){ openOnline(); return; } startGame(opt); };
+
+/* ================= 联网对战（房主权威，双方各执一色） ================= */
+var relay=null, relayUI=null, relaySide=null, relayConnected=false, relayWaiting=true, relayStarted=false;
+function onlineMode(){ return !!(relay && relaySide); }
+function isHost(){ return !!(relay && relay.seat!==null && relay.seat!==undefined && Number(relay.seat)===Number(relay.hostSeat)); }
+function myColor(){ return relaySide==='blue'?0:1; }   /* 座位 0 = 白方，座位 1 = 黑方 */
+
+function toastNet(text){
+  var el=document.getElementById('toast');
+  if(!el){
+    el=document.createElement('div');
+    el.id='toast';
+    el.style.cssText='position:fixed;left:50%;bottom:56px;transform:translateX(-50%);background:rgba(20,24,42,.95);color:#e8ecf6;border:1px solid rgba(84,224,211,.35);padding:9px 18px;border-radius:12px;font-size:13px;z-index:99;opacity:0;transition:opacity .3s;pointer-events:none;box-shadow:0 10px 30px rgba(0,0,0,.45);';
+    document.body.appendChild(el);
+  }
+  el.textContent=text;
+  el.style.opacity='1';
+  clearTimeout(el._t);
+  el._t=setTimeout(function(){ el.style.opacity='0'; },2200);
+}
+
+/* ---- 快照 ---- */
+function netSnapshot(withStart){
+  var s={
+    v:1,
+    started:!!game.started,
+    phase:game.phase,
+    state: game.state?cloneState(game.state):null,
+    actionsLeft: game.actionsLeft||0,
+    pool: (game.pool||[]).map(function(c){ return {id:c.id, cell:c.cell}; }),
+    kills: (game.kills||[0,0]).slice(),
+    turnNo: game.turnNo||0,
+    log: (game.log||[]).slice(-70),
+    first: game.first
+  };
+  if(withStart && game.turnStart) s.turnStart=cloneState(game.turnStart);
+  return s;
+}
+function onlineTurn(){
+  if(game.state && game.state.winner===null && game.phase!=='idle') return game.state.turn;
+  return null;
+}
+function broadcast(){
+  if(!onlineMode()||!isHost()||!relay||!relay.socket||relay.socket.readyState!==1) return;
+  try{ relay.sendSnapshot(netSnapshot(false), onlineTurn()); }catch(e){}
+  var now=Date.now();
+  if(now-(broadcast._t||0)>900){
+    broadcast._t=now;
+    try{ relay.sendHostState(netSnapshot(true), onlineTurn()); }catch(e){}
+  }
+}
+function applyNetSnapshot(s){
+  if(!s||!s.state) return;
+  game.mode='online';
+  game.started=!!s.started;
+  game.state=cloneState(s.state);
+  game.phase=s.phase||'choose';
+  game.actionsLeft=s.actionsLeft||0;
+  game.pool=(s.pool||[]).map(function(c){ return {id:c.id, cell:c.cell}; });
+  game.kills=(s.kills||[0,0]).slice();
+  game.turnNo=s.turnNo||0;
+  if(typeof s.first==='number') game.first=s.first;
+  if(s.turnStart) game.turnStart=cloneState(s.turnStart);
+  game.log=(s.log||[]).slice();
+  game.aiThinking=false;
+  renderLog();
+  render();
+  if(game.state.winner!==null) showOver(); else $('#overMask').classList.remove('on');
+}
+function startOnlineGame(){
+  startGame({mode:'online', first:0});
+  broadcast();
+}
+
+/* ---- 交互收口：客人只发意图，房主执行并广播 ---- */
+var _selectCopy=selectCopy;
+selectCopy=function(cp,silent){
+  if(onlineMode()&&!isHost()){
+    if(relay) relay.sendAction({g:'shazai', k:'select', id:cp.id});
+    return;
+  }
+  _selectCopy(cp,silent);
+  if(onlineMode()) broadcast();
+};
+var _performAction=performAction;
+performAction=async function(act,byAI){
+  if(onlineMode()&&!isHost()){
+    var p=game.state?game.state.turn:0;
+    var own=(act.deaths||[]).filter(function(d){ return d.pawn.p===p; });
+    if(own.length){
+      var detail=act.selfParadox?'两个分身将因悖论同时湮灭':own.map(function(d){ return d.cause==='paradox'?'悖论湮灭':'被压墙死亡'; }).join('、');
+      var ok=await confirmDialog('⚠️ 这一步会让你自己的 <b>'+own.length+'</b> 个分身消失（'+detail+'）。<br>确定执行吗？（转移焦点前可用「重选本回合」反悔）');
+      if(!ok) return false;
+    }
+    if(relay) relay.sendAction({g:'shazai', k:'act', t:act.t, era:act.era, from:act.from, to:act.to});
+    return false;
+  }
+  var done=await _performAction(act,byAI);
+  if(done&&onlineMode()) broadcast();
+  return done;
+};
+var _doFocusShift=doFocusShift;
+doFocusShift=function(era){
+  if(onlineMode()&&!isHost()){
+    if(relay) relay.sendAction({g:'shazai', k:'focus', era:era});
+    return;
+  }
+  _doFocusShift(era);
+  if(onlineMode()) broadcast();
+};
+
+/* ---- 房主端：处理对手意图（只接受“现在轮到他”的操作，并在本地重新校验合法性） ---- */
+function onlineOnHostIntent(msg){
+  var a=msg&&msg.action;
+  if(!onlineMode()||!isHost()||!a||a.g!=='shazai'||!game.state) return;
+  var color=(typeof msg.gameSeat==='number')?msg.gameSeat:(msg.from==='blue'?0:1);
+  var st=game.state;
+  if(st.winner!==null) return;
+  if(st.turn!==color) return;
+  if(a.k==='select'&&game.phase==='choose'){
+    var cp=(game.pool||[]).find(function(c){ return c.id===a.id; });
+    if(cp) _selectCopy(cp,false);
+  }else if(a.k==='act'&&game.phase==='actions'){
+    var acts=legalActionsForActive(st);
+    var m=acts.find(function(x){ return x.t===a.t&&x.era===a.era&&x.from===a.from&&x.to===a.to; });
+    if(m) _performAction(m,true).then(broadcast,function(){});
+  }else if(a.k==='focus'&&game.phase==='shiftFocus'){
+    if(a.era!==st.focus[st.turn]) _doFocusShift(a.era);
+  }else if(a.k==='redo'){
+    var ts=game.turnStart;
+    if(ts&&ts.turn===color){
+      game.state=cloneState(ts);
+      game.phase='choose';
+      game.actionsLeft=2;
+      var r=candidatesInFocus(game.state,true);
+      game.pool=r.pool;
+      logAdd('↺ 重选本回合（官方规则：转移焦点前可任意反悔）','sys');
+      if(r.pool.length===1) _selectCopy(r.pool[0],true);
+      render();
+    }
+  }
+  broadcast();
+}
+
+/* ---- 生命周期 ---- */
+function onlineOnWelcome(w){
+  relaySide=w.side;
+  relayConnected=true;
+  relayWaiting=!!w.waiting;
+  relayStarted=!!w.started;
+  $('#homeMask').classList.remove('on');
+  if(isHost()){
+    if(w.hostState&&w.hostState.state){ applyNetSnapshot(w.hostState); broadcast(); return; }
+    if(game.started&&game.mode==='online'&&game.state){ broadcast(); return; }
+    if(w.started) startOnlineGame();
+    return;
+  }
+  if(w.snapshot&&w.snapshot.state) applyNetSnapshot(w.snapshot);
+}
+function onlineOnStarted(){
+  relayStarted=true;
+  relayWaiting=false;
+  $('#homeMask').classList.remove('on');
+  if(isHost()){
+    if(game.started&&game.mode==='online'&&game.state) broadcast();
+    else startOnlineGame();
+  }else{
+    toastNet('对局开始，等待房主同步局面…');
+  }
+}
+function onlineOnPeer(p){
+  if(p&&typeof p.waiting!=='undefined') relayWaiting=!!p.waiting;
+  if(p&&p.started) relayStarted=true;
+  if(isHost()&&game.started&&game.state) broadcast();
+}
+function onlineOnHostHandoff(m){
+  relayConnected=true;
+  var st=(m&&m.hostState&&m.hostState.state)?m.hostState:((m&&m.snapshot&&m.snapshot.state)?m.snapshot:null);
+  if(st) applyNetSnapshot(st);
+  else if(game.state) render();
+  toastNet('房主已掉线，由你接任房主，对局继续。');
+  broadcast();
+}
+
+/* ---- 入口 ---- */
+function openOnline(){
+  if(typeof RelayClient==='undefined'){ toastNet('联机需要通过部署网址打开（当前为本地文件模式）。'); return; }
+  if(relayUI){ $('#homeMask').classList.remove('on'); relayUI.show(); return; }
+  relay=new RelayClient({game:'shazai-qishi', hostMigrate:true});
+  relay.onSnapshot=function(m){ if(!isHost()&&m&&m.state) applyNetSnapshot(m.state); };
+  relay.onAction=onlineOnHostIntent;
+  relay.onReset=function(){ if(isHost()) startOnlineGame(); };
+  relay.onHostHandoff=onlineOnHostHandoff;
+  relayUI=new RelayUI(relay,{title:'煞有其时 · 联机对战', onSingle:leaveOnline, allowStart:true, minPlayers:2, maxPlayers:2, maxTotal:2});
+  relayUI.onWelcome=onlineOnWelcome;
+  relayUI.onStarted=onlineOnStarted;
+  relayUI.onPeer=onlineOnPeer;
+  relayUI.onError=function(m){ toastNet(m); };
+  relayUI.onClose=function(){ relayConnected=false; relayWaiting=true; render(); };
+  $('#homeMask').classList.remove('on');
+  relayUI.show();
+  relay.tryRestore();
+}
+function leaveOnline(){
+  if(relayUI){ try{ relayUI.destroy(); }catch(e){} }
+  if(relay){ try{ relay.close(); }catch(e){} }
+  relay=null; relayUI=null; relaySide=null;
+  relayConnected=false; relayWaiting=true; relayStarted=false;
+  game.started=false; game.state=null; game.phase='idle';
+  game.log=[]; game.history=[]; game.turnStart=null; game.pool=[];
+  game.kills=[0,0]; game.turnNo=0; game.aiThinking=false; game.first=0;
+  renderLog();
+  render();
+}
+/* 定时补推：房主重连/对手刷新后能尽快拿到最新局面 */
+setInterval(function(){
+  if(onlineMode()&&isHost()&&game.started&&game.state&&game.state.winner===null) broadcast();
+},2000);
+
+
+render();
+$('#homeMask').classList.add('on');
+</script>
+</body>
+</html>

@@ -50,6 +50,7 @@
   .game-card.penguin { --accent: #6fb3d9; }
   .game-card.warchest { --accent: #e0b04a; }
   .game-card.opera { --accent: #d4576e; }
+  .game-card.shazai { --accent: #54e0d3; }
   .game-art {
     height: 150px;
     display: grid;
@@ -66,6 +67,7 @@
   .penguin .game-art { background: linear-gradient(135deg, rgba(122, 196, 236, .28), rgba(18, 48, 74, .52)); }
   .warchest .game-art { background: linear-gradient(135deg, rgba(224, 176, 74, .26), rgba(60, 38, 20, .55)); }
   .opera .game-art { background: linear-gradient(135deg, rgba(212, 87, 110, .26), rgba(38, 14, 24, .58)); }
+  .shazai .game-art { background: linear-gradient(135deg, rgba(84, 224, 211, .22), rgba(14, 26, 38, .6)); }
   .game-art::before, .game-art::after {
     content: "";
     position: absolute;
@@ -115,7 +117,7 @@
       <h1>游戏大厅</h1>
       <p class="subtitle">选择一款游戏，马上开始游玩。</p>
     </div>
-    <div class="count">9 款游戏</div>
+    <div class="count">10 款游戏</div>
   </header>
 
   <section class="games" aria-label="游戏列表">
@@ -205,9 +207,19 @@
         <a class="play" href="./opera-phantom.html">进入游戏 <span aria-hidden="true">→</span></a>
       </div>
     </article>
+
+    <article class="game-card shazai">
+      <div class="game-art" aria-hidden="true"><span class="monogram">煞有其时</span></div>
+      <div class="content">
+        <h2>煞有其时</h2>
+        <p class="description">在过去、现在、未来三块 4×4 棋盘上追杀对手的时间分身，把他从至少两个时代中抹除。</p>
+        <div class="tags"><span class="tag">同屏双人</span><span class="tag">人机对战</span><span class="tag">双人联机</span><span class="tag">抽象策略</span></div>
+        <a class="play" href="./shazai-qishi.html">进入游戏 <span aria-hidden="true">→</span></a>
+      </div>
+    </article>
   </section>
 
-  <footer>全部 9 款游戏均支持房间码网页联机：与好友各开一个浏览器，建房 / 加房即可远距对战；数米诺 1-4 人（空位由 AI 补齐），其余为固定 2 人。人机、同屏模式也可在当前设备上进行。</footer>
+  <footer>全部 10 款游戏均支持房间码网页联机：与好友各开一个浏览器，建房 / 加房即可远距对战；数米诺 1-4 人（空位由 AI 补齐），其余为固定 2 人。人机、同屏模式也可在当前设备上进行。</footer>
 </main>
 </body>
 </html>

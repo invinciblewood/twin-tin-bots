@@ -24,6 +24,7 @@ const PUBLIC_FILES = new Map([
   ['/penguin-go.html', ['penguin-go.html', 'text/html; charset=utf-8']],
   ['/war-chest.html', ['war-chest.html', 'text/html; charset=utf-8']],
   ['/opera-phantom.html', ['opera-phantom.html', 'text/html; charset=utf-8']],
+  ['/shazai-qishi.html', ['shazai-qishi.html', 'text/html; charset=utf-8']],
   ['/client.js', ['client.js', 'text/javascript; charset=utf-8']],
   ['/relay-client.js', ['relay-client.js', 'text/javascript; charset=utf-8']],
   ['/preview-board.jpg', ['preview-board.jpg', 'image/jpeg']],
