@@ -1715,23 +1715,23 @@ main { flex: 1 1 0%; display: grid; grid-template-columns: minmax(0px, 1fr) 338p
       <li><b>移动：</b>支付 X 枚相同符文的骰子和 / 或符文币，让对应棋子沿直线移动 X 格。权杖可用任意符文，但每回合最多移动 1 步。</li>
       <li><b>施法：</b>选择场上 1 枚己方棋子，支付其主动技能费用并结算。</li>
     </ul>
-    <p><b>③ 调整：</b>本回合用过的符文骰重掷；从袋中暗抽 1 枚符文币（最多保留 5 枚，超出弃置）。</p>
+    <p><b>③ 调整：</b>本回合用过的符文骰重掷；从袋中暗抽 1 枚符文币（最多保留 5 枚；已满 5 枚时跳过抽取）。</p>
     <p><b>币的公开与保密：</b>手上的符文币只对自己可见，对手始终看到背面；唯一例外是预言师的「预知」。而<b>用过和弃置的符文币进入公开废币区</b>，双方随时可见。袋抽空后，本方废币会自动洗回盲抽袋再抽。</p>
 
     <h3>两种资源</h3>
     <p><b>符文骰（5 枚，公开共享）：</b>每回合结束自动重掷，是移动的主要来源。</p>
-    <p><b>符文币（每人 12 枚，暗置）：</b>每回合抽 1 枚，用于施法；用掉的币先入公开废币区，本方袋抽空后整批洗回盲抽袋。若你手中某枚符文币对应的棋子已不在场上，这枚币变为<b>百搭币</b>，可当作任意符文使用——这是落后方的补偿。</p>
+    <p><b>符文币（每人 12 枚，暗置）：</b>每回合抽 1 枚，用于施法；用掉的币先入公开废币区，本方袋抽空后整批洗回盲抽袋。若你手中某枚符文币对应的棋子已不在场上，这枚币变为<b>百搭币</b>，可当作任意符文使用（行动栏可选「百搭优先」）——这是落后方的补偿。</p>
     <p><b>预言师·禁锢：</b>处于预言师视线（三条直线）内的敌方棋子，不能使用符文币。</p>
 
     <h3>棋子</h3>
     <ul>
       <li><b>权杖：</b>可用任意符文移动，每回合最多 1 步。走到中央即胜；被击毁即败。</li>
-      <li><b>力场师：</b>被动「推进」移动可穿越棋子；主动「力场」付 1 力场币 + X 力场骰，移动 X 步到空位，并击杀相邻（6 格）所有敌方棋子。</li>
-     <li><b>召唤师：</b>「召唤」付 1 召唤币，在相邻空位召唤最多 3 只召唤兽；「指挥」付 X 枚召唤符文（骰或币皆可），让 X 只己方召唤兽朝同一方向各移动 1 步。召唤师一旦移动／换位／离场，召唤兽全部消失。</li>
+      <li><b>力场师：</b>被动「推进」移动可穿越棋子；主动「力场」付 1 力场币 + X 力场骰，移动 X 步到空位（可穿越棋子），并击杀相邻（6 格）所有敌方棋子。</li>
+     <li><b>召唤师：</b>「召唤」付 1 召唤币，在相邻空位召唤最多 3 只召唤兽；「指挥」付 X 枚召唤符文（骰或币皆可，支付时可自选先付骰或先付币），让 X 只己方召唤兽朝同一方向各移动 1 步——每只兽最多 1 步，不能把某只兽的步数省下来给别的兽。召唤师一旦移动／换位／离场，召唤兽全部消失。</li>
       <li><b>幻术师：</b>「瞬移」付 1 幻术骰，与己方任意棋子换位（可把权杖直接送进中央）；「镜像」付 1 幻术币，在相邻空位召唤 1 个镜像。幻术师无法被复活，离场即永久移除。</li>
-      <li><b>元素师：</b>被动「湮灭」其击杀的棋子被焚毁、永久移除；「冲击」付 1 元素币 + X 元素骰，连续移动 X 次，每次 1 步且可转向，沿途可焚毁敌人。</li>
+      <li><b>元素师：</b>被动「湮灭」其击杀的棋子被焚毁、永久移除；「冲击」付 X 枚元素符文（骰与币都各算 1 步，至少含 1 枚元素币），连续移动 X 次，每次 1 步且可转向，沿途可焚毁敌人。</li>
       <li><b>死灵师：</b>被动「不死」被击杀／焚毁时，<b>可选择是否发动</b>：支付 1 死灵币瞬移到攻击者本次移动的起点（不发动或无法支付则阵亡）；「复活」付 1 死灵币，在相邻空位复活 1 枚被击杀的己方法师（幻术师除外）。</li>
-      <li><b>预言师：</b>被动「禁锢」见上；「预知」付 1 预言币，查看一名玩家的全部符文币并取走 1 枚。</li>
+      <li><b>预言师：</b>被动「禁锢」见上；「预知」付 1 预言币，查看对手全部符文币并弃置其中 2 枚（不足 2 枚则全弃）。</li>
       <li><b>召唤兽：</b>不能自行移动，只受召唤师指挥；被击杀后回到待召唤区。</li>
     </ul>
 
@@ -1740,15 +1740,18 @@ main { flex: 1 1 0%; display: grid; grid-template-columns: minmax(0px, 1fr) 338p
        · 任意一方权杖被击杀 → 对方立即获胜。</p>
 
     <h3>本页说明</h3>
-    <p>点选己方棋子后：高亮圆点为合法落点，红色为可击杀目标；棋子下方按钮为其主动技能。所有消耗自动优先使用符文骰，其次使用符文币。棋子落位随机（与原版洗牌布阵一致）。</p>
+    <p>点选己方棋子后：高亮圆点为合法落点，红色为可击杀目标；棋子下方按钮为其主动技能。所有消耗默认先用符文骰、再用符文币；选中棋子后可在行动栏切换「先币」或「百搭优先」。棋子落位随机（与原版洗牌布阵一致）。</p>
   </div>
 </div>
 
 <div class="overlay" id="peekOverlay">
   <div class="card" style="width:min(520px,92vw)">
-    <h2 style="font-size:18px">预知 · 选择一枚夺取</h2>
-    <p>正在查看对手的符文币。</p>
+    <h2 style="font-size:18px">预知 · 弃置对手 2 枚符文币</h2>
+    <p>正在查看对手的符文币，点选要弃置的 2 枚（不足 2 枚则弃置全部）。</p>
     <div class="peek-list" id="peekList"></div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:12px">
+      <button class="btn on" id="peekConfirm" type="button">弃置所选</button>
+    </div>
   </div>
 </div>
 
@@ -1806,12 +1809,12 @@ var DICE_SYM = {force:'力场',summon:'召唤',illusion:'幻术',diviner:'预言
 // 棋子介绍（tooltip 用）
 var PIECE_DESC = {
   scepter:'己方核心。可用任意符文移动，<b>每回合最多 1 步</b>。走到中央「大地之心」即胜；被击毁即败。',
-  force:'<i>被动「推进」：</i>移动时可穿越棋子。<br><i>主动「力场」：</i>付 1 力场币 + X 力场骰，移动 X 步到空位，并<b>击杀相邻 6 格内所有</b>敌方棋子。',
-  summon:'<i>召唤：</i>付 1 召唤币，在相邻空位召唤最多 3 只召唤兽。<br><i>指挥：</i>付 X 枚召唤符文（骰或币皆可），让 X 只己方召唤兽朝同一方向各移动 1 步。<br>一旦<b>移动/换位/离场</b>，所有召唤兽立刻消散。',
+  force:'<i>被动「推进」：</i>移动时可穿越棋子。<br><i>主动「力场」：</i>付 1 力场币 + X 力场骰，移动 X 步到空位（<b>可穿越棋子</b>），并<b>击杀相邻 6 格内所有</b>敌方棋子。',
+  summon:'<i>召唤：</i>付 1 召唤币，在相邻空位召唤最多 3 只召唤兽。<br><i>指挥：</i>付 X 枚召唤符文（骰或币皆可，可自选先付骰或先付币），让 X 只己方召唤兽朝同一方向各移动 1 步（每只最多 1 步，步数不能挪用）。<br>一旦<b>移动/换位/离场</b>，所有召唤兽立刻消散。',
   illusion:'<i>瞬移：</i>付 1 幻术骰，与己方任意棋子<b>换位</b>（可把权杖直接送进中央）。<br><i>镜像：</i>付 1 幻术币，在相邻空位召唤 1 个镜像（每方限 1 次）。<br><b>离场即焚毁</b>，无法被复活。',
-  elemental:'<i>被动「湮灭」：</i>其击杀的棋子被<b>焚毁、永久移除</b>。<br><i>主动「冲击」：</i>付 1 元素币 + X 元素骰，连续移动 X 次、每次 1 步可转向，<b>沿途焚毁</b>敌人。',
+  elemental:'<i>被动「湮灭」：</i>其击杀的棋子被<b>焚毁、永久移除</b>。<br><i>主动「冲击」：</i>付 X 枚元素符文（骰与币都各算 1 步，至少含 1 枚元素币），连续移动 X 次、每次 1 步可转向，<b>沿途焚毁</b>敌人。',
   necro:'<i>被动「不死」：</i>被击杀时，<b>可选择是否发动</b>：付 1 死灵币瞬移到攻击者起点（不发动或死灵币不足则阵亡）。<br><i>主动「复活」：</i>付 1 死灵币，在相邻空位复活 1 枚阵亡己方法师（幻术师除外）。',
-  diviner:'<i>被动「禁锢」：</i>敌方棋子若处于其<b>三条直线视线</b>内，<b>不能使用符文币</b>（仍可用公共骰移动）。<br><i>主动「预知」：</i>付 1 预言币，查看对手全部符文币并取走 1 枚。',
+  diviner:'<i>被动「禁锢」：</i>敌方棋子若处于其<b>三条直线视线</b>内，<b>不能使用符文币</b>（仍可用公共骰移动）。<br><i>主动「预知」：</i>付 1 预言币，查看对手全部符文币并弃置其中 2 枚（不足 2 枚则全弃）。',
   beast:'无自主行动。只能被召唤师「指挥」；被击杀后回到待召唤区；召唤师离场时全部消散。'
 };
 var VAL = {scepter:900,force:46,elemental:50,diviner:44,necro:42,illusion:34,summon:38,beast:8};
@@ -1924,6 +1927,7 @@ function newGame(mode){
     winner: null,
     log: [],
     history: [], // 悔棋快照，每次执行行动前 push
+    payPref: {coinFirst:false, wildFirst:false}, // 支付偏好：先币 / 百搭优先
     scepterMoveRef: null, // 权杖移动选中的符文 id（d* 或 c*）
     discardPend: null, // 正在等待"弃币选择"的玩家（0/1），非 null 时弹窗且暂停换手
     necroPend: null // 正在等待"是否发动不死"选择的死灵师主人（含回放信息）
@@ -1982,6 +1986,97 @@ function removeCoinFromHand(owner, coinId){
     if (h[i].id===coinId) return h.splice(i,1)[0];
   }
   return null;
+}
+
+/* ---- 支付偏好（先骰/先币、百搭优先） ---- */
+function payPref(){
+  if (!state.payPref) state.payPref = {coinFirst:false, wildFirst:false};
+  return state.payPref;
+}
+/* 手上可用于该符文的币 id，按「同名优先 / 百搭优先」排序 */
+function coinOrderIds(piece, sym, ignoreLock){
+  var out = [];
+  if (!state || !piece) return out;
+  if (!ignoreLock && divinerLocked(piece)) return out;
+  var spec = [], wild = [];
+  state.hands[piece.owner].forEach(function(c){
+    if (c.sym===sym) spec.push(c.id);
+    else if (symWild(piece.owner, c.sym)) wild.push(c.id);
+  });
+  return payPref().wildFirst ? wild.concat(spec) : spec.concat(wild);
+}
+function pickCoinId(piece, sym){
+  var l = coinOrderIds(piece, sym);
+  return l.length ? l[0] : null;
+}
+/* 死灵师「不死」可用的币：死灵币优先，其次百搭币（遵循百搭优先偏好） */
+function undyingCoin(owner){
+  var hand = state.hands[owner] || [];
+  var spec = hand.find(function(c){ return c.sym==='necro'; }) || null;
+  var wild = hand.find(function(c){ return symWild(owner, c.sym); }) || null;
+  return payPref().wildFirst ? (wild || spec) : (spec || wild);
+}
+/* 元素师「冲击」：可用步数 = 未使用的元素骰 + 手上元素币（含百搭）；至少需 1 枚元素币 */
+function chargeCoinIds(p){ return coinOrderIds(p, 'elemental'); }
+function chargeMax(p){
+  if (!p) return 0;
+  var coins = chargeCoinIds(p).length;
+  if (!coins) return 0;
+  return dieList('elemental').length + coins;
+}
+/* 为 steps 步构造支付：骰与币都各算 1 步，且至少含 1 枚元素币 */
+function chargePayment(p, steps){
+  if (!p || steps < 1) return null;
+  var dice = dieList('elemental').map(function(d){ return d.id; });
+  var coins = chargeCoinIds(p);
+  if (!coins.length) return null;
+  var useDice, useCoins;
+  if (payPref().coinFirst){
+    useCoins = Math.min(coins.length, steps);
+    useDice = steps - useCoins;
+  } else {
+    useDice = Math.min(dice.length, steps);
+    useCoins = steps - useDice;
+    if (useCoins < 1){ useCoins = 1; useDice = steps - 1; }
+  }
+  if (useCoins < 1 || useCoins > coins.length || useDice > dice.length) return null;
+  return {dice: dice.slice(0, useDice), coins: coins.slice(0, useCoins)};
+}
+/* 悔棋快照（含符文骰与符文币的完整状态） */
+function pushUndo(){
+  if (!state || state.over) return;
+  try {
+    var h = state.history;
+    state.history = [];
+    var snap = clone(state);
+    state.history = h;
+    h.push(snap);
+  } catch(e){ return; }
+  if (state.history.length > 60) state.history.shift();
+}
+/* 每方每类符文币固定 2 枚：去重 + 补齐，避免出现「手里 2 枚、废币区还有 1 枚」 */
+function normalizeCoins(){
+  if (!state || !state.hands || !state.bags || !state.discard) return;
+  var seen = {};
+  var lists = [state.hands[0], state.hands[1], state.bags[0], state.bags[1], state.discard];
+  lists.forEach(function(arr){
+    if (!arr) return;
+    for (var i=arr.length-1;i>=0;i--){
+      var c = arr[i];
+      if (!c || !c.id || seen[c.id]) arr.splice(i,1);
+      else seen[c.id] = true;
+    }
+  });
+  for (var o=0;o<2;o++){
+    for (var si=0; si<MAGE_TYPES.length; si++){
+      (function(o2, s2){
+        ['a','b'].forEach(function(tag){
+          var id = 'c'+o2+'-'+s2+'-'+tag;
+          if (!seen[id]){ state.bags[o2].push({id:id, owner:o2, sym:s2}); seen[id] = true; }
+        });
+      })(o, MAGE_TYPES[si]);
+    }
+  }
 }
 
 function applyPay(pay){
@@ -2054,22 +2149,14 @@ function diePay(sym, count){
   return {dice: ds.slice(0,count).map(function(d){ return d.id; }), coins: []};
 }
 function coinPay(piece, sym){
-  if (divinerLocked(piece)) return null;
-  var hand = state.hands[piece.owner];
-  var c = hand.find(function(x){ return x.sym===sym; });
-  if (!c) c = hand.find(function(x){ return symWild(piece.owner, x.sym); });
-  return c ? {dice:[], coins:[c.id]} : null;
+  var id = pickCoinId(piece, sym);
+  return id ? {dice:[], coins:[id]} : null;
 }
 function makePayment(piece, sym, need, locked){
   var dice = state.dice.filter(function(d){ return !d.used && d.sym===sym; }).map(function(d){ return d.id; });
-  var specific = [], wild = [];
-  if (!locked){
-    state.hands[piece.owner].forEach(function(c){
-      if (c.sym===sym) specific.push(c.id);
-      else if (symWild(piece.owner, c.sym)) wild.push(c.id);
-    });
-  }
-  var pool = dice.concat(specific).concat(wild);
+  var coins = locked ? [] : coinOrderIds(piece, sym);
+  // 支付顺序：默认骰优先；行动栏可切换为「先币」（先消耗符文币，再消耗骰）
+  var pool = payPref().coinFirst ? coins.concat(dice) : dice.concat(coins);
   if (pool.length < need) return null;
   var pick = pool.slice(0,need);
   return {
@@ -2083,9 +2170,10 @@ function scepterPayment(piece){
   if (die) return {dice:[die.id], coins:[]};
   if (!locked){
     var hand = state.hands[piece.owner];
-    var c = hand.find(function(x){ return !symWild(piece.owner, x.sym); }) ||
-            hand.find(function(x){ return symWild(piece.owner, x.sym); });
-    if (c) return {dice:[], coins:[c.id]};
+    var spec = hand.filter(function(x){ return !symWild(piece.owner, x.sym); });
+    var wild = hand.filter(function(x){ return symWild(piece.owner, x.sym); });
+    var list = payPref().wildFirst ? wild.concat(spec) : spec.concat(wild);
+    if (list.length) return {dice:[], coins:[list[0].id]};
   }
   return null;
 }
@@ -2203,7 +2291,7 @@ function killPiece(victim, killer, atkFrom){
     return;
   }
   if (victim.type === 'necro' && !divinerLocked(victim)){
-    var coin = state.hands[victim.owner].find(function(c){ return c.sym==='necro'; });
+    var coin = undyingCoin(victim.owner);
     var spot = (atkFrom && !pieceAt(atkFrom)) ? atkFrom : null;
     if (coin && spot){
       var useUndying = null;
@@ -2441,11 +2529,16 @@ function execCore(a){
     }
     case 'foresee': {
       if (!p) return;
-      var c = removeCoinFromHand(1-p.owner, a.coinId);
-      if (c){
-        state.hands[p.owner].push(c);
-        log(sideName(p.owner) + '·预言师发动「预知」，夺取了对手 1 枚符文币。');
+      var ids = (a.coinIds && a.coinIds.length) ? a.coinIds.slice(0, 2) : [];
+      if (!ids.length){
+        ids = state.hands[1-p.owner].slice(0, 2).map(function(x){ return x.id; });
       }
+      var dumped = 0;
+      ids.forEach(function(cid){
+        var c = removeCoinFromHand(1-p.owner, cid);
+        if (c){ state.discard.push(c); dumped++; }
+      });
+      log(sideName(p.owner) + '·预言师发动「预知」，查看对手手牌并弃置 ' + dumped + ' 枚符文币。');
       break;
     }
   }
@@ -2499,7 +2592,13 @@ function endTurn(){
   var used = state.dice.filter(function(d){ return d.used; }).length;
   state.dice.forEach(function(d){ if (d.used){ d.sym = rndSym(); d.used = false; } });
   if (used) log(sideName(me) + '·调整：重掷 ' + used + ' 枚使用过的符文骰。');
-  drawCoin(me);
+  // 手牌已满 5 枚时不再抽第 6 枚，直接跳过抽取步骤
+  if (state.hands[me].length >= 5){
+    log(sideName(me) + '·手牌已满 5 枚，跳过抽取符文币。');
+  } else {
+    drawCoin(me);
+    normalizeCoins();
+  }
   // 超过 5 枚：人类玩家弹出"自选弃币"；AI 自动按策略弃
   if (state.hands[me].length > 5 && isHumanSide(me)){
     state.sel = null; state.pend = null;
@@ -2561,8 +2660,9 @@ function forceTargets(p){
       if (!nxt) break;
       var occ = pieceAt(nxt);
       if (occ){
-        // 主动技能「力场」的移动路径不能穿越任何棋子（己方/敌方都挡路）
-        break;
+        // 力场：主动「力场」同样可以穿越任何棋子（与被动推进一致），落点必须是空位
+        cur = nxt;
+        continue;
       }
       cur = nxt;
       var ds = dieList('force').slice(0,dist).map(function(x){ return x.id; });
@@ -2660,19 +2760,8 @@ function finishAction(){
 }
 
 function execAndFinish(a){
-  // 悔棋：行动前留快照（深拷贝）
-  if (state && !state.over){
-    try {
-      // 快照不嵌套自身历史，避免克隆体积指数膨胀（也避免撑爆联机快照）
-      var savedHist = state.history;
-      state.history = [];
-      var snap = clone(state);
-      state.history = savedHist;
-      savedHist.push(snap);
-    } catch(e){}
-    // 避免 history 无限膨胀
-    if (state.history.length > 60) state.history.shift();
-  }
+  // 悔棋：行动前留快照（深拷贝，含符文骰与符文币状态）
+  pushUndo();
   try {
     execCore(a);
   } catch(e){
@@ -2820,11 +2909,7 @@ function executeCommandBeastMove(pieceId, o){
   if (!cpay){ toast('召唤符文不足：每移动 1 只召唤兽需 1 枚'); return; }
   // 第一只兽移动时锁定方向，并压一次悔棋快照（整次指挥算一步）
   if (st.lockedDir === null){
-    if (state && !state.over){
-      try { state.history.push(clone(state)); } catch(e){}
-      if (state.history.length > 60) state.history.shift();
-    }
-    st.lockedDir = o.dir;
+    st.lockedDir = o.dir;   // 悔棋快照已在 activateSkill 时留下（含符文骰/币）
   }
   var before = deepSnapState();
   var victim = null;
@@ -2869,6 +2954,8 @@ function executeCommandBeastMove(pieceId, o){
 
 function activateSkill(p, id){
   if (!p || !p.node) return;
+  // 冲击/召唤/指挥会在本函数内或之后逐步改局面（不走 execAndFinish），先留含符文骰的悔棋快照
+  if (id==='charge' || id==='summon' || id==='command' || id==='foresee') pushUndo();
   if (id==='force'){
     state.pend = {kind:'force', pieceId:p.id};
   } else if (id==='swap'){
@@ -2876,7 +2963,7 @@ function activateSkill(p, id){
   } else if (id==='mirror'){
     state.pend = {kind:'mirror', pieceId:p.id};
   } else if (id==='charge'){
-    state.pend = {kind:'charge', pieceId:p.id, steps:0, max:dieList('elemental').length};
+    state.pend = {kind:'charge', pieceId:p.id, steps:0, max:chargeMax(p)};
   } else if (id==='summon'){
     var pay = coinPay(p,'summon');
     if (!pay){ toast('符文币不足'); return; }
@@ -2919,43 +3006,68 @@ function finishCharge(){
   var p = pieceById(state.pend.pieceId);
   var steps = state.pend.steps;
   if (!p || steps<1){ state.pend=null; render(); return; }
-  var coin = coinPay(p,'elemental');
-  var dice = diePay('elemental', steps);
-  if (!coin || !dice){ toast('符文不足'); return; }
-  applyPay({dice:dice.dice, coins:coin.coins});
-  log(sideName(p.owner) + '·元素师发动「冲击」，移动 ' + steps + ' 步。');
+  var pay = chargePayment(p, steps);
+  if (!pay){ toast('元素符文不足：每移动 1 步需 1 枚元素符文，且至少付 1 枚元素币'); return; }
+  applyPay(pay);
+  log(sideName(p.owner) + '·元素师发动「冲击」，移动 ' + steps + ' 步（' + pay.dice.length + ' 骰 + ' + pay.coins.length + ' 币）。');
   finishAction();
 }
 
-function openPeek(p){
-  // 联机：把“正在预知”的状态写入快照，让对应玩家自己的客户端弹出选择面板
-  if (state) state._peek = {pieceId:p.id, owner:p.owner};
+var peekSelIds = [];
+function renderPeekList(){
   var list = $('peekList');
+  if (!list) return;
   list.innerHTML = '';
-  state.hands[1-p.owner].forEach(function(c){
+  var owner = (state && state._peek) ? state._peek.owner : (state ? state.turn : 0);
+  var hand = (state && state.hands[1-owner]) ? state.hands[1-owner] : [];
+  hand.forEach(function(c){
     var btn = document.createElement('button');
+    var on = peekSelIds.indexOf(c.id) >= 0;
+    if (on) btn.className = 'on';
     btn.innerHTML = '<span class="coin sym-'+c.sym+'">'+SYM[c.sym].gl+'</span><span style="font-size:11px">'+SYM[c.sym].name+'币</span>';
-    btn.onclick = function(){ peekPick(p.id, c.id); };
+    btn.onclick = function(){
+      var i = peekSelIds.indexOf(c.id);
+      if (i >= 0) peekSelIds.splice(i, 1);
+      else if (peekSelIds.length < 2) peekSelIds.push(c.id);
+      else { toast('最多弃置 2 枚'); return; }
+      renderPeekList();
+    };
     list.appendChild(btn);
   });
-  $('peekOverlay').classList.add('show');
+  var cf = $('peekConfirm');
+  if (cf) cf.disabled = (peekSelIds.length === 0);
+}
+function openPeek(p){
+  // 联机：把「正在预知」写入快照，让该玩家自己的客户端弹出选择面板
+  if (state) state._peek = {pieceId:p.id, owner:p.owner};
+  peekSelIds = [];
+  var mine = onlineMode() ? (p.owner === localTurnNum()) : isHumanSide(p.owner);
+  if (mine){
+    renderPeekList();
+    $('peekOverlay').classList.add('show');
+  }
   // 房主发起预知时立即广播一次，让客人弹出一致的选择面板
   if (onlineMode() && isHost() && relay && relay.socket && relay.socket.readyState === 1){
     relay.sendSnapshot(netSnapshot(), relayTurnOf());
   }
 }
-
-/* 预知选币：联机客人转发给房主执行 */
-function peekPick(pieceId, coinId){
-  if (onlineMode() && !isHost()){
-    $('peekOverlay').classList.remove('show');
-    if (state) state._peek = null;
-    relay.sendAction({g:'peekPick', pieceId:pieceId, coinId:coinId});
-    return;
-  }
+function peekPick(pieceId, coinIds){
   $('peekOverlay').classList.remove('show');
   if (state) state._peek = null;
-  execAndFinish({type:'foresee', pieceId:pieceId, coinId:coinId, pay:{dice:[],coins:[]}});
+  peekSelIds = [];
+  if (onlineMode() && !isHost()){
+    relay.sendAction({g:'peekPick', pieceId:pieceId, coinIds:coinIds || []});
+    return;
+  }
+  execAndFinish({type:'foresee', pieceId:pieceId, coinIds:coinIds || [], pay:{dice:[],coins:[]}});
+}
+/* 本地确认：把选中的 2 枚交给 peekPick 执行 */
+function peekConfirm(){
+  if (!state || !state._peek) return;
+  var ids = peekSelIds.slice();
+  if (!ids.length){ toast('请先选择要弃置的符文币'); return; }
+  var pid = state._peek.pieceId;
+  peekPick(pid, ids);
 }
 
 /* 弃币：联机客人转发给房主执行 */
@@ -3052,13 +3164,12 @@ function genActions(me){
     }
     // 冲击
     if (p.type==='elemental'){
-      var coin = coinPay(p,'elemental');
-      var avail = dieList('elemental').length;
-      if (coin && avail>0){
+      var avail = chargeMax(p);
+      if (avail > 0){
         var path = greedyPath(p, avail);
         if (path.length){
-          var ds = dieList('elemental').slice(0,path.length).map(function(x){ return x.id; });
-          acts.push({type:'charge', pieceId:p.id, path:path, pay:{dice:ds, coins:coin.coins}});
+          var cpay = chargePayment(p, path.length);
+          if (cpay) acts.push({type:'charge', pieceId:p.id, path:path, pay:cpay});
         }
       }
     }
@@ -3125,9 +3236,7 @@ function genActions(me){
       var dc = coinPay(p,'diviner');
       var oh = state.hands[1-me];
       if (dc && oh.length){
-        oh.forEach(function(c){
-          acts.push({type:'foresee', pieceId:p.id, coinId:c.id, pay:{dice:[],coins:dc.coins.slice()}});
-        });
+        acts.push({type:'foresee', pieceId:p.id, coinIds: oh.slice(0,2).map(function(c){ return c.id; }), pay:{dice:[],coins:dc.coins.slice()}});
       }
     }
   }
@@ -3705,7 +3814,7 @@ function skillAvail(p, id){
   if (id==='charge'){
     if (lockedNow) return {ok:false, why:LOCK_WHY};
     if (!coinPay(p,'elemental')) return {ok:false, why:'缺少元素币'};
-    if (!dieList('elemental').length) return {ok:false, why:'缺少元素骰'};
+    if (chargeMax(p) < 1) return {ok:false, why:'缺少元素符文'};
     return {ok:true};
   }
   if (id==='summon'){
@@ -3721,9 +3830,8 @@ function skillAvail(p, id){
     if (!beasts.length) return {ok:false, why:'场上无召唤兽'};
     var diceCount = dieList('summon').length;
     var hasSummonCoin = state.hands[me].some(function(c){ return c.sym==='summon' || symWild(me, c.sym); });
-    var coinPayable = !lockedNow && coinPay(p,'summon');
-    var total = diceCount + (coinPayable ? 1 : 0); // 币最多 1 枚（每次支付只付 1 枚）
-    // 注意：理论上可以多枚币，但 makePayment 会从左到右取，这里简化为：骰优先，骰不够才用币补够 steps
+    var coinCount = lockedNow ? 0 : state.hands[me].filter(function(c){ return c.sym==='summon' || symWild(me, c.sym); }).length;
+    var total = diceCount + coinCount; // 骰与币都能支付，二者数量合计决定可移动几只召唤兽
     if (total <= 0){
       if (diceCount === 0 && hasSummonCoin && lockedNow) return {ok:false, why:LOCK_WHY};
       return {ok:false, why:'缺少召唤符文（骰或币）'};
@@ -3757,7 +3865,7 @@ function skillDefs(p){
     {id:'force', name:'力场', cost:'1力场币 + X力场骰', desc:'移动X步至空位，击杀相邻所有敌方棋子'}
   ];
   if (p.type==='elemental') return [
-    {id:'charge', name:'冲击', cost:'1元素币 + X元素骰', desc:'移动X次，每次1步，方向可变'}
+    {id:'charge', name:'冲击', cost:'X元素符文（骰/币）', desc:'移动X次，每次1步，方向可变；骰与币都算 1 步'}
   ];
   if (p.type==='illusion') return [
     {id:'swap', name:'瞬移', cost:'1幻术骰', desc:'与己方任意棋子换位'},
@@ -3771,9 +3879,18 @@ function skillDefs(p){
     {id:'revive', name:'复活', cost:'1死灵币', desc:'相邻空位复活1枚己方法师'}
   ];
   if (p.type==='diviner') return [
-    {id:'foresee', name:'预知', cost:'1预言币', desc:'查看对手符文币并取走1枚'}
+    {id:'foresee', name:'预知', cost:'1预言币', desc:'查看对手符文币并弃置其中 2 枚'}
   ];
   return [];
+}
+
+function payPrefRow(){
+  var pre = payPref();
+  return '<div class="hint2" style="margin-top:6px;display:flex;gap:4px;flex-wrap:wrap;align-items:center">支付顺序：'
+    + '<button class="abar-btn'+(!pre.coinFirst?' on':'')+'" data-paypref="dice" title="优先消耗符文骰">🎲 先骰</button>'
+    + '<button class="abar-btn'+(pre.coinFirst?' on':'')+'" data-paypref="coin" title="优先消耗符文币">🪙 先币</button>'
+    + '<button class="abar-btn'+(pre.wildFirst?' on':'')+'" data-paypref="wild" title="优先消耗百搭币">✨ 百搭优先</button>'
+    + '</div>';
 }
 
 function renderActionBar(){
@@ -3809,7 +3926,10 @@ function renderActionBar(){
     var pk = state.pend.kind;
     var pp = pieceById(state.pend.pieceId);
     if (pk==='charge'){
-      bar.innerHTML = '<div class="hint"><b>元素师·冲击</b> 已移动 ' + state.pend.steps + ' / ' + state.pend.max + ' 步（每次1步，可转向）</div>'
+      var cpv = chargePayment(pp, Math.max(1, state.pend.steps));
+      var payTxt = cpv ? ('　将消耗 ' + cpv.dice.length + ' 骰 + ' + cpv.coins.length + ' 币') : '';
+      bar.innerHTML = '<div class="hint"><b>元素师·冲击</b> 已移动 ' + state.pend.steps + ' / ' + state.pend.max + ' 步（每次1步，可转向；骰与币都算 1 步）' + payTxt + '</div>'
+        + payPrefRow()
         + '<button class="abar-btn primary" data-finish ' + (state.pend.steps<1?'disabled':'') + '>结束冲击</button>'
         + '<button class="abar-btn" data-cancel>取消</button>';
       return;
@@ -3830,6 +3950,7 @@ function renderActionBar(){
         }).length;
         var dirTip = st.lockedDir ? ('　方向 <b>' + dirNameOf(st.lockedDir) + '</b>（每只各走 1 步）') : '';
         bar.innerHTML = '<div class="hint"><b>召唤师·指挥</b> 点击选择要指挥的召唤兽（可动 ' + remainN + ' 只 · 剩余符文 ' + runesLeft + '）' + dirTip + '</div>'
+          + payPrefRow()
           + (st.movedCount > 0 ? '<button class="abar-btn primary" data-cmd-finish>结束指挥</button>' : '')
           + '<button class="abar-btn" data-cancel>取消</button>';
         return;
@@ -3841,6 +3962,7 @@ function renderActionBar(){
         ? ('　方向 <b>' + dirNameOf(st.lockedDir) + '</b> · 走 1 步')
         : ('　<b>任选方向</b>（第 1 只兽的移动将锁定方向，之后各走 1 步）');
       bar.innerHTML = '<div class="hint"><b>召唤师·指挥</b> 已选 ' + sbName + ' — 点击高亮落点移动 1 步' + moveTip + '</div>'
+        + payPrefRow()
         + '<button class="abar-btn" data-cmd-back>重选召唤兽</button>'
         + (st.movedCount > 0
             ? '<button class="abar-btn primary" data-cmd-finish>结束指挥</button>'
@@ -3910,7 +4032,8 @@ function renderActionBar(){
     : (Object.keys(getTargets().move).length
         ? '<div class="hint2"><span class="paydot pd-dice"></span>骰面支付　<span class="paydot pd-coin"></span>符文币支付　· 红环为可击杀</div>'
         : '<div class="hint2">缺少对应符文骰/币，暂时无法移动（仍可施法）</div>');
-  bar.innerHTML = head + skills + scepterChoices + hint + '<button class="abar-btn" data-cancel>取消</button>';
+  var prefRow = payPrefRow();
+  bar.innerHTML = head + skills + scepterChoices + prefRow + hint + '<button class="abar-btn" data-cancel>取消</button>';
 }
 
 /* ==================== 复盘 ==================== */
@@ -4104,6 +4227,7 @@ function popUndo(){
   state.over = false;
   state.winner = null;
   state.necroPend = null;
+  normalizeCoins();
   // 重新渲染；不自动触发 AI（让玩家看一眼再决定）
   render();
   return true;
@@ -4277,6 +4401,7 @@ function bindUI(){
   $('btn-undo').onclick = function(){ requestUndo(); };
   if ($('necroYes')) $('necroYes').onclick = function(){ necroChoose(true); };
   if ($('necroNo')) $('necroNo').onclick = function(){ necroChoose(false); };
+  if ($('peekConfirm')) $('peekConfirm').onclick = function(){ peekConfirm(); };
   var uo = $('undoOverlay');
   uo.addEventListener('click', function(ev){
     if (ev.target === uo){ uo.classList.remove('show'); return; }
@@ -4348,6 +4473,7 @@ function applyBarButton(b){
   if (b.hasAttribute('data-cmd-finish')) return handleBarAction('cmdFinish');
   if (b.hasAttribute('data-revive')) return handleBarAction('revive', b.getAttribute('data-revive'));
   if (b.hasAttribute('data-skill')) return handleBarAction('skill', b.getAttribute('data-skill'));
+  if (b.hasAttribute('data-paypref')) return handleBarAction('paypref', b.getAttribute('data-paypref'));
 }
 function sendBarAction(b){
   if (!relay) return;
@@ -4358,6 +4484,7 @@ function sendBarAction(b){
   else if (b.hasAttribute('data-cmd-finish')) relay.sendAction({g:'cmdFinish'});
   else if (b.hasAttribute('data-revive')) relay.sendAction({g:'revive', targetId:b.getAttribute('data-revive')});
   else if (b.hasAttribute('data-skill')) relay.sendAction({g:'skill', skill:b.getAttribute('data-skill')});
+  else if (b.hasAttribute('data-paypref')) relay.sendAction({g:'paypref', pref:b.getAttribute('data-paypref')});
 }
 function handleBarAction(kind, val){
   if (kind==='scepter'){
@@ -4403,6 +4530,13 @@ function handleBarAction(kind, val){
     var sel = pieceById(state.sel);
     if (sel) activateSkill(sel, val);
   }
+  if (kind==='paypref'){
+    var pre = payPref();
+    if (val==='coin') pre.coinFirst = true;
+    else if (val==='dice') pre.coinFirst = false;
+    else if (val==='wild') pre.wildFirst = !pre.wildFirst;
+    render();
+  }
 }
 
 // 房主执行客人转发来的操作
@@ -4423,7 +4557,8 @@ function relayDispatch(a){
       case 'cmdFinish': handleBarAction('cmdFinish'); break;
       case 'revive': handleBarAction('revive', a.targetId); break;
       case 'skill': handleBarAction('skill', a.skill); break;
-      case 'peekPick': peekPick(a.pieceId, a.coinId); break;
+      case 'peekPick': peekPick(a.pieceId, a.coinIds); break;
+      case 'paypref': handleBarAction('paypref', a.pref); break;
       case 'discard': chooseDiscard(a.coinId); break;
       case 'undo': undoOnce(); break;
     }
