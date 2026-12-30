@@ -5509,6 +5509,27 @@ game.addLog = function(msg, type = '') {
     if (!t || !t.closest) return;
     if (t.closest('.tech-skill[data-tip-name]') || t.closest('.die.red, .die.blue, .die.green')) tip.style.display = 'none';
   });
+
+  // 触屏：鼠标事件在短点结束时会立刻被合成 mouseout 关掉，看起来只有长按能看到能力说明。
+  // touchstart 点在特殊球员骰上直接弹出说明并阻止后续 click，避免与球员选中/移动冲突；
+  // 点在其他位置则收起。3.5 秒后自动消失。
+  let touchHideTimer = null;
+  const touchHideSoon = () => {
+    clearTimeout(touchHideTimer);
+    touchHideTimer = setTimeout(() => { tip.style.display = 'none'; }, 3500);
+  };
+  document.addEventListener('touchstart', (e) => {
+    const t = e.target;
+    if (!t || !t.closest) return;
+    const dieEl = t.closest('.die.red, .die.blue, .die.green');
+    if (dieEl && showDieTip(dieEl, e.touches[0] || e)) {
+      e.preventDefault();
+      touchHideSoon();
+      return;
+    }
+    tip.style.display = 'none';
+    clearTimeout(touchHideTimer);
+  }, {passive:false});
 })();
 
 /* =========================================================================

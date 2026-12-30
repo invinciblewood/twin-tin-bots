@@ -4128,7 +4128,7 @@ function onNodeClick(nid){
 }
 
 /* ==================== 棋子介绍 tooltip ==================== */
-var tipEl = null, tipTimer = null, tipMode = null; // tipMode: 'desktop' | 'mobile'
+var tipEl = null, tipTimer = null, tipMode = null, tipTouchHide = null; // tipMode: 'desktop' | 'mobile'
 function isHoverCapable(){
   // 有可悬停指针 = 桌面（含触控板/鼠标）；否则视为触屏移动端
   return window.matchMedia ? window.matchMedia('(hover:hover) and (pointer:fine)').matches : ('ontouchstart' in window === false);
@@ -4316,6 +4316,26 @@ function bindUI(){
       if (p) showTipForPiece(p, ev.clientX, ev.clientY);
     }
   }, true);
+
+  // 触屏：没有 hover，合成 hover 在短点结束时立刻被 mouseout 关掉，只有长按能看到能力说明。
+  // 这里在 touchstart 点在棋子上就直接弹出介绍并阻止后续 click（避免与点按走棋冲突）；
+  // 点在空白处收起。3.5 秒后自动消失（showTipForPiece 的 mobile 分支已带自动消失，这里兜底）。
+  board.addEventListener('touchstart', function(ev){
+    if (!ev.target.closest) return;
+    var pe = ev.target.closest('[data-piece]');
+    if (pe){
+      var p = pieceById(pe.getAttribute('data-piece'));
+      if (p && PIECE_DESC[p.type]){
+        var t = ev.touches && ev.touches[0];
+        showTipForPiece(p, t ? t.clientX : null, t ? t.clientY : null);
+        ev.preventDefault();
+        clearTimeout(tipTouchHide);
+        tipTouchHide = setTimeout(hideTip, 3800);
+        return;
+      }
+    }
+    hideTip();
+  }, {passive:false});
   board.addEventListener('mousemove', function(ev){
     if (!isHoverCapable()) return;
     if (!tipEl || !tipEl.classList.contains('show')) return;
