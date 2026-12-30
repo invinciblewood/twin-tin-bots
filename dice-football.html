@@ -5510,26 +5510,36 @@ game.addLog = function(msg, type = '') {
     if (t.closest('.tech-skill[data-tip-name]') || t.closest('.die.red, .die.blue, .die.green')) tip.style.display = 'none';
   });
 
-  // 触屏：鼠标事件在短点结束时会立刻被合成 mouseout 关掉，看起来只有长按能看到能力说明。
-  // touchstart 点在特殊球员骰上直接弹出说明并阻止后续 click，避免与球员选中/移动冲突；
-  // 点在其他位置则收起。3.5 秒后自动消失。
+  // 触屏：短点只正常选中/操作球员，长按（≥500ms）才弹出球员能力说明。
+  // 两阶段手势：touchstart 只记录目标并启动长按定时器；到时仍按在特殊球员骰上才弹说明并吞掉后续 click，
+  // 短点/移动/抬手都取消定时器、放行正常 click。
   let touchHideTimer = null;
-  const touchHideSoon = () => {
-    clearTimeout(touchHideTimer);
-    touchHideTimer = setTimeout(() => { tip.style.display = 'none'; }, 3500);
-  };
+  let ltDie = null, ltTimer = null, ltFired = false;
+  const ltCancel = () => { clearTimeout(ltTimer); ltTimer = null; ltDie = null; };
   document.addEventListener('touchstart', (e) => {
     const t = e.target;
     if (!t || !t.closest) return;
     const dieEl = t.closest('.die.red, .die.blue, .die.green');
-    if (dieEl && showDieTip(dieEl, e.touches[0] || e)) {
-      e.preventDefault();
-      touchHideSoon();
-      return;
-    }
-    tip.style.display = 'none';
-    clearTimeout(touchHideTimer);
-  }, {passive:false});
+    ltFired = false;
+    if (!dieEl){ ltCancel(); tip.style.display = 'none'; clearTimeout(touchHideTimer); return; }
+    ltDie = dieEl;
+    const touch = e.touches[0] || e;
+    ltTimer = setTimeout(() => {
+      ltTimer = null;
+      ltFired = true;                 // 长按已触发 → 后续 click 要吞掉
+      if (showDieTip(ltDie, touch)) {
+        clearTimeout(touchHideTimer);
+        touchHideTimer = setTimeout(() => { tip.style.display = 'none'; }, 3500);
+      }
+    }, 500);
+  }, {passive:true});
+  document.addEventListener('touchmove', () => { ltCancel(); }, {passive:true});
+  document.addEventListener('touchend', () => { ltCancel(); }, true);
+  document.addEventListener('touchcancel', () => { ltCancel(); }, true);
+  document.addEventListener('click', (e) => {
+    // 长按触发过说明：吞掉这次 click，避免误触选中/移动球员
+    if (ltFired){ ltFired = false; e.stopImmediatePropagation(); e.preventDefault(); }
+  }, true);
 })();
 
 /* =========================================================================

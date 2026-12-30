@@ -4317,25 +4317,36 @@ function bindUI(){
     }
   }, true);
 
-  // 触屏：没有 hover，合成 hover 在短点结束时立刻被 mouseout 关掉，只有长按能看到能力说明。
-  // 这里在 touchstart 点在棋子上就直接弹出介绍并阻止后续 click（避免与点按走棋冲突）；
-  // 点在空白处收起。3.5 秒后自动消失（showTipForPiece 的 mobile 分支已带自动消失，这里兜底）。
+  // 触屏：短点只正常选中/走棋，长按（≥500ms）才弹出棋子能力说明。
+  // 两阶段手势：touchstart 只记录目标并启动长按定时器；到时仍按在棋子上才弹说明并吞掉后续 click，
+  // 短点/移动/抬手都取消定时器、放行正常 click。
+  var ltTarget = null, ltTimer = null, ltFired = false;
+  var ltCancel = function(){ clearTimeout(ltTimer); ltTimer = null; ltTarget = null; };
   board.addEventListener('touchstart', function(ev){
     if (!ev.target.closest) return;
     var pe = ev.target.closest('[data-piece]');
-    if (pe){
-      var p = pieceById(pe.getAttribute('data-piece'));
-      if (p && PIECE_DESC[p.type]){
-        var t = ev.touches && ev.touches[0];
-        showTipForPiece(p, t ? t.clientX : null, t ? t.clientY : null);
-        ev.preventDefault();
-        clearTimeout(tipTouchHide);
-        tipTouchHide = setTimeout(hideTip, 3800);
-        return;
-      }
-    }
-    hideTip();
-  }, {passive:false});
+    ltFired = false;
+    if (!pe){ ltCancel(); hideTip(); return; }
+    var p = pieceById(pe.getAttribute('data-piece'));
+    if (!p || !PIECE_DESC[p.type]){ ltCancel(); return; }
+    ltTarget = pe;
+    var t = ev.touches && ev.touches[0];
+    var cx = t ? t.clientX : null, cy = t ? t.clientY : null;
+    ltTimer = setTimeout(function(){
+      ltTimer = null;
+      ltFired = true;               // 长按已触发 → 后续 click 要吞掉
+      showTipForPiece(p, cx, cy);
+      clearTimeout(tipTouchHide);
+      tipTouchHide = setTimeout(hideTip, 3800);
+    }, 500);
+  }, {passive:true});
+  board.addEventListener('touchmove', function(){ ltCancel(); }, {passive:true});
+  board.addEventListener('touchend', function(){ ltCancel(); }, true);
+  board.addEventListener('touchcancel', function(){ ltCancel(); }, true);
+  board.addEventListener('click', function(ev){
+    // 长按触发过说明：吞掉这次 click，避免误触选中/走棋
+    if (ltFired){ ltFired = false; ev.stopImmediatePropagation(); ev.preventDefault(); }
+  }, true);
   board.addEventListener('mousemove', function(ev){
     if (!isHoverCapable()) return;
     if (!tipEl || !tipEl.classList.contains('show')) return;
