@@ -1137,6 +1137,8 @@
   /* 初始界面：选择题库（全部 / 收藏 / 各分类，多选取并集） */
   const modeAllBtn = $('#modeAll'), modeFavBtn = $('#modeFav'), modeTip = $('#modeTip');
   const catsBox = $('#ovCats');
+  const catToggle = $('#catToggle');
+  let catsOpen = false;
   const CAT_LABEL = { '__none': '未分类' };
 
   if (catsBox) {
@@ -1145,6 +1147,11 @@
     ).join('');
     catsBox.querySelectorAll('.cat').forEach(btn => {
       btn.addEventListener('click', () => { togglePick(btn.dataset.k); SFX.click(); });
+    });
+    if (catToggle) catToggle.addEventListener('click', () => {
+      catsOpen = !catsOpen;
+      SFX.click();
+      refreshModes();
     });
   }
 
@@ -1168,7 +1175,17 @@
     modeFavBtn.disabled = n === 0;
     modeAllBtn.classList.toggle('on', G.picks.has('__all'));
     modeFavBtn.classList.toggle('on', G.picks.has('__fav'));
-    if (catsBox) catsBox.querySelectorAll('.cat').forEach(b => b.classList.toggle('on', G.picks.has(b.dataset.k)));
+    if (catsBox) {
+      catsBox.classList.toggle('open', catsOpen);
+      catsBox.querySelectorAll('.cat').forEach(b => b.classList.toggle('on', G.picks.has(b.dataset.k)));
+    }
+    if (catToggle) {
+      const nSel = [...G.picks].filter(k => k !== '__all' && k !== '__fav').length;
+      catToggle.textContent = catsOpen
+        ? '收起知识点分类 ▴'
+        : (nSel ? `按知识点筛选 · 已选 ${nSel} 个 ▾` : `按知识点筛选 · ${CAT_MAP.size} 类 ▾`);
+      catToggle.classList.toggle('on', catsOpen || nSel > 0);
+    }
 
     const pool = sourceIdx();
     if (G.picks.has('__all')) {

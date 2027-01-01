@@ -479,10 +479,20 @@ body::before{
 .ovMode.on b{color:#7a4400}
 .ovMode:disabled{opacity:.42;cursor:not-allowed}
 .ovModeTip{font-size:11.5px;color:#9c88ad;text-align:center;margin-bottom:12px;line-height:1.5;padding:0 18px}
-/* 分类多选 */
-.ovCats{
+/* 分类多选（默认收起，点按钮展开） */
+.ovToggle{
+  display:block;margin:2px auto 8px;font-family:inherit;font-size:11.5px;font-weight:700;
+  letter-spacing:.04em;color:#c9b3d8;cursor:pointer;
+  padding:5px 14px;border-radius:999px;
+  background:rgba(255,255,255,.04);border:1.5px dashed rgba(255,210,120,.28);
+  transition:all .15s;
+}
+.ovToggle:hover{color:#ffe9b0;border-color:#ffd24a}
+.ovToggle.on{color:#ffd24a;border-style:solid;border-color:rgba(255,210,120,.6)}
+.ovCats{display:none}
+.ovCats.open{
   display:flex;flex-wrap:wrap;gap:6px;justify-content:center;
-  max-height:86px;overflow-y:auto;padding:2px 4px 6px;margin:2px 0 8px;
+  max-height:190px;overflow-y:auto;padding:2px 4px 6px;margin:0 0 8px;
 }
 .ovCats::-webkit-scrollbar{width:5px}
 .ovCats::-webkit-scrollbar-thumb{background:rgba(255,200,90,.35);border-radius:3px}
