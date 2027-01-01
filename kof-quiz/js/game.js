@@ -339,8 +339,8 @@
   }
   function ensureQueue() {
     if (G.qi >= G.queue.length) {
-      const src = sourceIdx();
-      G.queue = shuffle(src.slice());
+      if (G.queue.length) return null;          // 选中的题已练完：不重复，直接收场
+      G.queue = shuffle(sourceIdx().slice());
       G.qi = 0;
     }
     return G.queue[G.qi++];
@@ -401,7 +401,9 @@
 
   /* ---------------- 出题 ---------------- */
   function nextQuestion() {
-    G.q = BANK[ensureQueue()];
+    const qi = ensureQueue();
+    if (qi === null) { G.q = null; endMatch(1, 'clear'); return; }
+    G.q = BANK[qi];
     G.qNo++;
     renderQuestion();
   }
@@ -1006,19 +1008,27 @@
   }
 
   /* ---------------- 比赛结束 ---------------- */
-  async function endMatch(winner) {
+  async function endMatch(winner, reason) {
     G.state = 'matchEnd';
     G.inputLock = true;
+    const clear = reason === 'clear';
     const win = winner === 1 ? G.p1 : G.p2;
     win.play('victory');
-    announce(winner === 1 ? 'YOU WIN' : 'YOU LOSE', { hold: 2600 });
-    SFX.say(winner === 1 ? 'You win!' : 'You lose', { rate: .8 });
+    if (clear) {
+      announce('ALL CLEAR', { hold: 2600 });
+      SFX.say('All clear!', { rate: .86 });
+    } else {
+      announce(winner === 1 ? 'YOU WIN' : 'YOU LOSE', { hold: 2600 });
+      SFX.say(winner === 1 ? 'You win!' : 'You lose', { rate: .8 });
+    }
     await sleep(1400);
 
     const acc = G.answered ? Math.round(G.correct / G.answered * 100) : 0;
     ovCard.innerHTML = `
-      <div class="ovTitle">${winner === 1 ? 'YOU WIN' : 'YOU LOSE'}</div>
-      <div class="matchResult">${winner === 1 ? '麻宫雅典娜 胜利' : '不知火舞 胜利'} · 比分 ${G.wins1} : ${G.wins2}</div>
+      <div class="ovTitle">${clear ? 'ALL CLEAR' : (winner === 1 ? 'YOU WIN' : 'YOU LOSE')}</div>
+      <div class="matchResult">${clear
+        ? `选中的题已全部练完 · 共 ${G.log.length} 题，无重复出题`
+        : `${winner === 1 ? '麻宫雅典娜 胜利' : '不知火舞 胜利'} · 比分 ${G.wins1} : ${G.wins2}`}</div>
       <div class="scoreLine">
         <div>答题 <span>${G.answered}</span></div>
         <div>正确 <span>${G.correct}</span></div>
@@ -1096,6 +1106,7 @@
     G.streak = 0; G.bestStreak = 0; G.answered = 0; G.correct = 0;
     G.q = null; G.qNo = 0; G.timer = 99;
     G.log = []; G.cur = null;
+    G.queue = []; G.qi = 0;                    // 重开时重新组题，避免继承已练完的队列
     paintPips();
     updateStats();
     startRound(1, false);
