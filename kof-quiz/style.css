@@ -239,11 +239,8 @@ body::before{
   text-shadow:
     0 0 0 #14060c,
     6px 6px 0 rgba(0,0,0,.55),
-    0 0 42px rgba(255,170,40,.95),
-    0 0 80px rgba(255,80,40,.6);
-  background:linear-gradient(#fffbe8,#ffd24a 42%,#ff8a2b 72%,#ff4a2b);
-  -webkit-background-clip:text;background-clip:text;
-  -webkit-text-fill-color:transparent;
+    0 0 34px rgba(255,255,255,.8),
+    0 0 74px rgba(255,255,255,.35);
   transform:scale(.2) rotate(-7deg);opacity:0;
   filter:drop-shadow(0 10px 18px rgba(0,0,0,.6));
   white-space:nowrap;text-align:center;
