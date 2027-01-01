@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>KOF × 托福 Build a Sentence 对打擂台</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="app">
+  <div id="stageWrap">
+    <!-- 背景 -->
+    <div id="arena">
+      <div id="bg">
+        <div class="sky"></div>
+        <div class="sun"></div>
+        <div class="skyline"></div>
+        <div class="crowd"></div>
+        <div class="floor"></div>
+      </div>
+
+      <svg id="svgStage" viewBox="0 0 1000 420" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <radialGradient id="gOrb" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#ffffff"/>
+            <stop offset="35%" stop-color="#a9f0ff"/>
+            <stop offset="70%" stop-color="#2fb8ff"/>
+            <stop offset="100%" stop-color="rgba(30,120,255,0)"/>
+          </radialGradient>
+          <radialGradient id="gFan" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#fff8d0"/>
+            <stop offset="45%" stop-color="#ffd24a"/>
+            <stop offset="80%" stop-color="#ff6a2b"/>
+            <stop offset="100%" stop-color="rgba(255,60,20,0)"/>
+          </radialGradient>
+          <radialGradient id="gShield" cx="50%" cy="50%" r="50%">
+            <stop offset="55%" stop-color="rgba(120,200,255,0)"/>
+            <stop offset="82%" stop-color="rgba(140,220,255,.85)"/>
+            <stop offset="100%" stop-color="rgba(60,160,255,0)"/>
+          </radialGradient>
+          <filter id="fGlow" x="-80%" y="-80%" width="260%" height="260%">
+            <feGaussianBlur stdDeviation="7" result="b"/>
+            <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+          <filter id="fSoft" x="-40%" y="-40%" width="180%" height="180%">
+            <feGaussianBlur stdDeviation="2.2"/>
+          </filter>
+        </defs>
+
+        <ellipse id="shadowP1" cx="300" cy="372" rx="46" ry="9" fill="rgba(0,0,0,.55)" filter="url(#fSoft)"/>
+        <ellipse id="shadowP2" cx="700" cy="372" rx="46" ry="9" fill="rgba(0,0,0,.55)" filter="url(#fSoft)"/>
+
+        <g id="layerP1"></g>
+        <g id="layerP2"></g>
+        <g id="projLayer"></g>
+      </svg>
+
+      <div id="fx"></div>
+
+      <!-- HUD -->
+      <div id="hud">
+        <div class="hpBlock p1">
+          <div class="charTag">ATHENA<span class="cn">麻宫雅典娜</span></div>
+          <div class="hpBar">
+            <div class="hpLag" id="lag1"></div>
+            <div class="hpFill" id="hp1"></div>
+          </div>
+          <div class="combo" id="combo1">0 <b>HIT</b></div>
+        </div>
+
+        <div class="timerBlock">
+          <div class="timerBox" id="timerBox"><span id="timer">99</span></div>
+          <div class="pips">
+            <span class="pip" id="pip1a"></span>
+            <span class="pip" id="pip1b"></span>
+          </div>
+          <div class="pips">
+            <span class="pip" id="pip2a"></span>
+            <span class="pip" id="pip2b"></span>
+          </div>
+        </div>
+
+        <div class="hpBlock p2">
+          <div class="charTag">MAI SHIRANUI<span class="cn">不知火舞</span></div>
+          <div class="hpBar">
+            <div class="hpLag" id="lag2"></div>
+            <div class="hpFill" id="hp2"></div>
+          </div>
+          <div class="combo" id="combo2" style="left:auto;right:0;transform:translateX(14px) scale(.7)">0 <b>HIT</b></div>
+        </div>
+      </div>
+
+      <div id="announce"></div>
+      <div id="curtain" class="open"><div class="bar top"></div><div class="bar bot"></div></div>
+      <div class="vsBadge" id="vsBadge">VS</div>
+    </div>
+  </div>
+
+  <!-- 答题面板 -->
+  <div id="quiz">
+    <div class="qTop">
+      <span class="qIdx" id="qIdx">第 1 题</span>
+      <span class="tag" id="qTag">未分类</span>
+      <span class="diff d1" id="diffBadge">★ 掌打</span>
+      <span class="qTry">尝试 <b id="tryCount">0</b> 次</span>
+      <span class="qSpacer"></span>
+      <span class="qStat">连击 <b id="statStreak">0</b> · 命中率 <b id="statAcc">100%</b> · 第 <b id="statRound">1</b> 回合</span>
+    </div>
+
+    <div id="prompt"></div>
+
+    <div class="bankHead">
+      <span class="bankLabel">备选词</span>
+      <span class="bankHint">点击单词 → 直接填入句子中的空格</span>
+    </div>
+    <div id="bank"></div>
+
+    <div class="qBottom">
+      <button class="qBtn attack" id="btnAttack" disabled>出招！</button>
+      <button class="qBtn" id="btnClear">清空</button>
+      <button class="qBtn" id="btnHint">提示</button>
+      <button class="qBtn" id="btnPeek">看答案</button>
+      <button class="qBtn" id="btnSound">🔊 音效</button>
+      <span id="feedback"></span>
+    </div>
+  </div>
+</div>
+
+<!-- 开始 / 结算遮罩 -->
+<div id="overlay">
+  <div class="ovCard" id="ovCard">
+    <div class="ovTitle" id="ovTitle">THE KING OF QUESTIONS</div>
+    <div class="ovSub" id="ovSub">
+      托福 Build a Sentence · 1159 题题库<br>
+      <b>麻宫雅典娜</b> VS <b>不知火舞</b>
+    </div>
+    <div class="ovRule">
+      <div><i>1</i><span>点下方<b>备选词</b>，单词会直接落进句子的空格里；点句中的词可以取回重填。填完按<b>「出招！」</b>提交，<b>答对 = 出招命中</b>。</span></div>
+      <div><i>2</i><span>招式由题目难度决定：<b>★ 掌打</b> / <b>★★ 凤凰脚</b> / <b>★★★ 超能力球</b>，难度越高伤害越高、演出越炫。</span></div>
+      <div><i>3</i><span>答错 = 空挥，<b>不造成任何伤害</b>，而且这一题不会换 —— 必须答对才能进入下一题。看答案的题不计伤害。</span></div>
+      <div><i>4</i><span>卡住时可以按<b>「提示」</b>，每次直接给出下一个空格里的正确单词；用提示的题会在结算里标记：<b style="color:#ffcc4d">提示 1 次=黄色</b>、<b style="color:#ff8072">提示 2 次及以上=红色</b>。</span></div>
+      <div><i>5</i><span>先赢下 2 回合者获胜，每回合 99 秒，时间到则血量高者胜。</span></div>
+    </div>
+    <div class="ovModes">
+      <button class="ovMode on" id="modeAll">全部题库<b id="cntAll">0 题</b></button>
+      <button class="ovMode" id="modeFav">我的收藏<b id="cntFav">0 题</b></button>
+    </div>
+    <div class="ovCats" id="ovCats"></div>
+    <div class="ovModeTip" id="modeTip"></div>
+    <button class="startBtn" id="startBtn">START</button>
+    <div class="ovFoot">题库来源：托福 Build a Sentence 练题（王佳俊 / 大肚哥）</div>
+  </div>
+</div>
+
+<script src="js/art.js"></script>
+<script src="js/bank.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/fighters.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>

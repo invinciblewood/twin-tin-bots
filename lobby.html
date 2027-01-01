@@ -51,6 +51,7 @@
   .game-card.warchest { --accent: #e0b04a; }
   .game-card.opera { --accent: #d4576e; }
   .game-card.shazai { --accent: #54e0d3; }
+  .game-card.fighter { --accent: #c07bff; }
   .game-art {
     height: 150px;
     display: grid;
@@ -68,6 +69,7 @@
   .warchest .game-art { background: linear-gradient(135deg, rgba(224, 176, 74, .26), rgba(60, 38, 20, .55)); }
   .opera .game-art { background: linear-gradient(135deg, rgba(212, 87, 110, .26), rgba(38, 14, 24, .58)); }
   .shazai .game-art { background: linear-gradient(135deg, rgba(84, 224, 211, .22), rgba(14, 26, 38, .6)); }
+  .fighter .game-art { background: linear-gradient(135deg, rgba(170, 90, 255, .26), rgba(38, 14, 52, .62)); }
   .game-art::before, .game-art::after {
     content: "";
     position: absolute;
@@ -117,10 +119,19 @@
       <h1>游戏大厅</h1>
       <p class="subtitle">选择一款游戏，马上开始游玩。</p>
     </div>
-    <div class="count">10 款游戏</div>
+    <div class="count">11 款游戏</div>
   </header>
 
   <section class="games" aria-label="游戏列表">
+    <article class="game-card fighter">
+      <div class="game-art" aria-hidden="true"><span class="monogram">拳皇答题</span></div>
+      <div class="content">
+        <h2>拳皇答题擂台</h2>
+        <p class="description">托福 Build a Sentence 题库改编：点词成句，答对就出招打对手，句子难度决定掌打 / 凤凰脚 / 超能力球。</p>
+        <div class="tags"><span class="tag">单人</span><span class="tag">英语学习</span><span class="tag">格斗对打</span><span class="tag">1142 题</span></div>
+        <a class="play" href="./kof-quiz/index.html">进入游戏 <span aria-hidden="true">→</span></a>
+      </div>
+    </article>
     <article class="game-card">
       <div class="game-art" aria-hidden="true"><span class="monogram">编程机器人</span></div>
       <div class="content">
